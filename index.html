@@ -876,12 +876,19 @@ const eyeH=()=>P.crouch?1.0:1.62;const pH=()=>P.crouch?1.15:1.75;
 const In={mx:0,mz:0,run:false,fire:false,jump:false,joyMag:0,keys:{}};
 let sprinting=false,inWater=false;
 function fwd3(){const cp=Math.cos(P.pitch);return [-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp]}
+let VAULT=null;
+function findVault(){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const h1=raycast(P.x,P.y+.5,P.z,fx,0,fz,1.4);if(!h1.b||h1.b.home)return null;const b=h1.b;const top=b.y1-P.y;if(top<.35||top>1.6)return null;
+  const h2=raycast(P.x,b.y1+.35,P.z,fx,0,fz,h1.t+.6);let glass=null;if(h2.b){if(h2.b.gl)glass=h2.b;else return null}
+  for(let d=h1.t+.4;d<h1.t+3;d+=.2){const x=P.x+fx*d,z=P.z+fz*d;if(!blockedAt(x,z,.33,P.y+.35,1.5)){query(x-.33,z-.33,x+.33,z+.33,QB2);let sup=groundAt(x,z);for(const q of QB2)if(q.y1<=P.y+.3&&q.y1>sup)sup=q.y1;if(sup<P.y-2)return null;return {x,z,y:sup,top:b.y1,glass}}}return null}
+function startVault(v){if(v.glass){breakGlass(v.glass,false)}VAULT={t:0,dur:.65,sx:P.x,sy:P.y,sz:P.z,ex:v.x,ey:v.y,ez:v.z,top:v.top};makeNoise(P.x,P.z,10,1);sfx('swing',0,.4)}
 function updPlayer(dt){
+  if(VAULT){const V=VAULT;V.t+=dt;const k=Math.min(1,V.t/V.dur),e=k*k*(3-2*k);P.x=lerp(V.sx,V.ex,e);P.z=lerp(V.sz,V.ez,e);P.y=lerp(V.sy,V.ey,e)+Math.sin(k*Math.PI)*Math.max(.3,V.top+.25-Math.max(V.sy,V.ey));P.vy=0;P.vx=P.vz=0;if(k>=1){VAULT=null;P.og=true;sfx('step',0,.6)}return}
   const m=1.4-.8*P.health/100;
   let ix=In.mx,iz=In.mz;const kk=In.keys;if(kk.KeyW)iz+=1;if(kk.KeyS)iz-=1;if(kk.KeyA)ix-=1;if(kk.KeyD)ix+=1;
   let L=Math.hypot(ix,iz);if(L>1){ix/=L;iz/=L;L=1}
   const wt=invW();inWater=isWater(cellAt(P.x,P.z));
   const wantRun=In.runJ||kk.ShiftLeft||kk.ShiftRight;
+  if(wantRun&&ADS&&iz>.3){ADS=false;$$on('ads',false)}
   sprinting=wantRun&&iz>.3&&P.en>1&&!P.crouch&&!ADS&&L>.2;
   let sp=P.crouch?1.7:sprinting?6:3.5;if(ADS)sp*=.6;if(wt>HEAVYW)sp*=1-clamp((wt-HEAVYW)/45,0,.4);if(P.en<=0)sp=Math.min(sp,2.6);if(inWater)sp*=.55;
   if(G.home.mode==='m')sp=Math.min(sp,homeMaxSp());
@@ -1013,10 +1020,11 @@ function scanInteract(){const opts=[];const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3()
     if(!sea)opts.push({l:'直接喝湖水',f:()=>startAction('喝水',1.5,()=>{P.water=Math.min(100,P.water+20);P.health-=5;sfx('splash');msg('喝了生水，水分 +20，健康 -5','#e8a33d')})});
     {const rod=P.inv.find(e=>e.id==='釣竿'&&durOf(e)>0);if(rod)opts.push({l:'釣魚',f:()=>{startAction('釣魚中…',4+Math.random()*6,()=>{wear(rod,.4);if(Math.random()<.68){give('生魚',1);msg('釣到一條魚！','#9fdc7a');sfx('splash')}else msg('魚跑掉了…')},3)}})}}
   else if(t0===C_SAND&&!inBuilding()){const shv=P.inv.find(e=>e.id==='鏟子'&&durOf(e)>0),sh=!!shv;opts.push({l:'挖沙子'+(sh?'':'（徒手慢）'),f:()=>startAction('挖沙子',sh?1:3,()=>{if(shv)wear(shv,.4);give('沙子',sh?2:1);sfx('dig');msg('+'+(sh?2:1)+' 沙子')},8)})}
+  if(!VAULT){const v=findVault();if(v)opts.unshift({l:'越過',f:()=>startVault(v)})}
   OPTS=opts;const key=opts.map(o=>o.l).join('|')+(ACT?'#':'');if(key!==optKey){optKey=key;const el=$('prompt');el.innerHTML='';if(!ACT)opts.slice(0,4).forEach((o,i)=>{const b=document.createElement('button');b.textContent=shortL(o.l);b.title=o.l;b.onpointerdown=ev=>{if(editMode)return;ev.stopPropagation();ev.preventDefault();if(paused||dead)return;initAudio();o.f()};el.appendChild(b)});layoutPrompt()}}
 function pickGround(ch,o){if(G.picked[o.id])return;const w=IT[o.it.id].w*o.it.n;if(invW()+w>maxW()+.001)return msg('背包太重，撿不起來','#ff8a70');
   addTo(P.inv,o.it.id,o.it.n,o.it.d?JSON.parse(JSON.stringify(o.it.d)):undefined);G.picked[o.id]=1;buildGround(ch);sfx('ui',0,.5);msg('撿起 '+o.it.id+(o.it.n>1?' ×'+o.it.n:''));optKey=''}
-const SHORT=[['打開','打開'],['搜索','搜索'],['砍樹','砍樹'],['查看','查看'],['家','家'],['裝','裝水'],['直接喝','喝水'],['釣魚','釣魚'],['挖沙','挖沙'],['撿起','撿起']];
+const SHORT=[['打開','打開'],['搜索','搜索'],['砍樹','砍樹'],['查看','查看'],['家','家'],['裝','裝水'],['直接喝','喝水'],['釣魚','釣魚'],['挖沙','挖沙'],['撿起','撿起'],['越過','越過']];
 function shortL(l){for(const [p,s] of SHORT)if(l.startsWith(p))return s;return l.slice(0,4)}
 function doUse(){if(ACT)return;if(OPTS[0])OPTS[0].f()}
 
@@ -1531,7 +1539,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='17';const si=document.getElementById('sinfo');
+(()=>{const V='18';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
