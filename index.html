@@ -51,8 +51,8 @@ button{font:inherit;color:inherit}
 #ammo .am1{display:flex;align-items:center;justify-content:space-between;gap:8px}.chips{display:flex;gap:4px}.chips span{flex:0 0 auto;max-width:100px;font-size:12px;padding:4px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(236,230,212,.25);color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis}.chips span.on{background:rgba(232,163,61,.85);color:#1a1408;border-color:#f3c27a;font-weight:700}
 #ammo .ic{width:44px;height:30px;margin:0;color:#e6dfcb}#ammo .ic svg{width:44px;height:30px}#ammo .am1>div{display:flex;flex-direction:column;align-items:flex-end}
 #ammo b{font-size:22px;font-variant-numeric:tabular-nums}#ammo small{display:block;color:var(--dim);font-size:12px;max-width:190px;overflow:hidden;text-overflow:ellipsis}#ammo .am1>div{min-width:0}.chips span{width:78px!important;max-width:78px!important}
-#prompt{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);transform-origin:center;white-space:nowrap;width:180px;flex-direction:column;flex-wrap:nowrap!important;gap:6px!important;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;pointer-events:auto}
-#prompt button{background:rgba(20,24,16,.8);border:1px solid var(--acc);color:var(--ink);border-radius:22px;padding:0 12px;font-size:15px;width:180px;height:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
+#prompt{position:absolute;left:50%;top:62%;white-space:nowrap;display:flex;flex-direction:row;gap:8px;align-items:flex-start;pointer-events:auto}
+#prompt button{background:rgba(20,24,16,.8);border:1px solid var(--acc);color:var(--ink);border-radius:22px;padding:0 16px;font-size:15px;height:46px;white-space:nowrap;flex:none}#prompt button.ghost{background:transparent;border:2px dashed rgba(236,230,212,.6);color:var(--dim)}
 #prompt button:first-child{background:rgba(232,163,61,.85);color:#1a1408;font-weight:700}
 #actbar{position:absolute;left:50%;top:52%;transform:translateX(-50%);width:220px;text-align:center;font-size:13px;display:none;text-shadow:0 1px 2px #000}
 #actbar i{display:block;height:6px;background:rgba(0,0,0,.6);border-radius:3px;margin-top:4px;overflow:hidden}#actbar b{display:block;height:100%;background:var(--acc);width:0}
@@ -112,7 +112,7 @@ button{font:inherit;color:inherit}
   <div class="tb" data-k="light">手電</div>
   <div class="tb" data-k="menu">選單</div>
 </div>
-<div id="edbar"><span id="edgrip">✥ 移動</span><span id="edname">點按鍵選取</span><span>大小</span><div class="sld" id="edsize" data-k="edsize" data-min="34" data-max="200" data-step="2" style="width:110px"><i><b></b><u></u></i></div><button class="b" id="edreset">重設</button><button class="b acc" id="eddone">完成</button></div>
+<div id="edbar"><span id="edgrip">✥ 移動</span><span id="edname">點按鍵選取</span><span>大小</span><div class="sld" id="edsize" data-k="edsize" data-min="34" data-max="200" data-step="2" style="width:110px"><i><b></b><u></u></i></div><button class="b" id="eddir" style="display:none">排列：往右</button><button class="b" id="edreset">重設</button><button class="b acc" id="eddone">完成</button></div>
 
 <style>
 #panel{position:fixed;inset:0;background:rgba(6,8,5,.82);display:none;z-index:20;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));touch-action:auto}
@@ -1014,7 +1014,7 @@ function scanInteract(){const opts=[];const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3()
     {const rod=P.inv.find(e=>e.id==='釣竿'&&durOf(e)>0);if(rod)opts.push({l:'釣魚',f:()=>{startAction('釣魚中…',4+Math.random()*6,()=>{wear(rod,.4);if(Math.random()<.68){give('生魚',1);msg('釣到一條魚！','#9fdc7a');sfx('splash')}else msg('魚跑掉了…')},3)}})}
     {const axe=P.inv.find(e=>e.id==='斧頭');if(axe)opts.push({l:'用斧頭抓魚',f:()=>startAction('盯著水面，準備劈下去…',(5+Math.random()*7)*(durOf(axe)>0?1:1.6),()=>{wear(axe,.4);sfx('splash');if(Math.random()<.4){give('生魚',1);msg('一斧頭劈中一條魚！','#9fdc7a')}else msg('只劈到水花…')},6)})}}
   else if(t0===C_SAND&&!inBuilding()){const shv=P.inv.find(e=>e.id==='鏟子'&&durOf(e)>0),sh=!!shv;opts.push({l:'挖沙子'+(sh?'':'（徒手慢）'),f:()=>startAction('挖沙子',sh?1:3,()=>{if(shv)wear(shv,.4);give('沙子',sh?2:1);sfx('dig');msg('+'+(sh?2:1)+' 沙子')},8)})}
-  OPTS=opts;const key=opts.map(o=>o.l).join('|')+(ACT?'#':'');if(key!==optKey){optKey=key;const el=$('prompt');el.innerHTML='';if(!ACT)opts.slice(0,4).forEach((o,i)=>{const b=document.createElement('button');b.textContent=(i===0&&!touchOn()?'[E] ':'')+o.l;b.onpointerdown=ev=>{if(editMode)return;ev.stopPropagation();ev.preventDefault();if(paused||dead)return;initAudio();o.f()};el.appendChild(b)})}}
+  OPTS=opts;const key=opts.map(o=>o.l).join('|')+(ACT?'#':'');if(key!==optKey){optKey=key;const el=$('prompt');el.innerHTML='';if(!ACT)opts.slice(0,4).forEach((o,i)=>{const b=document.createElement('button');b.textContent=(i===0&&!touchOn()?'[E] ':'')+o.l;b.onpointerdown=ev=>{if(editMode)return;ev.stopPropagation();ev.preventDefault();if(paused||dead)return;initAudio();o.f()};el.appendChild(b)});layoutPrompt()}}
 function pickGround(ch,o){if(G.picked[o.id])return;const w=IT[o.it.id].w*o.it.n;if(invW()+w>maxW()+.001)return msg('背包太重，撿不起來','#ff8a70');
   addTo(P.inv,o.it.id,o.it.n,o.it.d?JSON.parse(JSON.stringify(o.it.d)):undefined);G.picked[o.id]=1;buildGround(ch);sfx('ui',0,.5);msg('撿起 '+o.it.id+(o.it.n>1?' ×'+o.it.n:''));optKey=''}
 function doUse(){if(ACT)return;if(OPTS[0])OPTS[0].f()}
@@ -1425,8 +1425,8 @@ function runPos(){const J=SET.layout.joy,R=SET.layout.run;return {x:J.x/100*VW()
 function applyLayout(){orient();
   for(const el of tl.querySelectorAll('.tb')){const k=el.dataset.k,L=SET.layout[k];if(!L)continue;el.style.width=el.style.height=L.s+'px';el.style.fontSize=Math.max(11,L.s*.24)+'px';el.style.opacity=SET.alpha;
     if(k==='run'){const rp=runPos();el.style.left=rp.x+'px';el.style.top=rp.y+'px';el.style.display=(joyOn||editMode)?'flex':'none'}else{el.style.left=L.x+'%';el.style.top=L.y+'%'}}
-  for(const k in HUDED){const el=HUDED[k],L=SET.layout[k];el.style.left=L.x+'%';el.style.top=L.y+'%';el.style.transform=k==='prompt'?`translate(-50%,-23px) scale(${L.s/100})`:`translate(-50%,-50%) scale(${L.s/100})`;if(k==='prompt')el.style.transformOrigin='50% 23px'}
-  $('hud').classList.toggle('edit',editMode);if(editMode){$('prompt').innerHTML='<button>互動提示</button>';optKey=''}
+  for(const k in HUDED){const el=HUDED[k],L=SET.layout[k];el.style.left=L.x+'%';el.style.top=L.y+'%';if(k!=='prompt')el.style.transform=`translate(-50%,-50%) scale(${L.s/100})`}
+  $('hud').classList.toggle('edit',editMode);if(editMode){$('prompt').innerHTML='<button>互動提示</button>'+(editSel==='prompt'?'<button class="ghost">更多選項</button><button class="ghost">更多選項</button>':'');optKey=''}layoutPrompt();
   tl.style.display=(running&&touchOn())||editMode?'block':'none';$('rot').style.display=running&&touchOn()&&!ROT&&innerHeight>innerWidth?'flex':'none'}
 function resetJoy(){$('knob').style.transform='';for(const [id,p] of ptrs)if(p.k==='joy')ptrs.delete(id);joyOn=false;runOn=false;In.runJ=false;$$on('run',false)}
 function look(dx,dy,touch){const e=eqItem();const z=ADS&&e&&IT[e.id].t==='gun'?sightZoom(e):1;const k=(touch?.0048:.0024)*SET.sens*(ADS?SET.adsSens/z:1);P.yaw-=dx*k;P.pitch=clamp(P.pitch-dy*k,-1.5,1.5);lookDX+=dx;lookDY+=dy}
@@ -1442,8 +1442,10 @@ function btnDown(k,el){el.classList.add('dn');
 function updJoy(p,e){const q=PT(e);const rp=runPos();const on=Math.hypot(q.x-rp.x,q.y-rp.y)<rp.r+10;if(on!==runOn){runOn=on;$$on('run',on)}
   let dx=q.x-p.cx,dy=q.y-p.cy;const L=Math.hypot(dx,dy),R=p.r*.75;if(L>R){dx*=R/L;dy*=R/L}if(runOn){dx=0;dy=-R}
   $('knob').style.transform=`translate(${dx}px,${dy}px)`;In.mx=dx/R;In.mz=-dy/R;In.joyMag=Math.min(1,Math.hypot(dx,dy)/R);In.runJ=runOn}
+function layoutPrompt(){const el=$('prompt'),L=SET.layout.prompt;if(!L)return;el.style.flexDirection=SET.promptDir==='left'?'row-reverse':'row';const bs=[...el.children];bs.forEach(b=>b.style.width='');const W=Math.max(0,...bs.map(b=>b.scrollWidth))+2;bs.forEach(b=>b.style.width=W+'px');
+  const f=bs[0];const cx=f?(f.offsetLeft+f.offsetWidth/2):0;el.style.transformOrigin=cx+'px 23px';el.style.transform=`translate(${-cx}px,-23px) scale(${L.s/100})`;$('eddir').style.display=editSel==='prompt'?'':'none';$('eddir').textContent='排列：往'+(SET.promptDir==='left'?'左':'右')}
 function selectEdit(k){editSel=k;for(const x of tl.querySelectorAll('.tb'))x.classList.toggle('sel',x.dataset.k===k);for(const h in HUDED)HUDED[h].classList.toggle('sel',h===k);
-  const nm={joy:'搖桿',run:'跑（只能上下調整）',stats:'狀態列',ammo:'子彈顯示',prompt:'互動提示'}[k]||(tl.querySelector(`[data-k="${k}"]`)||{}).textContent||k;$('edname').textContent=nm;sldSet($('edsize'),SET.layout[k].s)}
+  const nm={joy:'搖桿',run:'跑（只能上下調整）',stats:'狀態列',ammo:'子彈顯示',prompt:'互動提示'}[k]||(tl.querySelector(`[data-k="${k}"]`)||{}).textContent||k;$('edname').textContent=nm;sldSet($('edsize'),SET.layout[k].s);applyLayout()}
 function editStart(k,e){selectEdit(k);const q=PT(e),L=SET.layout[k];if(k==='run')editDrag={id:e.pointerId,run:true};else editDrag={id:e.pointerId,k,ox:q.x-L.x/100*VW(),oy:q.y-L.y/100*VH()}}
 document.addEventListener('pointermove',e=>{if(!editMode||!editDrag||editDrag.id!==e.pointerId)return;const q=PT(e);
   if(editDrag.run){const J=SET.layout.joy;SET.layout.run.off=clamp(J.y/100*VH()-q.y,J.s/2+SET.layout.run.s/2,VH()*.8)}
@@ -1467,6 +1469,7 @@ function ptrEnd(e){if(editMode){editDrag=null;return}const p=ptrs.get(e.pointerI
   if(p.k==='fire'||p.k==='fire2')In.fire=[...ptrs.values()].some(x=>x.k==='fire'||x.k==='fire2');if(p.el)p.el.classList.remove('dn')}
 tl.addEventListener('pointerup',ptrEnd);tl.addEventListener('pointercancel',ptrEnd);
 function enterEdit(){panel.style.display='none';editMode=true;paused=true;tl.classList.add('edit');$('edbar').style.display='flex';$('edname').textContent='點按鍵選取';const eb=$('edbar'),E=SET.edbar;if(E){eb.style.left=E.x+'px';eb.style.top=E.y+'px'}applyLayout()}
+$('eddir').addEventListener('click',()=>{SET.promptDir=SET.promptDir==='left'?'right':'left';saveSet();applyLayout()});
 let ebDrag=null;$('edgrip').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const eb=$('edbar'),q=PT(e);ebDrag={id:e.pointerId,ox:q.x-eb.offsetLeft,oy:q.y-eb.offsetTop};try{$('edgrip').setPointerCapture(e.pointerId)}catch(_){}});
 $('edgrip').addEventListener('pointermove',e=>{if(!ebDrag||ebDrag.id!==e.pointerId)return;const eb=$('edbar'),q=PT(e);const x=clamp(q.x-ebDrag.ox,0,VW()-eb.offsetWidth),y=clamp(q.y-ebDrag.oy,0,VH()-eb.offsetHeight);eb.style.left=x+'px';eb.style.top=y+'px';SET.edbar={x,y}});
 $('edgrip').addEventListener('pointerup',e=>{ebDrag=null;saveSet()});
@@ -1527,7 +1530,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='14';const si=document.getElementById('sinfo');
+(()=>{const V='15';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
