@@ -1425,7 +1425,7 @@ addEventListener('resize',applyLayout);
 
 /* ================= 主迴圈 ================= */
 let running=false,last=performance.now(),saveT=0;
-function tipsStart(){const t=['提示：走近你的家（綠色標記）按「互動」可以開箱子、建造、睡覺','提示：殭屍會從遠處吐酸液，看到綠色的東西飛來就閃開','提示：你發出的聲音（跑步、開槍）會引來殭屍，蹲下走最安靜；螢幕中間的弧線是你聽到的聲音方向','提示：家可以切成「動」模式拖著走，越重越耗能量'];
+function tipsStart(){const t=['提示：走近你的家（綠色標記），點畫面中間出現的「家」可以開箱子、建造、睡覺','提示：殭屍會從遠處吐酸液，看到綠色的東西飛來就閃開','提示：你發出的聲音（跑步、開槍）會引來殭屍，蹲下走最安靜；螢幕中間的弧線是你聽到的聲音方向','提示：家可以切成「動」模式拖著走，越重越耗能量'];
   t.forEach((s,i)=>setTimeout(()=>{if(running)msg(s,'#cfe6b8')},1500+i*7000))}
 function update(dt){
   G.time+=dt/60;ambient(dt);autoEq();slotFix();if(G.time>=24){G.time-=24;G.day++;msg('第 '+G.day+' 天','#e8a33d')}
