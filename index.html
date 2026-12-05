@@ -713,7 +713,11 @@ function newGame(){
 const MODS={'爐灶':{w:35,cost:{'木材':4,'廢鐵':3},d:'烤魚、把髒水煮成乾淨水'},'熔爐':{w:60,cost:{'廢鐵':6,'沙子':4,'木材':2},d:'把沙子燒成玻璃、做空瓶'},
  '工作台':{w:40,cost:{'木材':8,'廢鐵':2},d:'做彈藥、工具、繃帶、配件'},'集水器':{w:20,cost:{'玻璃':2,'木材':3,'布料':2},d:'家靜止時慢慢收集乾淨水到箱子'},
  '蒸餾器':{w:25,cost:{'玻璃':3,'廢鐵':2},d:'把海水變成可以喝的水'},'額外箱子':{w:25,cost:{'木材':6},d:'箱子容量 +80 公斤'},
- '窗戶':{w:15,cost:{'玻璃':4,'木材':2},d:'睡覺時健康恢復更多'},'輪子升級':{w:30,cost:{'廢鐵':8,'木材':4},d:'移動家的能量消耗 -40%'}};
+ '窗戶':{w:15,cost:{'玻璃':4,'木材':2},d:'睡覺時健康恢復更多'},'輪子升級':{w:30,cost:{'廢鐵':8,'木材':4},d:'移動家的能量消耗 -40%'},
+ '自動砲塔':{w:45,cost:{'廢鐵':12,'電子零件':4,'火藥':2},d:'屋頂砲塔，自動射擊 35 公尺內看得到的殭屍；用家裡箱子的 5.56 子彈'},
+ '雙聯砲管':{w:25,need:'自動砲塔',cost:{'廢鐵':10,'電子零件':3},d:'砲塔射速加倍'},
+ '砲塔瞄準鏡':{w:5,need:'自動砲塔',cost:{'玻璃':2,'電子零件':2},d:'砲塔射程增加到 55 公尺、命中更準'},
+ '砲塔消音器':{w:5,need:'自動砲塔',cost:{'廢鐵':4,'布料':3},d:'砲塔槍聲小很多，不容易引來更多殭屍'}};
 const RECIPES=[
  {n:'烤魚',need:'爐灶',in:{'生魚':1,'木材':1},out:[['烤魚',1]]},{n:'煮沸髒水',need:'爐灶',in:{'髒水':1,'木材':1},out:[['瓶裝水',1]]},
  {n:'蒸餾海水',need:'蒸餾器',in:{'海水':2,'木材':1},out:[['瓶裝水',1],['空瓶',1]]},
@@ -745,6 +749,7 @@ function buildHome(){
   const slots=[[-1.35,-.4],[-1.35,.6],[-1.35,1.6],[-.3,2.0]];let si=0;
   const mc={'爐灶':[.25,.25,.27,10],'熔爐':[.55,.25,.18,3],'工作台':[.5,.36,.22,4],'蒸餾器':[.6,.75,.8,11]};
   for(const m of ['爐灶','熔爐','工作台','蒸餾器'])if(hasMod(m)&&si<slots.length){const [x,z]=slots[si++];const h=m==='熔爐'?1.5:m==='工作台'?.9:1;S([x,.5,z,x+.85,.5+h,z+.85],mc[m],1);if(m==='爐灶')S([x+.1,.5+h,z+.1,x+.75,.55+h,z+.75],[.9,.45,.1,0],0)}
+  if(hasMod('自動砲塔')){S([-.5,3.15,-.5,.5,3.6,.5],[.3,.32,.3,10],0);S([-.25,3.6,-.25,.25,3.9,.25],[.25,.26,.25,10],0)}
   if(hasMod('集水器'))S([-1.2,3.15,1.4,-.2,4,2.4],[.25,.45,.7,10],0);
   if(hasMod('窗戶')){S([-1.75,1.3,-.2,-1.68,2.2,1.6],[.3,.4,.45,11],0);S([-1,1.3,2.98,.8,2.2,3.05],[.3,.4,.45,11],0)}
   homeParts=parts;const g=new Geo();for(const p of parts)g.box(...p.b,p.c);if(homeGeo)homeGeo.del();homeGeo=g.up();updHomeBoxes()}
@@ -801,9 +806,9 @@ function zAttack(z){const T=ZT[z.type];z.atk=.5;
     PROJ.push({x:sx,y:sy,z:sz,vx:(tx-sx)/t,vy:(ty-sy+.5*g*t*t)/t,vz:(tz-sz)/t,g,dmg:T.dmg,spl:0,life:4,k:'lob'});sfxAt('lob',z.x,z.z,50,'#6fbf3a');return}
   if(T.kind==='scream'){sfxAt('scream',z.x,z.z,90,'#ff7a6a');let n=0;for(const o of G.zombies){if(o===z||o.dead)continue;if(Math.hypot(o.x-z.x,o.z-z.z)<75){o.st='combat';o.lx=P.x+(Math.random()-.5)*6;o.lz=P.z+(Math.random()-.5)*6;o.lost=0;n++}}if(n)msg('尖叫屍叫來了附近的殭屍！','#ff8a70');return}
   shoot(z,T.ps,5,T.dmg,.05,{spl:T.splash||0,big:z.type==='f'});sfxAt('spit',z.x,z.z,60,'#8fd14f')}
-function zSpawnTarget(){const b=chunkBiome(Math.floor(P.x/CH),Math.floor(P.z/CH));let n=b==='city'?12:b==='village'?8:5;const t=cellAt(P.x,P.z);if(t===C_SEA||t===C_SAND||t===C_LAKE)n=4;if(daylight()<.4)n=Math.round(n*1.5);return Math.min(n,18)}
+function zSpawnTarget(){const b=chunkBiome(Math.floor(P.x/CH),Math.floor(P.z/CH));let n=b==='city'?7:b==='village'?5:3;const t=cellAt(P.x,P.z);if(t===C_SEA||t===C_SAND||t===C_LAKE)n=2;if(daylight()<.4)n=Math.round(n*1.4);return Math.min(n,11)}
 let spawnT=0;
-function spawnZombies(dt){spawnT-=dt;if(spawnT>0)return;spawnT=1.5;if(G.grace>0)return;
+function spawnZombies(dt){spawnT-=dt;if(spawnT>0)return;spawnT=3;if(G.grace>0)return;
   let alive=0;for(const z of G.zombies)if(!z.dead)alive++;if(alive>=zSpawnTarget())return;
   for(let at=0;at<10;at++){const a=Math.random()*TAU,d=40+Math.random()*25;const x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
     const ch=chunks.get(ckey(Math.floor(x/CH),Math.floor(z/CH)));if(!ch)continue;const t=cellAt(x,z);if(isWater(t))continue;
@@ -845,9 +850,20 @@ function updProj(dt){for(let i=PUD.length-1;i>=0;i--){const q=PUD[i];q.t-=dt;if(
   if(!hit){query(p.x-.05,p.z-.05,p.x+.05,p.z+.05,QB);for(const b of QB)if(p.y>b.y0&&p.y<b.y1){hit=true;break}}
   }if(hit){if(p.spl&&Math.hypot(p.x-P.x,p.y-(P.y+1),p.z-P.z)<p.spl)hurt(p.dmg*.6,p.x,p.z);if(p.k==='lob'){PUD.push({x:p.x,y:Math.max(groundAt(p.x,p.z),p.y-.3),z:p.z,r:2.3,t:7,tk:0});sfxAt('splat',p.x,p.z,30)}else sfxAt('splat',p.x,p.z,25);PROJ.splice(i,1)}}}
 function armorPct(){let r=0;for(const s of ['head','body','feet']){const g=gearItem(s);if(g&&g.d.dur>0)r+=IT[g.id].def}return Math.min(r,.6)}
+let turT=0,turMsg=0;
+function updTurret(dt){const H=G.home;if(!hasMod('自動砲塔'))return;turT-=dt;turMsg-=dt;if(turT>0)return;turT=.25;
+  const R=hasMod('砲塔瞄準鏡')?55:35,tx=H.x,ty=3.9,tz=H.z;let best=null,bd=R;
+  for(const z of G.zombies){if(z.dead)continue;const d=Math.hypot(z.x-tx,z.z-tz);if(d>=bd)continue;const sy=z.y+1.2,dx=z.x-tx,dy=sy-ty,dz=z.z-tz,L=Math.hypot(dx,dy,dz);
+    const h=raycast(tx+dx/L*1.2,ty+dy/L*1.2,tz+dz/L*1.2,dx/L,dy/L,dz/L,L-1.5,true);if(h.b)continue;best=z;bd=d}
+  if(!best)return;H.ty=Math.atan2(best.x-tx,best.z-tz);
+  if(countIn(H.chest,'5.56')<=0){if(turMsg<=0){turMsg=30;msg('砲塔沒子彈了：在家的箱子放 5.56 子彈','#e8a33d')}return}
+  takeFrom(H.chest,'5.56',1);turT=hasMod('雙聯砲管')?.3:.6;
+  const acc=hasMod('砲塔瞄準鏡')?.85:.65;const sy=best.y+1.1,ex=best.x+(Math.random()-.5)*.3,ez=best.z+(Math.random()-.5)*.3;
+  if(Math.random()<acc)dmgZombie(best,24,Math.random()<.15,ex,sy,ez);TRAC.push({x0:tx,y0:ty,z0:tz,x1:ex,y1:sy,z1:ez,t:.07});
+  const sup=hasMod('砲塔消音器');makeNoise(tx,tz,sup?12:60,0);sfxAt(sup?'sup':'gun',tx,tz,90)}
 function hurt(d,fx,fz,fall){const m=1.4-.8*P.health/100;
-  if(fall){const b=gearItem('feet');if(b&&b.d.dur>0){d*=1-IT[b.id].fall;b.d.dur=Math.max(0,b.d.dur-d*.5)}}
-  else{const red=armorPct();for(const s of ['head','body','feet']){const g=gearItem(s);if(g&&g.d.dur>0){g.d.dur=Math.max(0,g.d.dur-d*(s==='body'?.7:.35));if(g.d.dur<=0)msg(g.id+' 壞掉了，需要修理','#ff8a70')}}d*=1-red}
+  if(fall){const b=gearItem('feet');if(b&&b.d.dur>0){d*=1-IT[b.id].fall;b.d.dur=Math.max(0,b.d.dur-d*.2)}}
+  else{const red=armorPct();for(const s of ['head','body','feet']){const g=gearItem(s);if(g&&g.d.dur>0){g.d.dur=Math.max(0,g.d.dur-d*(s==='body'?.3:.15));if(g.d.dur<=0)msg(g.id+' 壞掉了，需要修理','#ff8a70')}}d*=1-red}
   P.hp-=d*m;lastHurt=0;hurtFx=1;sfx('hurt');if(fx!==undefined)RING.push({a:relAng(fx,fz),t:1.6,c:'#ff4030',v:1,k:'hurt'})}
 
 /* ================= 玩家 ================= */
@@ -925,7 +941,7 @@ function tryFire(dt){
   if(!w.auto&&trigLatch)return;if(fireCd>0)return;
   if(durOf(e)<=0&&e.u!==P.w2){if(!trigLatch){trigLatch=true;sfx('click');msg('這把槍壞了（耐久 0），到家裡工作台修理','#ff8a70')}return}
   if(e.d.mag<=0){trigLatch=true;sfx('click');startReload();return}
-  trigLatch=true;e.d.mag--;fireCd=60/w.rpm;if(e.d.dur>0)wear(e,1);
+  trigLatch=true;e.d.mag--;fireCd=60/w.rpm;if(e.d.dur>0)wear(e,.35);
   const ex=P.x,ey=P.y+eyeH(),ez=P.z;const att=e.d.att;
   let spr=(ADS?w.ads:w.hip*(att.side?.6:1))*(Math.hypot(P.vx,P.vz)>.5?1.4:1)*(P.crouch?.8:1)+bloom;
   const pel=w.pel||1;let anyHit=false;
@@ -944,12 +960,12 @@ let reloadFor=null,reloadTot=1;
 function updReload(dt){if(reloadT<=0)return;const e=eqItem();if(!e||e.u!==reloadFor){reloadT=0;return}reloadT-=dt;if(reloadT<=0){const w=WD[e.id],cap=magCap(e);const need=cap-e.d.mag;const have=countIn(P.inv,w.ammo);const k=Math.min(need,have);takeFrom(P.inv,w.ammo,k);e.d.mag+=k;sfx('click')}}
 function melee(e){const id=e?e.id:null;meleeA=1;sfx('swing',0,.5);const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3();
   const wr=raycast(ex,ey,ez,f[0],f[1],f[2],2.6);const zr=zHit(ex,ey,ez,f[0],f[1],f[2],Math.min(2.6,wr.t));
-  if(zr.z){if(e)wear(e,1);dmgZombie(zr.z,id==='斧頭'?45:id==='鏟子'?30:12,zr.head);return}
-  if(wr.b&&wr.b.t){if(e)wear(e,1);chopHit(wr.b.t,id==='斧頭'?34:12);return}
+  if(zr.z){if(e)wear(e,.4);dmgZombie(zr.z,id==='斧頭'?45:id==='鏟子'?30:12,zr.head);return}
+  if(wr.b&&wr.b.t){if(e)wear(e,.4);chopHit(wr.b.t,id==='斧頭'?34:12);return}
   if(wr.b&&wr.b.gl){breakGlass(wr.b,true);return}
-  if(wr.b&&id==='斧頭'&&breakable(wr.b)){wear(e,1);chopWall(wr.b,ex+f[0]*wr.t,ez+f[2]*wr.t,ey+f[1]*wr.t);return}
+  if(wr.b&&id==='斧頭'&&breakable(wr.b)){wear(e,.4);chopWall(wr.b,ex+f[0]*wr.t,ez+f[2]*wr.t,ey+f[1]*wr.t);return}
   if(wr.b&&id){sfx(wr.b.m===10?'clang':'chop',0,.5);return}
-  if(wr.g&&id==='鏟子'&&durOf(e)>0&&!inBuilding()){wear(e,1);const hx=ex+f[0]*wr.t,hz=ez+f[2]*wr.t;if(cellAt(hx,hz)===C_SAND){give('沙子',1);sfx('dig');makeNoise(P.x,P.z,8,1);msg('+1 沙子')}}}
+  if(wr.g&&id==='鏟子'&&durOf(e)>0&&!inBuilding()){wear(e,.4);const hx=ex+f[0]*wr.t,hz=ez+f[2]*wr.t;if(cellAt(hx,hz)===C_SAND){give('沙子',1);sfx('dig');makeNoise(P.x,P.z,8,1);msg('+1 沙子')}}}
 let meleeA=0,landT=0;const CHP={};
 function inBuilding(){if(P.y>.08)return true;const ch=chunks.get(ckey(Math.floor(P.x/CH),Math.floor(P.z/CH)));if(!ch)return false;for(const f of ch.foot)if(P.x>f.x0&&P.x<f.x1&&P.z>f.z0&&P.z<f.z1)return true;return false}
 function breakable(b){return !b.c&&!b.t&&!b.home&&!b.gl&&!b.dead&&(b.y1-b.y0)>.5&&b.m!==15&&b.gid}
@@ -980,7 +996,7 @@ let OPTS=[],optKey='',scanT=0;
 function scanInteract(){const opts=[];const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3();
   const hit=raycast(ex,ey,ez,f[0],f[1],f[2],2.8);
   if(hit.b&&hit.b.c){const c=hit.b.c,op=!!G.cont[c.id];opts.push({l:(op?'打開 ':'搜索 ')+c.name,f:()=>startAction('搜索 '+c.name,op?.25:1.3,()=>openLoot(c))})}
-  else if(hit.b&&hit.b.t){const tr=hit.b.t,axe=P.inv.find(e=>e.id==='斧頭');const ax=!!axe,bk=ax&&durOf(axe)<=0;opts.push({l:'砍樹'+(ax?(bk?'（斧頭壞了，較慢）':''):'（徒手很慢）'),f:()=>{startAction('砍樹',ax?(bk?6:3):9,()=>{if(axe)wear(axe,4);fellTree(tr)},18);if(ACT)ACT.snd='chop'}})}
+  else if(hit.b&&hit.b.t){const tr=hit.b.t,axe=P.inv.find(e=>e.id==='斧頭');const ax=!!axe,bk=ax&&durOf(axe)<=0;opts.push({l:'砍樹'+(ax?(bk?'（斧頭壞了，較慢）':''):'（徒手很慢）'),f:()=>{startAction('砍樹',ax?(bk?6:3):9,()=>{if(axe)wear(axe,1.5);fellTree(tr)},18);if(ACT)ACT.snd='chop'}})}
   {let best=null,bd=9,bch=null;const fx2=-Math.sin(P.yaw),fz2=-Math.cos(P.yaw);const pcx=Math.floor(P.x/CH),pcz=Math.floor(P.z/CH);
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(ckey(pcx+dx,pcz+dz));if(!ch)continue;for(const o of ch.gi){if(G.picked[o.id])continue;const ox=o.x-P.x,oz=o.z-P.z,d=Math.hypot(ox,oz);if(d>2.1||Math.abs(o.y-P.y)>1.3)continue;
       const fw=d<.9?1:(ox*fx2+oz*fz2)/d;if(fw<.35)continue;const sc=d-fw;if(sc<bd){bd=sc;best=o;bch=ch}}}
@@ -991,9 +1007,9 @@ function scanInteract(){const opts=[];const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3()
   if(wt>=0){const sea=wt===C_SEA;
     if(countIn(P.inv,'空瓶')>0)opts.push({l:'裝'+(sea?'海水':'湖水'),f:()=>startAction('裝水',1.2,()=>{if(takeFrom(P.inv,'空瓶',1)){give(sea?'海水':'髒水',1);sfx('splash');msg('+1 '+(sea?'海水':'髒水'))}})});
     if(!sea)opts.push({l:'直接喝湖水',f:()=>startAction('喝水',1.5,()=>{P.water=Math.min(100,P.water+20);P.health-=5;sfx('splash');msg('喝了生水，水分 +20，健康 -5','#e8a33d')})});
-    {const rod=P.inv.find(e=>e.id==='釣竿'&&durOf(e)>0);if(rod)opts.push({l:'釣魚',f:()=>{startAction('釣魚中…',4+Math.random()*6,()=>{wear(rod,1);if(Math.random()<.68){give('生魚',1);msg('釣到一條魚！','#9fdc7a');sfx('splash')}else msg('魚跑掉了…')},3)}})}
-    {const axe=P.inv.find(e=>e.id==='斧頭');if(axe)opts.push({l:'用斧頭抓魚',f:()=>startAction('盯著水面，準備劈下去…',(5+Math.random()*7)*(durOf(axe)>0?1:1.6),()=>{wear(axe,1);sfx('splash');if(Math.random()<.4){give('生魚',1);msg('一斧頭劈中一條魚！','#9fdc7a')}else msg('只劈到水花…')},6)})}}
-  else if(t0===C_SAND&&!inBuilding()){const shv=P.inv.find(e=>e.id==='鏟子'&&durOf(e)>0),sh=!!shv;opts.push({l:'挖沙子'+(sh?'':'（徒手慢）'),f:()=>startAction('挖沙子',sh?1:3,()=>{if(shv)wear(shv,1);give('沙子',sh?2:1);sfx('dig');msg('+'+(sh?2:1)+' 沙子')},8)})}
+    {const rod=P.inv.find(e=>e.id==='釣竿'&&durOf(e)>0);if(rod)opts.push({l:'釣魚',f:()=>{startAction('釣魚中…',4+Math.random()*6,()=>{wear(rod,.4);if(Math.random()<.68){give('生魚',1);msg('釣到一條魚！','#9fdc7a');sfx('splash')}else msg('魚跑掉了…')},3)}})}
+    {const axe=P.inv.find(e=>e.id==='斧頭');if(axe)opts.push({l:'用斧頭抓魚',f:()=>startAction('盯著水面，準備劈下去…',(5+Math.random()*7)*(durOf(axe)>0?1:1.6),()=>{wear(axe,.4);sfx('splash');if(Math.random()<.4){give('生魚',1);msg('一斧頭劈中一條魚！','#9fdc7a')}else msg('只劈到水花…')},6)})}}
+  else if(t0===C_SAND&&!inBuilding()){const shv=P.inv.find(e=>e.id==='鏟子'&&durOf(e)>0),sh=!!shv;opts.push({l:'挖沙子'+(sh?'':'（徒手慢）'),f:()=>startAction('挖沙子',sh?1:3,()=>{if(shv)wear(shv,.4);give('沙子',sh?2:1);sfx('dig');msg('+'+(sh?2:1)+' 沙子')},8)})}
   OPTS=opts;const key=opts.map(o=>o.l).join('|')+(ACT?'#':'');if(key!==optKey){optKey=key;const el=$('prompt');el.innerHTML='';if(!ACT)opts.slice(0,4).forEach((o,i)=>{const b=document.createElement('button');b.textContent=(i===0&&!touchOn()?'[E] ':'')+o.l;b.onpointerdown=ev=>{ev.stopPropagation();ev.preventDefault();if(editMode||paused||dead)return;initAudio();o.f()};el.appendChild(b)})}}
 function pickGround(ch,o){if(G.picked[o.id])return;const w=IT[o.it.id].w*o.it.n;if(invW()+w>maxW()+.001)return msg('背包太重，撿不起來','#ff8a70');
   addTo(P.inv,o.it.id,o.it.n,o.it.d?JSON.parse(JSON.stringify(o.it.d)):undefined);G.picked[o.id]=1;buildGround(ch);sfx('ui',0,.5);msg('撿起 '+o.it.id+(o.it.n>1?' ×'+o.it.n:''));optKey=''}
@@ -1103,6 +1119,7 @@ function render(dt){resize();
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
   for(const ch of chunks.values()){const cx=ch.X0+24-ex,cz=ch.Z0+24-ez;if(cx*fx+cz*fz<-40&&zoom<1.5)continue;draw(ch.geo,I4);draw(ch.ggeo,I4)}
   TM.set(I4);T(TM,H.x,0,H.z);RY(TM,homeYaw());draw(homeGeo,TM);
+  if(hasMod('自動砲塔')){const tw=hasMod('雙聯砲管');for(const o of tw?[-.09,.09]:[0]){TM.set(I4);T(TM,H.x,3.8,H.z);RY(TM,H.ty||0);T(TM,o,0,.55);SC(TM,.08,.08,.9);draw(CUBE0,TM,tint(.12,.12,.13))}if(hasMod('砲塔消音器')){TM.set(I4);T(TM,H.x,3.8,H.z);RY(TM,H.ty||0);T(TM,0,0,1.05);SC(TM,tw?.3:.13,.13,.25);draw(CUBE0,TM,tint(.08,.08,.08))}if(hasMod('砲塔瞄準鏡')){TM.set(I4);T(TM,H.x,3.93,H.z);RY(TM,H.ty||0);T(TM,0,0,.2);SC(TM,.07,.07,.3);draw(CUBE0,TM,tint(.05,.05,.06))}}
   for(const b of G.bags){if(Math.abs(b.x-ex)>90||Math.abs(b.z-ez)>90)continue;TM.set(I4);T(TM,b.x,b.y+.2,b.z);SC(TM,.6,.4,.5);draw(CUBE,TM,b.name==='你的遺物'?tint(.75,.2,.18):tint(.42,.32,.2))}
   for(const z of G.zombies)drawZ(z);
   for(const p of PROJ){TM.set(I4);T(TM,p.x,p.y,p.z);RY(TM,p.life*9);RX(TM,p.life*7);const s=p.k==='snipe'?.1:p.k==='lob'?.36:p.big?.3:.2;SC(TM,s,s,s);if(p.k==='snipe')draw(CUBE0,TM,tint(0,0,0),tint(1,.9,.5));else if(p.k==='lob')draw(CUBE0,TM,tint(.15,.3,.08),tint(.15,.4,.05));else draw(CUBE0,TM,tint(.2,.4,.1),tint(.3,.65,.1))}
@@ -1297,7 +1314,7 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子',
   else if(tab==='箱子'){c=`<div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放進箱子</div>${listHTML(P.inv,'put',-1)}</div><div><h3>箱子 ${arrW(H.chest).toFixed(1)}/${chestCap()}kg</h3><div class="sub">點一下拿出來</div>${listHTML(H.chest,'take',-1)}</div></div>`}
   else if(tab==='建造'){c='<p class="sub">材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。</p>';
     for(const n in MODS){const m=MODS[n],b=hasMod(n);const cost=Object.entries(m.cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　');
-      const ok=!b&&Object.entries(m.cost).every(([k,v])=>avail(k)>=v);c+=`<div class="card"><b>${n}</b>　<span class="sub">+${m.w} 公斤</span><div>${m.d}</div><div>${b?'<span class="sub">已建造</span>':cost}</div>${b?'':`<div class="row"><button class="b acc" data-a="build" data-n="${n}"${ok?'':' disabled'}>建造</button></div>`}</div>`}}
+      const ok=!b&&(!m.need||hasMod(m.need))&&Object.entries(m.cost).every(([k,v])=>avail(k)>=v);c+=`<div class="card"><b>${n}</b>${m.need&&!hasMod(m.need)?`　<span class="sub">（要先建造${m.need}）</span>`:''}　<span class="sub">+${m.w} 公斤</span><div>${m.d}</div><div>${b?'<span class="sub">已建造</span>':cost}</div>${b?'':`<div class="row"><button class="b acc" data-a="build" data-n="${n}"${ok?'':' disabled'}>建造</button></div>`}</div>`}}
   else{c='<p class="sub">需要先建造對應設施。材料從背包和箱子一起扣，成品放進背包（太重就放箱子）。</p>';
     RECIPES.forEach((r,i)=>{const has=hasMod(r.need);const ins=Object.entries(r.in).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　');const ok=has&&Object.entries(r.in).every(([k,v])=>avail(k)>=v);
       c+=`<div class="card"><b>${r.n}</b>　<span class="sub">${r.need}${has?'':'（未建造）'}</span><div>${ins}</div><div class="row"><button class="b acc" data-a="craft" data-i="${i}"${ok?'':' disabled'}>製作</button></div></div>`})}
@@ -1485,7 +1502,7 @@ function update(dt){
   const ra=recoilP*Math.min(1,dt*22);P.pitch=clamp(P.pitch+ra,-1.5,1.5);recoilP-=ra;bloom=Math.max(0,bloom-dt*5);
   adsT=clamp(adsT+(ADS?dt*7:-dt*7),0,1);
   updPlayer(dt);if(dead)return;tryFire(dt);updReload(dt);updAction(dt);
-  spawnZombies(dt);updZombies(dt);updProj(dt);
+  spawnZombies(dt);updZombies(dt);updProj(dt);updTurret(dt);
   const H=G.home;if(hasMod('集水器')&&H.mode==='s'){H.wc+=dt;if(H.wc>150){H.wc=0;if(countIn(H.chest,'瓶裝水')<6)addTo(H.chest,'瓶裝水',1)}}
   if(LIGHT&&countIn(P.inv,'手電筒')<=0){LIGHT=false;$$on('light',false)}
   scanT-=dt;if(scanT<=0){scanT=.15;scanInteract()}
@@ -1508,7 +1525,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='9';const si=document.getElementById('sinfo');
+(()=>{const V='10';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
