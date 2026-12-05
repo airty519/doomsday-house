@@ -36,7 +36,7 @@ button{font:inherit;color:inherit}
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;display:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #stats{position:absolute;left:12%;top:17%;width:200px;display:grid;gap:3px;transform-origin:center;padding:4px}
-#hud.edit #stats,#hud.edit #ammo{pointer-events:auto;outline:2px dashed rgba(236,230,212,.6);outline-offset:2px}#hud.edit .sel{outline-color:var(--acc)!important}
+#hud.edit #stats,#hud.edit #ammo,#hud.edit #prompt{pointer-events:auto;outline:2px dashed rgba(236,230,212,.6);outline-offset:2px}#hud.edit .sel{outline-color:var(--acc)!important}
 .st{display:grid;grid-template-columns:34px 1fr 30px;align-items:center;gap:5px;font-size:12px;text-shadow:0 1px 2px #000}
 .st i{height:7px;background:rgba(0,0,0,.5);border-radius:4px;overflow:hidden;display:block;border:1px solid rgba(255,255,255,.12)}
 .st i b{display:block;height:100%;width:50%;border-radius:4px}
@@ -51,7 +51,7 @@ button{font:inherit;color:inherit}
 #ammo .am1{display:flex;align-items:center;justify-content:space-between;gap:8px}.chips{display:flex;gap:4px}.chips span{flex:0 0 auto;max-width:100px;font-size:12px;padding:4px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(236,230,212,.25);color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis}.chips span.on{background:rgba(232,163,61,.85);color:#1a1408;border-color:#f3c27a;font-weight:700}
 #ammo .ic{width:44px;height:30px;margin:0;color:#e6dfcb}#ammo .ic svg{width:44px;height:30px}#ammo .am1>div{display:flex;flex-direction:column;align-items:flex-end}
 #ammo b{font-size:22px;font-variant-numeric:tabular-nums}#ammo small{display:block;color:var(--dim);font-size:12px}
-#prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
+#prompt{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);transform-origin:center;white-space:nowrap;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
 #prompt button{background:rgba(20,24,16,.8);border:1px solid var(--acc);color:var(--ink);border-radius:22px;padding:8px 18px;font-size:16px;min-height:46px}
 #prompt button:first-child{background:rgba(232,163,61,.85);color:#1a1408;font-weight:700}
 #actbar{position:absolute;left:50%;top:52%;transform:translateX(-50%);width:220px;text-align:center;font-size:13px;display:none;text-shadow:0 1px 2px #000}
@@ -173,7 +173,7 @@ window.addEventListener('error',e=>{const el=$('err');el.style.display='block';e
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 /* ================= 設定 ================= */
-const DEF_LAYOUT={joy:{x:13,y:70,s:150},fire:{x:88,y:60,s:88},ads:{x:76,y:74,s:62},jump:{x:93,y:84,s:56},crouch:{x:83,y:90,s:52},run:{off:118,s:60},fire2:{x:31,y:42,s:74},stats:{x:12,y:17,s:100},ammo:{x:80,y:10,s:100},reload:{x:67,y:85,s:52},inv:{x:56,y:89,s:50},light:{x:46,y:89,s:46},menu:{x:96,y:9,s:44}};
+const DEF_LAYOUT={joy:{x:13,y:70,s:150},fire:{x:88,y:60,s:88},ads:{x:76,y:74,s:62},jump:{x:93,y:84,s:56},crouch:{x:83,y:90,s:52},run:{off:118,s:60},fire2:{x:31,y:42,s:74},stats:{x:12,y:17,s:100},prompt:{x:50,y:62,s:100},ammo:{x:80,y:10,s:100},reload:{x:67,y:85,s:52},inv:{x:56,y:89,s:50},light:{x:46,y:89,s:46},menu:{x:96,y:9,s:44}};
 const DEF_SET={sens:1,adsSens:.8,alpha:.85,vol:.8,scale:0,view:2,fov:75,touch:'auto',autoRun:true,showFps:false,forceLand:true,shadow:true,layout:null};
 let SET=Object.assign({},DEF_SET);
 try{Object.assign(SET,JSON.parse(LS.get('mx_set')||'{}'))}catch(e){}
@@ -385,7 +385,7 @@ const CCOL=[[.36,.47,.25,1],[.42,.45,.28,1],[.86,.79,.58,7],[.2,.38,.45,6],[.1,.
 let G=null;const chunks=new Map();
 function terr(x,z){const s=.7*vn(x/260,z/260,G.seed+1)+.3*vn(x/80,z/80,G.seed+2);if(s<.25)return C_SEA;if(s<.3)return C_SAND;
   const l=.72*vn(x/120,z/120,G.seed+3)+.28*vn(x/35,z/35,G.seed+4);if(l>.76)return C_LAKE;if(l>.72)return C_SHORE;return C_LAND}
-function chunkBiome(cx,cz){const v=vn(cx/5.5,cz/5.5,G.seed+5);return v>.67?'city':v>.53?'village':'wild'}
+function chunkBiome(cx,cz){const v=vn(cx/5.5,cz/5.5,G.seed+5);return v>.79?'capital':v>.67?'city':v>.53?'village':'wild'}
 const ckey=(cx,cz)=>cx+','+cz;
 function cellAt(x,z){const cx=Math.floor(x/CH),cz=Math.floor(z/CH);const ch=chunks.get(ckey(cx,cz));
   if(!ch){const t=terr(Math.floor(x/CELL)*CELL+2,Math.floor(z/CELL)*CELL+2);return t}
@@ -393,14 +393,14 @@ function cellAt(x,z){const cx=Math.floor(x/CH),cz=Math.floor(z/CH);const ch=chun
 const isWater=t=>t===C_LAKE||t===C_SEA;
 function groundAt(x,z){return isWater(cellAt(x,z))?-.55:0}
 function placeName(x,z){const t=cellAt(x,z);if(t===C_SEA||t===C_SAND)return '海邊';if(t===C_LAKE||t===C_SHORE)return '小湖';
-  const cx=Math.floor(x/CH),cz=Math.floor(z/CH),b=chunkBiome(cx,cz);if(b==='city')return '城市';if(b==='village')return '鄉村';
+  const cx=Math.floor(x/CH),cz=Math.floor(z/CH),b=chunkBiome(cx,cz);if(b==='city')return '城市';if(b==='capital')return '首都';if(b==='village')return '鄉村';
   return vn(cx/3.3,cz/3.3,G.seed+6)>.38?'森林':'鄉野'}
 
-const BPAL={公寓:[[.72,.66,.58,2],[.62,.6,.6,2],[.62,.34,.27,3],[.56,.6,.66,2]],辦公大樓:[[.55,.6,.66,2],[.6,.62,.64,2],[.48,.52,.58,2]],商店:[[.78,.74,.64,2],[.62,.36,.28,3]],
+const BPAL={摩天大樓:[[.42,.5,.58,2],[.55,.58,.6,2],[.35,.38,.42,10]],醫院:[[.92,.92,.9,2]],購物中心:[[.8,.78,.72,2],[.62,.6,.58,2]],公寓:[[.72,.66,.58,2],[.62,.6,.6,2],[.62,.34,.27,3],[.56,.6,.66,2]],辦公大樓:[[.55,.6,.66,2],[.6,.62,.64,2],[.48,.52,.58,2]],商店:[[.78,.74,.64,2],[.62,.36,.28,3]],
  超市:[[.82,.8,.74,2]],藥局:[[.86,.86,.82,2]],槍店:[[.45,.4,.36,3]],警局:[[.5,.55,.65,2]],五金行:[[.7,.6,.45,2]],民宅:[[.85,.8,.68,2],[.7,.75,.78,4],[.66,.4,.3,3],[.88,.86,.8,4]],
  穀倉:[[.58,.2,.16,4]],雜貨店:[[.74,.7,.58,2]],加油站:[[.88,.88,.86,2]],診所:[[.9,.9,.9,2]],獵人小屋:[[.42,.3,.2,4]],小木屋:[[.5,.36,.24,4]],釣魚小屋:[[.46,.4,.32,4]],海邊小屋:[[.8,.86,.9,4],[.9,.82,.7,2]]};
-const SIGN={商店:[.85,.6,.2],超市:[.2,.45,.85],藥局:[.2,.7,.35],槍店:[.75,.15,.12],警局:[.15,.2,.45],五金行:[.9,.5,.1],雜貨店:[.7,.5,.2],加油站:[.85,.15,.15],診所:[.85,.2,.2]};
-const FURN={公寓:['冰箱','櫃子','櫃子','書桌','#床','#沙發'],辦公大樓:['書桌','書桌','書桌','櫃子','#桌'],商店:['食品架','食品架','食品架','冰箱','櫃子'],
+const SIGN={醫院:[.85,.2,.2],購物中心:[.9,.55,.15],商店:[.85,.6,.2],超市:[.2,.45,.85],藥局:[.2,.7,.35],槍店:[.75,.15,.12],警局:[.15,.2,.45],五金行:[.9,.5,.1],雜貨店:[.7,.5,.2],加油站:[.85,.15,.15],診所:[.85,.2,.2]};
+const FURN={摩天大樓:['書桌','書桌','櫃子','書桌','#桌','冰箱'],醫院:['藥櫃','藥櫃','藥櫃','#床','#床','櫃子'],購物中心:['食品架','食品架','食品架','食品架','冰箱','冰箱','藥櫃','藥櫃','工具架','工具架','槍架','櫃子','櫃子','櫃子','食品架','#沙發','#桌','#桌'],公寓:['冰箱','櫃子','櫃子','書桌','#床','#沙發'],辦公大樓:['書桌','書桌','書桌','櫃子','#桌'],商店:['食品架','食品架','食品架','冰箱','櫃子'],
  超市:['食品架','食品架','食品架','食品架','食品架','冰箱','冰箱','藥櫃'],藥局:['藥櫃','藥櫃','藥櫃','藥櫃','櫃子'],槍店:['槍架','槍架','槍架','槍架','櫃子'],
  警局:['槍架','書桌','書桌','櫃子','槍架'],五金行:['工具架','工具架','工具架','工具架','箱子','箱子'],民宅:['冰箱','櫃子','櫃子','書桌','#床','#沙發'],
  穀倉:['箱子','箱子','箱子','工具架','#乾草'],雜貨店:['食品架','食品架','冰箱','櫃子'],加油站:['食品架','食品架','冰箱','工具架'],診所:['藥櫃','藥櫃','藥櫃','書桌','#床'],
@@ -408,7 +408,7 @@ const FURN={公寓:['冰箱','櫃子','櫃子','書桌','#床','#沙發'],辦公
 const FDIM={冰箱:[.85,1.9,.75,[.88,.9,.9,10]],櫃子:[1.3,1.8,.5,[.5,.36,.24,4]],書桌:[1.5,.8,.75,[.55,.42,.3,4]],食品架:[2.6,1.8,.6,[.6,.62,.66,10]],藥櫃:[1.4,1.9,.45,[.85,.88,.86,10]],
  槍架:[1.6,2,.5,[.3,.3,.32,10]],工具架:[2.2,1.9,.55,[.45,.4,.3,4]],箱子:[1,.7,.7,[.6,.46,.26,4]],獵人櫃:[1.3,1.9,.55,[.35,.27,.18,4]],
  '#床':[2,.55,1.4,[.7,.7,.8,14]],'#沙發':[2,.85,.9,[.4,.3,.5,14]],'#桌':[1.6,.75,1,[.5,.45,.4,4]],'#乾草':[1.6,1.2,1.2,[.8,.7,.35,13]]};
-const GTB={槍店:'槍架',警局:'槍架',藥局:'藥櫃',診所:'藥櫃',超市:'食品架',商店:'食品架',雜貨店:'食品架',加油站:'食品架',五金行:'工具架',獵人小屋:'獵人櫃',穀倉:'箱子'};
+const GTB={醫院:'藥櫃',購物中心:'地上',槍店:'槍架',警局:'槍架',藥局:'藥櫃',診所:'藥櫃',超市:'食品架',商店:'食品架',雜貨店:'食品架',加油站:'食品架',五金行:'工具架',獵人小屋:'獵人櫃',穀倉:'箱子'};
 
 function canPlace(ch,x0,z0,x1,z1,sand){if(x0<ch.X0+.5||z0<ch.Z0+.5||x1>ch.X0+CH-.5||z1>ch.Z0+CH-.5)return false;
   for(let x=x0;x<=x1+.01;x+=Math.max(1,(x1-x0)/4))for(let z=z0;z<=z1+.01;z+=Math.max(1,(z1-z0)/4)){const t=cellAt2(ch,x,z);if(!(t===C_LAND||t===C_SHORE||(sand&&t===C_SAND)))return false}
@@ -491,7 +491,9 @@ function furnish(cx,kind,f,x0,z0,x1,z1,fy,avoid,door){
         if(name==='食品架'||name==='工具架'||name==='槍架')for(let k=1;k<4;k++)DB(cx,a-.02,fy+k*.45,b2-.02,c2+.02,fy+k*.45+.04,e2+.02,[.3,.3,.3,10]);
         else if(name==='櫃子'||name==='獵人櫃'){const hx=(a+c2)/2,hz=(b2+e2)/2;DB(cx,hx-.04,fy+.9,hz-.04,hx+.04,fy+1,hz+.04,[.7,.65,.4,10])}}
       break}}
-  const ng=r()<.7?1+Math.floor(r()*2.2):0;
+  if(kind==='購物中心'){const names=['食品架','食品架','藥櫃','工具架','食品架','槍架','櫃子','冰箱'];for(let gx=ix0+5;gx<ix1-4;gx+=6)for(let gz=iz0+5;gz<iz1-4;gz+=6.5){const name=names[Math.floor(r()*names.length)],dm=FDIM[name];const a=gx,b2=gz,c2=gx+dm[0],e2=gz+dm[2];let ok=true;for(const p of placed)if(a<p.x1+.6&&c2>p.x0-.6&&b2<p.z1+.6&&e2>p.z0-.6){ok=false;break}if(!ok)continue;placed.push({x0:a,z0:b2,x1:c2,z1:e2});
+    const ct={id:cx.ch.cx+','+cx.ch.cz+','+(cx.n++),name:name==='冰箱'?'冰櫃':name,tb:name};const bx=SB(cx,a,fy,b2,c2,fy+dm[1],e2,jit(dm[3],r,.16),{c:ct});ct.b=bx;cx.ch.conts.push(ct)}}
+  const ng=kind==='購物中心'?4+Math.floor(r()*4):r()<.7?1+Math.floor(r()*2.2):0;
   for(let k=0;k<ng;k++)for(let at=0;at<8;at++){const x=ix0+.4+r()*(ix1-ix0-.8),z=iz0+.4+r()*(iz1-iz0-.8);let ok=true;for(const p of placed)if(x>p.x0-.3&&x<p.x1+.3&&z>p.z0-.3&&z<p.z1+.3){ok=false;break}
     if(ok){addGround(cx,x,fy,z,GTB[kind]||'地上');break}}
 }
@@ -526,31 +528,33 @@ function tree(cx,x,z,kind){
 function bush(cx,x,z){const r=cx.r,s=.5+r()*.6;const c=jit([.25,.4,.18,8],r,.3);DB(cx,x-s,0,z-s*.8,x+s,s*1.2,z+s*.8,c);DB(cx,x-s*.6+.2,s*.4,z-s,x+s*.6+.2,s*1.4,z+s*.6,dk(c,1.1))}
 function outdoorGround(cx,n,ok){const ch=cx.ch,r=cx.r;for(let k=0;k<n;k++)for(let at=0;at<6;at++){const x=ch.X0+1+r()*46,z=ch.Z0+1+r()*46;const t=cellAt2(ch,x,z);if(isWater(t)||!ok(t))continue;
   let inB=false;for(const f of ch.foot)if(x>f.x0-.5&&x<f.x1+.5&&z>f.z0-.5&&z<f.z1+.5)inB=true;if(inB)continue;
-  const sw=ch.biome==='city'&&((x-ch.X0)%48<1.6||((x-ch.X0)>6.4&&(x-ch.X0)<8)||(z-ch.Z0)<1.6||((z-ch.Z0)>6.4&&(z-ch.Z0)<8));addGround(cx,x,sw?.15:0,z,'地上');break}}
+  const sw=(ch.biome==='city'||ch.biome==='capital')&&((x-ch.X0)%48<1.6||((x-ch.X0)>6.4&&(x-ch.X0)<8)||(z-ch.Z0)<1.6||((z-ch.Z0)>6.4&&(z-ch.Z0)<8));addGround(cx,x,sw?.15:0,z,'地上');break}}
 
 function genChunk(cx0,cz0){
   const X0=cx0*CH,Z0=cz0*CH,r=rng(hash(cx0,cz0,G.seed+99)*4294967296);
   const ch={cx:cx0,cz:cz0,X0,Z0,boxes:[],conts:[],trees:[],gi:[],cells:new Uint8Array(NC*NC),foot:[],biome:chunkBiome(cx0,cz0),grid:[]};
   const g=new Geo(),cx={ch,g,r,n:0,tn:0,gn:0,bn:0,wn:0,gln:0,gg:new Geo()};
   for(let j=0;j<NC;j++)for(let i=0;i<NC;i++){let t=terr(X0+i*CELL+2,Z0+j*CELL+2);
-    if(t===C_LAND||t===C_SHORE){if(ch.biome==='city'&&(i<2||j<2))t=C_ROAD;else if(ch.biome==='village'&&(i===5||i===6))t=C_DIRT}
+    if(t===C_LAND||t===C_SHORE){if((ch.biome==='city'||ch.biome==='capital')&&(i<2||j<2))t=C_ROAD;else if(ch.biome==='village'&&(i===5||i===6))t=C_DIRT}
     ch.cells[j*NC+i]=t}
   for(let j=0;j<NC;j++)for(let i=0;i<NC;i++){const t=ch.cells[j*NC+i],k=.95+.1*hash(X0+i,Z0+j,7),c=CCOL[t];
     g.quad(X0+i*CELL,Z0+j*CELL,X0+i*CELL+CELL,Z0+j*CELL+CELL,isWater(t)?-.12:0,[c[0]*k,c[1]*k,c[2]*k,c[3]]);
     if(t===C_ROAD){if(i===0&&j>=2)g.quad(X0+3.9,Z0+j*4+.6,X0+4.1,Z0+j*4+2.6,.01,[.8,.7,.3,5]);if(j===0&&i>=2)g.quad(X0+i*4+.6,Z0+3.9,X0+i*4+2.6,Z0+4.1,.01,[.8,.7,.3,5])}}
   const roadOK=(x0,z0,x1,z1)=>{for(let x=x0;x<=x1;x+=4)for(let z=z0;z<=z1;z+=4)if(isWater(cellAt2(ch,Math.min(x,x1-.1),Math.min(z,z1-.1))))return false;return true};
-  if(ch.biome==='city'){
+  const urb=ch.biome==='city'||ch.biome==='capital',cap=ch.biome==='capital';
+  if(urb){
     const swc=[.6,.58,.55,2];const sw=(a,b,c2,d)=>{if(roadOK(a,b,c2,d))SB(cx,a,0,b,c2,.15,d,swc)};
     sw(X0,Z0+8,X0+1.6,Z0+48);sw(X0+6.4,Z0+8,X0+8,Z0+48);sw(X0+8,Z0,X0+48,Z0+1.6);sw(X0+8,Z0+6.4,X0+48,Z0+8);
     sw(X0,Z0,X0+1.6,Z0+1.6);sw(X0+6.4,Z0+6.4,X0+8,Z0+8);sw(X0+6.4,Z0,X0+8,Z0+1.6);sw(X0,Z0+6.4,X0+1.6,Z0+8);
     const pc=[.25,.25,.27,10];for(const zz of [16,32])if(roadOK(X0+6.4,Z0+zz-1,X0+8,Z0+zz+1)){SB(cx,X0+7.1,.15,Z0+zz-.08,X0+7.27,5.6,Z0+zz+.08,pc);DB(cx,X0+5.6,5.45,Z0+zz-.06,X0+7.2,5.6,Z0+zz+.06,pc);DB(cx,X0+5.5,5.3,Z0+zz-.18,X0+6.1,5.45,Z0+zz+.18,[.95,.92,.8,0])}
     for(const xx of [24,40])if(roadOK(X0+xx-1,Z0+6.4,X0+xx+1,Z0+8)){SB(cx,X0+xx-.08,.15,Z0+7.1,X0+xx+.08,5.6,Z0+7.27,pc);DB(cx,X0+xx-.06,5.45,Z0+5.6,X0+xx+.06,5.6,Z0+7.2,pc);DB(cx,X0+xx-.18,5.3,Z0+5.5,X0+xx+.18,5.45,Z0+6.1,[.95,.92,.8,0])}
-    const kinds=[['公寓',30],['辦公大樓',14],['商店',12],['超市',7],['藥局',8],['槍店',6],['警局',6],['五金行',8],['停車場',8]];
-    for(let lj=0;lj<2;lj++)for(let li=0;li<2;li++){const kind=pickW(kinds,r);const lx=X0+8+li*20,lz=Z0+8+lj*20;
+    const kinds=cap?[['摩天大樓',22],['公寓',22],['辦公大樓',20],['醫院',6],['商店',8],['藥局',5],['槍店',5],['警局',6],['五金行',4],['停車場',4]]:[['公寓',30],['辦公大樓',14],['商店',12],['超市',7],['藥局',8],['槍店',6],['警局',6],['五金行',8],['停車場',8]];
+    const mall=r()<(cap?.28:.1);if(mall){const x0=X0+9.5,z0=Z0+9.5,w=37,d=37;if(canPlace(ch,x0,z0,x0+w,z0+d))building(cx,x0,z0,w,d,cap?3:2,'購物中心',['s','w','n','e'][Math.floor(r()*4)])}
+    for(let lj=0;lj<2&&!mall;lj++)for(let li=0;li<2;li++){const kind=pickW(kinds,r);const lx=X0+8+li*20,lz=Z0+8+lj*20;
       if(kind==='停車場'){for(let k=0;k<3;k++){const x=lx+3+r()*14,z=lz+4+r()*12;if(canPlace(ch,x-2.3,z-2.3,x+2.3,z+2.3))car(cx,x,z,r()<.5)}continue}
       const w=12+Math.floor(r()*5),d=12+Math.floor(r()*5);const x0=lx+1.5+r()*(17-w),z0=lz+1.5+r()*(17-d);
       if(!canPlace(ch,x0,z0,x0+w,z0+d))continue;
-      const fl=kind==='公寓'?2+Math.floor(r()*4):kind==='辦公大樓'?3+Math.floor(r()*3):kind==='警局'?2:1;
+      const fl=kind==='摩天大樓'?7+Math.floor(r()*5):kind==='公寓'?(cap?4+Math.floor(r()*4):2+Math.floor(r()*4)):kind==='辦公大樓'?(cap?5+Math.floor(r()*4):3+Math.floor(r()*3)):kind==='醫院'?3:kind==='警局'?2:cap&&r()<.5?2:1;
       const door=r()<.5?(li===0?'w':'e'):(lj===0?'s':'n');building(cx,x0,z0,w,d,fl,kind,door)}
     const nc=Math.floor(r()*4);for(let k=0;k<nc;k++){const alongZ=r()<.5;const x=alongZ?X0+2.7+r()*2.6:X0+11+r()*32,z=alongZ?Z0+11+r()*32:Z0+2.7+r()*2.6;if(!isWater(cellAt2(ch,x,z)))car(cx,x,z,alongZ)}
     const nb=Math.floor(r()*3);for(let k=0;k<nb;k++){const x=X0+6.6+r()*1.0,z=Z0+10+r()*36;if(roadOK(x,z,x+.6,z+.6))SB(cx,x,.15,z,x+.65,1.1,z+.65,[.2,.32,.22,10])}
@@ -696,7 +700,7 @@ function newGame(){
   for(let rad=0;rad<40&&!best;rad++)for(let cz=-rad;cz<=rad&&!best;cz++)for(let cx=-rad;cx<=rad&&!best;cx++){if(Math.max(Math.abs(cx),Math.abs(cz))!==rad)continue;
     if(chunkBiome(cx,cz)!=='wild')continue;const x=cx*CH+24,z=cz*CH+24;let ok=true;
     for(let a=0;a<8&&ok;a++){const t=terr(x+Math.cos(a)*14,z+Math.sin(a)*14);if(t!==C_LAND)ok=false}
-    if(!ok||terr(x,z)!==C_LAND)continue;let nb=false;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const b=chunkBiome(cx+i,cz+j);if(b==='city'||b==='village')nb=true}
+    if(!ok||terr(x,z)!==C_LAND)continue;let nb=false;for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const b=chunkBiome(cx+i,cz+j);if(b==='city'||b==='village'||b==='capital')nb=true}
     if(nb)best=[x,z]}
   if(!best)best=[24,24];
   G.sx=best[0];G.sz=best[1];
@@ -806,7 +810,7 @@ function zAttack(z){const T=ZT[z.type];z.atk=.5;
     PROJ.push({x:sx,y:sy,z:sz,vx:(tx-sx)/t,vy:(ty-sy+.5*g*t*t)/t,vz:(tz-sz)/t,g,dmg:T.dmg,spl:0,life:4,k:'lob'});sfxAt('lob',z.x,z.z,50,'#6fbf3a');return}
   if(T.kind==='scream'){sfxAt('scream',z.x,z.z,90,'#ff7a6a');let n=0;for(const o of G.zombies){if(o===z||o.dead)continue;if(Math.hypot(o.x-z.x,o.z-z.z)<75){o.st='combat';o.lx=P.x+(Math.random()-.5)*6;o.lz=P.z+(Math.random()-.5)*6;o.lost=0;n++}}if(n)msg('尖叫屍叫來了附近的殭屍！','#ff8a70');return}
   shoot(z,T.ps,5,T.dmg,.05,{spl:T.splash||0,big:z.type==='f'});sfxAt('spit',z.x,z.z,60,'#8fd14f')}
-function zSpawnTarget(){const b=chunkBiome(Math.floor(P.x/CH),Math.floor(P.z/CH));let n=b==='city'?7:b==='village'?5:3;const t=cellAt(P.x,P.z);if(t===C_SEA||t===C_SAND||t===C_LAKE)n=2;if(daylight()<.4)n=Math.round(n*1.4);return Math.min(n,11)}
+function zSpawnTarget(){const b=chunkBiome(Math.floor(P.x/CH),Math.floor(P.z/CH));let n=b==='capital'?9:b==='city'?7:b==='village'?5:3;const t=cellAt(P.x,P.z);if(t===C_SEA||t===C_SAND||t===C_LAKE)n=2;if(daylight()<.4)n=Math.round(n*1.4);return Math.min(n,11)}
 let spawnT=0;
 function spawnZombies(dt){spawnT-=dt;if(spawnT>0)return;spawnT=3;if(G.grace>0)return;
   let alive=0;for(const z of G.zombies)if(!z.dead)alive++;if(alive>=zSpawnTarget())return;
@@ -1010,7 +1014,7 @@ function scanInteract(){const opts=[];const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3()
     {const rod=P.inv.find(e=>e.id==='釣竿'&&durOf(e)>0);if(rod)opts.push({l:'釣魚',f:()=>{startAction('釣魚中…',4+Math.random()*6,()=>{wear(rod,.4);if(Math.random()<.68){give('生魚',1);msg('釣到一條魚！','#9fdc7a');sfx('splash')}else msg('魚跑掉了…')},3)}})}
     {const axe=P.inv.find(e=>e.id==='斧頭');if(axe)opts.push({l:'用斧頭抓魚',f:()=>startAction('盯著水面，準備劈下去…',(5+Math.random()*7)*(durOf(axe)>0?1:1.6),()=>{wear(axe,.4);sfx('splash');if(Math.random()<.4){give('生魚',1);msg('一斧頭劈中一條魚！','#9fdc7a')}else msg('只劈到水花…')},6)})}}
   else if(t0===C_SAND&&!inBuilding()){const shv=P.inv.find(e=>e.id==='鏟子'&&durOf(e)>0),sh=!!shv;opts.push({l:'挖沙子'+(sh?'':'（徒手慢）'),f:()=>startAction('挖沙子',sh?1:3,()=>{if(shv)wear(shv,.4);give('沙子',sh?2:1);sfx('dig');msg('+'+(sh?2:1)+' 沙子')},8)})}
-  OPTS=opts;const key=opts.map(o=>o.l).join('|')+(ACT?'#':'');if(key!==optKey){optKey=key;const el=$('prompt');el.innerHTML='';if(!ACT)opts.slice(0,4).forEach((o,i)=>{const b=document.createElement('button');b.textContent=(i===0&&!touchOn()?'[E] ':'')+o.l;b.onpointerdown=ev=>{ev.stopPropagation();ev.preventDefault();if(editMode||paused||dead)return;initAudio();o.f()};el.appendChild(b)})}}
+  OPTS=opts;const key=opts.map(o=>o.l).join('|')+(ACT?'#':'');if(key!==optKey){optKey=key;const el=$('prompt');el.innerHTML='';if(!ACT)opts.slice(0,4).forEach((o,i)=>{const b=document.createElement('button');b.textContent=(i===0&&!touchOn()?'[E] ':'')+o.l;b.onpointerdown=ev=>{if(editMode)return;ev.stopPropagation();ev.preventDefault();if(paused||dead)return;initAudio();o.f()};el.appendChild(b)})}}
 function pickGround(ch,o){if(G.picked[o.id])return;const w=IT[o.it.id].w*o.it.n;if(invW()+w>maxW()+.001)return msg('背包太重，撿不起來','#ff8a70');
   addTo(P.inv,o.it.id,o.it.n,o.it.d?JSON.parse(JSON.stringify(o.it.d)):undefined);G.picked[o.id]=1;buildGround(ch);sfx('ui',0,.5);msg('撿起 '+o.it.id+(o.it.n>1?' ×'+o.it.n:''));optKey=''}
 function doUse(){if(ACT)return;if(OPTS[0])OPTS[0].f()}
@@ -1323,16 +1327,14 @@ const FMT={sens:v=>(+v).toFixed(2),adsSens:v=>(+v).toFixed(2),alpha:v=>Math.roun
 function sldHTML(k,mn,mx,st,v){const p=clamp((v-mn)/(mx-mn)*100,0,100);return `<div class="sld" data-k="${k}" data-min="${mn}" data-max="${mx}" data-step="${st}"><i><b style="width:${p}%"></b><u style="left:${p}%"></u></i></div>`}
 function setHTML(){const s=SET;const sl=(k,l,mn,mx,st)=>`<div class="srow"><span>${l}</span>${sldHTML(k,mn,mx,st,s[k])}<span id="sv-${k}" class="sv">${FMT[k]?FMT[k](s[k]):s[k]}</span></div>`;
   const sel=(k,l,opts)=>`<div class="srow"><span>${l}</span><div class="seg">${opts.map(o=>`<button class="b${String(s[k])===String(o[0])?' on':''}" data-a="opt" data-k="${k}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div><span></span></div>`;
-  return `<div class="pb"><div class="ph"><h2>選單 / 設定</h2><button class="b acc" data-a="close">繼續遊戲</button></div><div class="pc set">
-  <div class="row"><button class="b" data-a="fs">全螢幕＋橫向</button><button class="b" data-a="edit">調整按鍵位置與大小</button><button class="b" data-a="inv">背包</button>${nearHome()?'<button class="b" data-a="home">家</button>':''}</div>
-  ${sl('sens','視角靈敏度',.2,3,.05)}${sl('adsSens','瞄準時靈敏度',.2,1.5,.05)}${sl('alpha','按鍵透明度',.15,1,.05)}${sl('vol','音量',0,1,.05)}
-  ${sl('fov','視野角度',60,100,1)}${sl('view','可視距離',1,3,1)}
-  ${sel('scale','畫質',[[0,'自動'],[.5,'低'],[.7,'中'],[.85,'高'],[1,'最高']])}${sel('shadow','陰影',[['true','開'],['false','關']])}${sel('touch','觸控按鍵',[['auto','自動'],['on','開'],['off','關']])}${sel('forceLand','直拿自動轉橫向',[['true','開'],['false','關']])}
-  ${sel('showFps','顯示 FPS',[['false','關'],['true','開']])}
-  <h3>存檔</h3><p class="sub">遊戲每 15 秒、關閉選單和離開頁面時都會自動存檔，下次打開按「繼續遊戲」就會回到原本的狀況。也可以匯出存檔碼備份。</p>
-  <div class="row"><button class="b" data-a="exp">匯出存檔碼</button><button class="b" data-a="imp">匯入存檔碼</button></div><div id="iobox"></div>
-  <h3>其他</h3><div class="row"><button class="b red" data-a="newg">${PS.confirmNew?'確定！目前進度會消失':'開新遊戲'}</button><button class="b" data-a="title">回到標題</button></div>
-  <p class="sub">第 ${G.day} 天 · 擊倒 ${G.kills} 隻 · 世界種子 ${G.seed}${SHM?'':' · 此裝置不支援陰影'}</p></div></div>`}
+  return `<div class="pb"><div class="ph"><h2>選單</h2><button class="b acc" data-a="close">繼續遊戲</button></div><div class="pc set">
+  <div class="row"><button class="b" data-a="inv">背包</button>${nearHome()?'<button class="b" data-a="home">家</button>':''}<button class="b" data-a="edit">調整按鍵位置</button><button class="b" data-a="fs">全螢幕</button></div>
+  <h3>操作</h3>${sl('sens','視角靈敏度',.2,3,.05)}${sl('adsSens','瞄準靈敏度',.2,1.5,.05)}${sl('alpha','按鍵透明度',.15,1,.05)}
+  <h3>畫面與聲音</h3>${sel('scale','畫質',[[0,'自動'],[.5,'低'],[.7,'中'],[1,'高']])}${sel('shadow','陰影',[['true','開'],['false','關']])}${sl('view','可視距離',1,3,1)}${sl('vol','音量',0,1,.05)}
+  <details><summary class="sub" style="margin:10px 0;cursor:pointer">進階設定</summary>${sl('fov','視野角度',60,100,1)}${sel('touch','觸控按鍵',[['auto','自動'],['on','開'],['off','關']])}${sel('forceLand','直拿轉橫向',[['true','開'],['false','關']])}${sel('showFps','顯示 FPS',[['false','關'],['true','開']])}</details>
+  <h3>存檔</h3><p class="sub">會自動存檔，下次打開按「繼續遊戲」即可。</p>
+  <div class="row"><button class="b" data-a="exp">匯出存檔碼</button><button class="b" data-a="imp">匯入存檔碼</button><button class="b red" data-a="newg">${PS.confirmNew?'確定？進度會消失':'開新遊戲'}</button><button class="b" data-a="title">回標題</button></div><div id="iobox"></div>
+  <p class="sub">第 ${G.day} 天 · 擊倒 ${G.kills} 隻${SHM?'':' · 此裝置不支援陰影'}</p></div></div>`}
 // 自製滑桿（旋轉畫面也能用）
 let SLD=null;
 function scroller(t){let el=t.closest('.pc,.cols>div');while(el&&!(el.scrollHeight>el.clientHeight+2))el=el.parentElement&&el.parentElement.closest('.pc,.cols>div');return el}
@@ -1418,13 +1420,13 @@ window.addEventListener('pagehide',()=>{if(running)save()});document.addEventLis
 
 /* ================= 輸入 ================= */
 const tl=$('tl');let editMode=false,editSel=null,editDrag=null;const ptrs=new Map();let joyOn=false,runOn=false;
-const HUDED={stats:$('stats'),ammo:$('ammo')};
+const HUDED={stats:$('stats'),ammo:$('ammo'),prompt:$('prompt')};
 function runPos(){const J=SET.layout.joy,R=SET.layout.run;return {x:J.x/100*VW(),y:J.y/100*VH()-R.off,r:R.s/2}}
 function applyLayout(){orient();
   for(const el of tl.querySelectorAll('.tb')){const k=el.dataset.k,L=SET.layout[k];if(!L)continue;el.style.width=el.style.height=L.s+'px';el.style.fontSize=Math.max(11,L.s*.24)+'px';el.style.opacity=SET.alpha;
     if(k==='run'){const rp=runPos();el.style.left=rp.x+'px';el.style.top=rp.y+'px';el.style.display=(joyOn||editMode)?'flex':'none'}else{el.style.left=L.x+'%';el.style.top=L.y+'%'}}
   for(const k in HUDED){const el=HUDED[k],L=SET.layout[k];el.style.left=L.x+'%';el.style.top=L.y+'%';el.style.transform=`translate(-50%,-50%) scale(${L.s/100})`}
-  $('hud').classList.toggle('edit',editMode);$('prompt').style.visibility=editMode?'hidden':'';
+  $('hud').classList.toggle('edit',editMode);if(editMode){$('prompt').innerHTML='<button>互動提示</button>';optKey=''}
   tl.style.display=(running&&touchOn())||editMode?'block':'none';$('rot').style.display=running&&touchOn()&&!ROT&&innerHeight>innerWidth?'flex':'none'}
 function resetJoy(){$('knob').style.transform='';for(const [id,p] of ptrs)if(p.k==='joy')ptrs.delete(id);joyOn=false;runOn=false;In.runJ=false;$$on('run',false)}
 function look(dx,dy,touch){const e=eqItem();const z=ADS&&e&&IT[e.id].t==='gun'?sightZoom(e):1;const k=(touch?.0048:.0024)*SET.sens*(ADS?SET.adsSens/z:1);P.yaw-=dx*k;P.pitch=clamp(P.pitch-dy*k,-1.5,1.5);lookDX+=dx;lookDY+=dy}
@@ -1441,7 +1443,7 @@ function updJoy(p,e){const q=PT(e);const rp=runPos();const on=Math.hypot(q.x-rp.
   let dx=q.x-p.cx,dy=q.y-p.cy;const L=Math.hypot(dx,dy),R=p.r*.75;if(L>R){dx*=R/L;dy*=R/L}if(runOn){dx=0;dy=-R}
   $('knob').style.transform=`translate(${dx}px,${dy}px)`;In.mx=dx/R;In.mz=-dy/R;In.joyMag=Math.min(1,Math.hypot(dx,dy)/R);In.runJ=runOn}
 function selectEdit(k){editSel=k;for(const x of tl.querySelectorAll('.tb'))x.classList.toggle('sel',x.dataset.k===k);for(const h in HUDED)HUDED[h].classList.toggle('sel',h===k);
-  const nm={joy:'搖桿',run:'跑（只能上下調整）',stats:'狀態列',ammo:'子彈顯示'}[k]||(tl.querySelector(`[data-k="${k}"]`)||{}).textContent||k;$('edname').textContent=nm;sldSet($('edsize'),SET.layout[k].s)}
+  const nm={joy:'搖桿',run:'跑（只能上下調整）',stats:'狀態列',ammo:'子彈顯示',prompt:'互動提示'}[k]||(tl.querySelector(`[data-k="${k}"]`)||{}).textContent||k;$('edname').textContent=nm;sldSet($('edsize'),SET.layout[k].s)}
 function editStart(k,e){selectEdit(k);const q=PT(e),L=SET.layout[k];if(k==='run')editDrag={id:e.pointerId,run:true};else editDrag={id:e.pointerId,k,ox:q.x-L.x/100*VW(),oy:q.y-L.y/100*VH()}}
 document.addEventListener('pointermove',e=>{if(!editMode||!editDrag||editDrag.id!==e.pointerId)return;const q=PT(e);
   if(editDrag.run){const J=SET.layout.joy;SET.layout.run.off=clamp(J.y/100*VH()-q.y,J.s/2+SET.layout.run.s/2,VH()*.8)}
@@ -1493,7 +1495,7 @@ addEventListener('resize',applyLayout);
 
 /* ================= 主迴圈 ================= */
 let running=false,last=performance.now(),saveT=0;
-function tipsStart(){const t=['提示：走近你的家（綠色標記），點畫面中間出現的「家」可以開箱子、建造、睡覺','提示：殭屍會從遠處吐酸液，看到綠色的東西飛來就閃開','提示：你發出的聲音（跑步、開槍）會引來殭屍，蹲下走最安靜；螢幕中間的弧線是你聽到的聲音方向','提示：家可以切成「動」模式拖著走，越重越耗能量'];
+function tipsStart(){const t=['提示：走近你的家（綠色標記），點畫面中間出現的「家」可以開箱子、建造、睡覺','提示：殭屍會從遠處吐酸液，看到綠色的東西飛來就閃開','提示：你發出的聲音（跑步、開槍）會引來殭屍，蹲下走最安靜；畫面上的箭頭是你聽到的聲音方向和距離','提示：家可以切成「動」模式拖著走，越重越耗能量'];
   t.forEach((s,i)=>setTimeout(()=>{if(running)msg(s,'#cfe6b8')},1500+i*7000))}
 function update(dt){
   G.time+=dt/60;ambient(dt);autoEq();slotFix();if(G.time>=24){G.time-=24;G.day++;msg('第 '+G.day+' 天','#e8a33d')}
@@ -1525,7 +1527,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='10';const si=document.getElementById('sinfo');
+(()=>{const V='11';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
