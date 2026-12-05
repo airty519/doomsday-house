@@ -968,7 +968,7 @@ function tryFire(dt){
 function startReload(){const e=eqItem();if(!e||IT[e.id].t!=='gun'||reloadT>0)return;const w=WD[e.id],cap=magCap(e);if(e.d.mag>=cap)return;
   if(e.id!=='手槍'&&countIn(P.inv,w.ammo)<=0){msg('沒有 '+w.ammo+' 子彈了','#e8a33d');return}const rl=w.rld*(durOf(e)<=0?2.2:1);reloadT=rl;reloadTot=rl;reloadFor=e.u;sfx('reload',0,.5)}
 let reloadFor=null,reloadTot=1;
-function updReload(dt){if(reloadT<=0)return;const e=eqItem();if(!e||e.u!==reloadFor){reloadT=0;return}reloadT-=dt;if(reloadT<=0){const w=WD[e.id],cap=magCap(e);const need=cap-e.d.mag;const inf=e.id==='手槍';const have=inf?need:countIn(P.inv,w.ammo);const k=Math.min(need,have);if(!inf)takeFrom(P.inv,w.ammo,k);e.d.mag+=k;sfx('click')}}
+function updReload(dt){if(reloadT<=0)return;const e=eqItem();if(!e||e.u!==reloadFor){reloadT=0;return}reloadT-=dt;if(reloadT<=0){reloadT=0;const w=WD[e.id],cap=magCap(e);const need=cap-e.d.mag;const inf=e.id==='手槍';const have=inf?need:countIn(P.inv,w.ammo);const k=Math.min(need,have);if(!inf)takeFrom(P.inv,w.ammo,k);e.d.mag+=k;sfx('click')}}
 function melee(e){const id=e?e.id:null;meleeA=1;sfx('swing',0,.5);const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3();
   const wr=raycast(ex,ey,ez,f[0],f[1],f[2],2.6);const zr=zHit(ex,ey,ez,f[0],f[1],f[2],Math.min(2.6,wr.t));
   if(zr.z){if(e)wear(e,.4);dmgZombie(zr.z,id==='斧頭'?45:id==='鏟子'?30:12,zr.head);return}
@@ -1150,7 +1150,7 @@ function render(dt){resize();
   const scopeOn=adsT>.7&&zoom>=3.5;$('scope').style.display=scopeOn?'block':'none';
   if(e?e.u!==lastEqU:lastEqU!==null){lastEqU=e?e.u:null;equipT=0}
   equipT=Math.min(1,equipT+dt*2.6);const eqE=1-Math.pow(1-equipT,3);
-  sprintT=lerp(sprintT,sprinting&&!ADS&&!reloadT?1:0,Math.min(1,dt*7));
+  sprintT=lerp(sprintT,sprinting&&!ADS&&reloadT<=0?1:0,Math.min(1,dt*7));
   pumpT=Math.max(0,pumpT-dt*1.8);boltT=Math.max(0,boltT-dt*1.1);meleeA=Math.max(0,meleeA-dt*(e&&e.id==='斧頭'?2:2.6));
   if(!scopeOn){gl.clear(gl.DEPTH_BUFFER_BIT);persp(PM,58*Math.PI/180,asp,.01,10);gl.uniformMatrix4fv(U.uPV,false,PM);
     const vs=M4();RX(vs,-P.pitch);RY(vs,-P.yaw);const s2=[vs[0]*lit[0]+vs[4]*lit[1]+vs[8]*lit[2],vs[1]*lit[0]+vs[5]*lit[1]+vs[9]*lit[2],vs[2]*lit[0]+vs[6]*lit[1]+vs[10]*lit[2]];
@@ -1539,7 +1539,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='18';const si=document.getElementById('sinfo');
+(()=>{const V='19';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
