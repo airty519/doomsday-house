@@ -47,11 +47,12 @@ button{font:inherit;color:inherit}
 #msgs{position:absolute;left:12px;top:150px;width:46%;display:flex;flex-direction:column;gap:3px}
 #msgs div{font-size:13px;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:6px;width:fit-content;max-width:100%;animation:fo 5s forwards}
 @keyframes fo{0%,80%{opacity:1}100%{opacity:0}}
-#ammo{position:absolute;left:84%;top:9%;white-space:nowrap;transform-origin:center;pointer-events:auto;cursor:pointer;text-align:right;text-shadow:0 1px 3px #000;display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.28);padding:3px 10px;border-radius:8px}
-#ammo .ic{width:44px;height:30px;margin:0;color:#e6dfcb}#ammo .ic svg{width:44px;height:30px}#ammo>div{display:flex;flex-direction:column;align-items:flex-end}
+#ammo{position:absolute;left:84%;top:9%;white-space:nowrap;transform-origin:center;pointer-events:auto;cursor:pointer;text-align:right;text-shadow:0 1px 3px #000;display:flex;flex-direction:column;align-items:stretch;gap:4px;background:rgba(0,0,0,.32);padding:4px 8px;border-radius:8px}
+#ammo .am1{display:flex;align-items:center;justify-content:space-between;gap:8px}.chips{display:flex;gap:4px}.chips span{flex:0 0 auto;max-width:100px;font-size:12px;padding:4px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(236,230,212,.25);color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis}.chips span.on{background:rgba(232,163,61,.85);color:#1a1408;border-color:#f3c27a;font-weight:700}
+#ammo .ic{width:44px;height:30px;margin:0;color:#e6dfcb}#ammo .ic svg{width:44px;height:30px}#ammo .am1>div{display:flex;flex-direction:column;align-items:flex-end}
 #ammo b{font-size:22px;font-variant-numeric:tabular-nums}#ammo small{display:block;color:var(--dim);font-size:12px}
 #prompt{position:absolute;left:50%;top:60%;transform:translateX(-50%);display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
-#prompt button{background:rgba(20,24,16,.78);border:1px solid var(--acc);color:var(--ink);border-radius:20px;padding:7px 14px;font-size:14px;min-height:38px}
+#prompt button{background:rgba(20,24,16,.8);border:1px solid var(--acc);color:var(--ink);border-radius:22px;padding:8px 18px;font-size:16px;min-height:46px}
 #prompt button:first-child{background:rgba(232,163,61,.85);color:#1a1408;font-weight:700}
 #actbar{position:absolute;left:50%;top:52%;transform:translateX(-50%);width:220px;text-align:center;font-size:13px;display:none;text-shadow:0 1px 2px #000}
 #actbar i{display:block;height:6px;background:rgba(0,0,0,.6);border-radius:3px;margin-top:4px;overflow:hidden}#actbar b{display:block;height:100%;background:var(--acc);width:0}
@@ -67,8 +68,7 @@ button{font:inherit;color:inherit}
 #hitm::before,#hitm::after{content:"";position:absolute;left:50%;top:0;width:2px;height:100%;background:#fff;transform:rotate(45deg)}#hitm::after{transform:rotate(-45deg)}
 #hurt{position:absolute;inset:0;background:radial-gradient(circle,transparent 45%,rgba(190,20,10,.65));opacity:0}
 #fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s}
-#noise{font-size:11px;margin-top:2px;color:var(--dim);text-shadow:0 1px 2px #000}
-#noise i{display:block;height:4px;background:rgba(0,0,0,.5);border-radius:2px;overflow:hidden;margin-top:2px}#noise b{display:block;height:100%;background:#c9c1a6;width:0}
+#noise i{grid-column:2/4}#noise b{background:#c9c1a6;width:0}
 #ring{position:absolute;inset:0;width:100%;height:100%}
 #fps{position:absolute;right:8px;top:44px;font-size:11px;color:var(--dim)}
 </style>
@@ -81,7 +81,7 @@ button{font:inherit;color:inherit}
   <div id="xh"></div><div id="rdot"></div><div id="holo"></div><div id="hitm"></div>
   <div id="actbar"><span></span><i><b></b></i></div>
   <div id="prompt"></div>
-  <div id="ammo"><span class="ic" id="aic"></span><div><b></b><small></small></div></div>
+  <div id="ammo"><div class="am1"><span class="ic" id="aic"></span><div><b></b><small></small></div></div><div class="chips" id="chips"></div></div>
   <div id="fps"></div>
   <div id="hurt"></div>
   <div id="fade"></div>
@@ -95,7 +95,8 @@ button{font:inherit;color:inherit}
 #joy{border-radius:50%;background:rgba(18,22,14,.25)}
 #knob{position:absolute;left:50%;top:50%;width:42%;height:42%;margin:-21%;border-radius:50%;background:rgba(236,230,212,.45);border:2px solid rgba(255,255,255,.6)}
 #tl.edit{background:rgba(0,0,0,.35)}#tl.edit .tb{border-style:dashed}#tl.edit .tb.sel{border-color:var(--acc);box-shadow:0 0 0 3px rgba(232,163,61,.5)}
-#edbar{position:fixed;left:50%;top:8px;transform:translateX(-50%);background:var(--pn);border:1px solid var(--line);border-radius:10px;padding:8px 12px;display:none;gap:10px;align-items:center;z-index:30;flex-wrap:wrap;justify-content:center;max-width:96vw}
+#edbar{position:absolute;left:30%;top:6px;background:var(--pn);border:1px solid var(--line);border-radius:9px;padding:3px 6px;display:none;gap:6px;align-items:center;z-index:30;font-size:12px;white-space:nowrap}
+#edbar .b{min-height:30px;padding:3px 9px;font-size:13px}#edbar .sld{height:30px}#edgrip{cursor:move;padding:4px 8px;border-radius:6px;background:#3a4233;touch-action:none;font-size:13px}#edname{max-width:120px;overflow:hidden;text-overflow:ellipsis}
 
 </style>
 <div id="tl">
@@ -106,14 +107,12 @@ button{font:inherit;color:inherit}
   <div class="tb" data-k="jump">跳</div>
   <div class="tb" data-k="crouch">蹲</div>
   <div class="tb" data-k="run">跑</div>
-  <div class="tb" data-k="use">互動</div>
   <div class="tb" data-k="reload">換彈</div>
-  <div class="tb" data-k="swap">切換</div>
   <div class="tb" data-k="inv">背包</div>
   <div class="tb" data-k="light">手電</div>
   <div class="tb" data-k="menu">選單</div>
 </div>
-<div id="edbar"><span id="edname">點一個按鍵來選取</span><span>大小</span><div class="sld" id="edsize" data-k="edsize" data-min="34" data-max="200" data-step="2" style="width:170px"><i><b></b><u></u></i></div><button class="b" id="edreset">全部重設</button><button class="b acc" id="eddone">完成</button></div>
+<div id="edbar"><span id="edgrip">✥ 移動</span><span id="edname">點按鍵選取</span><span>大小</span><div class="sld" id="edsize" data-k="edsize" data-min="34" data-max="200" data-step="2" style="width:110px"><i><b></b><u></u></i></div><button class="b" id="edreset">重設</button><button class="b acc" id="eddone">完成</button></div>
 
 <style>
 #panel{position:fixed;inset:0;background:rgba(6,8,5,.82);display:none;z-index:20;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left));touch-action:auto}
@@ -174,7 +173,7 @@ window.addEventListener('error',e=>{const el=$('err');el.style.display='block';e
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 /* ================= 設定 ================= */
-const DEF_LAYOUT={joy:{x:13,y:70,s:150},fire:{x:88,y:60,s:88},ads:{x:76,y:74,s:62},jump:{x:93,y:84,s:56},crouch:{x:83,y:90,s:52},run:{off:118,s:60},fire2:{x:31,y:42,s:74},stats:{x:12,y:17,s:100},ammo:{x:84,y:9,s:100},use:{x:66,y:58,s:62},reload:{x:67,y:85,s:52},swap:{x:90,y:36,s:56},inv:{x:56,y:89,s:50},light:{x:46,y:89,s:46},menu:{x:96,y:9,s:44}};
+const DEF_LAYOUT={joy:{x:13,y:70,s:150},fire:{x:88,y:60,s:88},ads:{x:76,y:74,s:62},jump:{x:93,y:84,s:56},crouch:{x:83,y:90,s:52},run:{off:118,s:60},fire2:{x:31,y:42,s:74},stats:{x:12,y:17,s:100},ammo:{x:84,y:9,s:100},reload:{x:67,y:85,s:52},inv:{x:56,y:89,s:50},light:{x:46,y:89,s:46},menu:{x:96,y:9,s:44}};
 const DEF_SET={sens:1,adsSens:.8,alpha:.85,vol:.8,scale:0,view:2,fov:75,touch:'auto',autoRun:true,showFps:false,forceLand:true,shadow:true,layout:null};
 let SET=Object.assign({},DEF_SET);
 try{Object.assign(SET,JSON.parse(LS.get('mx_set')||'{}'))}catch(e){}
@@ -864,9 +863,11 @@ function updPlayer(dt){
   if(P.hp<=0||P.health<=0)die();
 }
 let homeCreak=0,tiredMsg=0;
-function slotFix(){const has=u=>u!=null&&P.inv.some(e=>e.u===u);if(!has(P.w1))P.w1=null;if(!has(P.w2))P.w2=null;
-  for(const e of P.inv){if(IT[e.id].t!=='gun'||e.u===P.w1||e.u===P.w2)continue;if(e.id==='手槍'&&!P.w2)P.w2=e.u;else if(!P.w1)P.w1=e.u;else if(!P.w2)P.w2=e.u}}
-function quickSwap(){slotFix();let t=P.eq===P.w1?P.w2:P.eq===P.w2?P.w1:(P.w1||P.w2);if(!t)return msg('還沒有主武器或副武器');if(t===P.eq)return msg('目前只有一把武器');P.eq=t;reloadT=0;ADS=false;sfx('ui',0,.4)}
+function slotFix(){const has=u=>u!=null&&P.inv.some(e=>e.u===u);if(!has(P.w1))P.w1=null;if(!has(P.w2))P.w2=null;if(!has(P.w3))P.w3=null;
+  for(const e of P.inv){if(IT[e.id].t!=='gun'||e.u===P.w1||e.u===P.w2)continue;if(e.id==='手槍'&&!P.w2)P.w2=e.u;else if(!P.w1)P.w1=e.u;else if(!P.w2)P.w2=e.u}
+  if(!P.w3){const t=P.inv.find(e=>e.id==='斧頭')||P.inv.find(e=>IT[e.id].t==='tool'&&e.id!=='手電筒');if(t)P.w3=t.u}}
+function selSlot(n){slotFix();const u=[P.w1,P.w2,P.w3][n-1];if(!u)return msg(['主武器','副武器','工具'][n-1]+'是空的');if(u===P.eq)return;P.eq=u;reloadT=0;ADS=false;sfx('ui',0,.4)}
+function quickSwap(){slotFix();const s=[P.w1,P.w2,P.w3].filter(Boolean);if(!s.length)return msg('沒有武器或工具');const i=s.indexOf(P.eq);const t=s[(i+1)%s.length];if(t===P.eq)return;P.eq=t;reloadT=0;ADS=false;sfx('ui',0,.4)}
 function setCrouch(v){if(!v&&P.crouch&&blockedAt(P.x,P.z,.3,P.y+.05,1.7)){msg('上方空間不夠，站不起來');return}P.crouch=v}
 
 /* ================= 射擊 / 近戰 ================= */
@@ -1148,8 +1149,8 @@ function drawZ(z){if(Math.abs(z.x-P.x)>100||Math.abs(z.z-P.z)>100)return;const T
     _z.set(tb);T(_z,sd*.34*w,.6*h,0);RX(_z,z.st==='combat'?-.35-(z.atk>0?.9:0):-.15-sw*sd*.35);RZ(_z,sd*.08);T(_z,0,-.66*h,0);SC(_z,.11,.12,.13);draw(CUBE,_z,sk)}}
 /* ================= HUD ================= */
 const STN=[['體力','hp','#d9534a'],['能量','en','#e8c23d'],['飽食','food','#d9893d'],['水分','water','#4aa3d9'],['健康','health','#6cc05a']];
-$('stats').innerHTML=STN.map(s=>`<div class="st"><span>${s[0]}</span><i><b id="sb_${s[1]}" style="background:${s[2]}"></b></i><span id="sv_${s[1]}"></span></div>`).join('')+'<div id="noise">噪音<i><b></b></i></div>';
-let lastIco=null,hudT=0,fpsN=0,fpsT=0;
+$('stats').innerHTML=STN.map(s=>`<div class="st"><span>${s[0]}</span><i><b id="sb_${s[1]}" style="background:${s[2]}"></b></i><span id="sv_${s[1]}"></span></div>`).join('')+'<div class="st" id="noise"><span>噪音</span><i><b></b></i></div>';
+let lastChips='',lastIco=null,hudT=0,fpsN=0,fpsT=0;
 function hud(dt){hurtFx=Math.max(0,hurtFx-dt*1.6);hitT-=dt;
   $('hurt').style.opacity=Math.max(hurtFx,P.hp<25?.35+.25*Math.sin(performance.now()/250):0);
   $('hitm').style.opacity=hitT>0?1:0;
@@ -1162,7 +1163,8 @@ function hud(dt){hurtFx=Math.max(0,hurtFx-dt*1.6);hitT-=dt;
   hudT-=dt;if(hudT>0)return;hudT=.1;
   for(const s of STN){const v=P[s[1]];$('sb_'+s[1]).style.width=v+'%';$('sv_'+s[1]).textContent=Math.round(v)}
   $('noise').querySelector('b').style.width=clamp(noiseLvl/80*100,0,100)+'%';
-  const am=$('ammo').lastChild;const ik=e?e.id:'';if(ik!==lastIco){lastIco=ik;$('aic').innerHTML=e?ico(e.id).replace(/^<span class="ic">|<\/span>$/g,''):''}
+  const ck=[P.w1,P.w2,P.w3,P.eq].join(',');if(ck!==lastChips){lastChips=ck;const nm=u=>{const x=P.inv.find(e=>e.u===u);return x?x.id:'—'};$('chips').innerHTML=[[1,'主',P.w1],[2,'副',P.w2],[3,'',P.w3]].map(([n,l,u])=>`<span data-s="${n}" class="${u&&u===P.eq?'on':''}">${l?l+' ':''}${esc(nm(u))}</span>`).join('')}
+  const am=$('ammo').querySelector('.am1').lastChild;const ik=e?e.id:'';if(ik!==lastIco){lastIco=ik;$('aic').innerHTML=e?ico(e.id).replace(/^<span class="ic">|<\/span>$/g,''):''}
   if(gun){const w=WD[e.id];am.firstChild.textContent=(reloadT>0?'換彈中…':e.d.mag+' / '+countIn(P.inv,w.ammo));am.lastChild.textContent=(e.u===P.w1?'主武器 · ':e.u===P.w2?'副武器 · ':'')+e.id+(e.d.att.sight?' · '+e.d.att.sight:'')+(e.d.att.muzzle?' · 消音':'')}
   else{am.firstChild.textContent=e?e.id:'徒手';am.lastChild.textContent=(invW().toFixed(1))+' / '+MAXW+' 公斤'}
   const hh=Math.floor(G.time),mm=Math.floor((G.time-hh)*60);$('clock').textContent=`第 ${G.day} 天　${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}　${daylight()<.35?'夜晚':'白天'}`;
@@ -1215,7 +1217,7 @@ let panelOpenT=0;
 function openPanel(type,tab,extra){panelOpenT=performance.now();PS=Object.assign({type,tab,sel:-1},extra||{});paused=true;In.fire=false;In.mx=In.mz=0;In.joyMag=0;resetJoy();if(document.pointerLockElement)document.exitPointerLock();renderPanel();panel.style.display='block'}
 function closePanel(){panel.style.display='none';paused=false;PS={};save()}
 function effText(id){const d=IT[id],a=[];const n={food:'飽食',water:'水分',hp:'體力',en:'能量',health:'健康'};for(const k in n)if(d[k])a.push(n[k]+(d[k]>0?' +':' ')+d[k]);return a.join('，')}
-function itemBtn(e,i,act,sel){const nm=e.id+(e.n>1?' ×'+e.n:'')+(e.d&&IT[e.id].t==='gun'?'（'+e.d.mag+'）':'')+(e.u!=null&&e.u===P.w1?' 〔主〕':'')+(e.u!=null&&e.u===P.w2?' 〔副〕':'')+(e.u!=null&&e.u===P.eq?' ✓':'');
+function itemBtn(e,i,act,sel){const nm=e.id+(e.n>1?' ×'+e.n:'')+(e.d&&IT[e.id].t==='gun'?'（'+e.d.mag+'）':'')+(e.u!=null&&e.u===P.w1?' 〔主〕':'')+(e.u!=null&&e.u===P.w2?' 〔副〕':'')+(e.u!=null&&e.u===P.w3?' 〔工具〕':'')+(e.u!=null&&e.u===P.eq?' ✓':'');
   return `<button class="it${sel?' sel':''}" data-a="${act}" data-i="${i}"><span class="nm">${ico(e.id)}${esc(nm)}</span><small>${itemW(e).toFixed(1)}kg</small></button>`}
 function sortedIdx(arr){return arr.map((e,i)=>i).sort((a,b)=>{const ta=TYPEORD.indexOf(IT[arr[a].id].t),tb=TYPEORD.indexOf(IT[arr[b].id].t);return ta-tb||arr[a].id.localeCompare(arr[b].id)})}
 function listHTML(arr,act,sel){if(!arr.length)return '<div class="sub">（空的）</div>';let h='',lt='';for(const i of sortedIdx(arr)){const t=IT[arr[i].id].t;if(t!==lt){h+=`<div class="sub" style="margin:6px 0 3px">${TYPEN[t]}</div>`;lt=t}h+=itemBtn(arr[i],i,act,i===sel)}return h}
@@ -1223,11 +1225,11 @@ function statsHTML(){return `<div class="kv">${STN.map(s=>`<span>${s[0]}</span><
   <p class="sub">飽食越高 → 體力恢復越快；水分越高 → 能量恢復越快；健康越高 → 四項數值掉得越慢。飽食或水分歸零會開始傷害健康。</p>`}
 function detailHTML(e){if(!e)return statsHTML();const d=IT[e.id];let h=`<h3 style="display:flex;align-items:center">${ico(e.id)}${esc(e.id)}</h3><div class="sub">${TYPEN[d.t]} · ${itemW(e).toFixed(2)} 公斤</div>`;
   if(d.t==='food'||d.t==='drink'||d.t==='med'){h+=`<p>${effText(e.id)}${e.id==='海水'?'（喝了反而更渴，請用蒸餾器處理）':''}${e.id==='生魚'?'（建議用爐灶烤過）':''}${e.id==='髒水'?'（建議用爐灶煮沸）':''}</p><div class="row"><button class="b acc" data-a="use">${d.t==='drink'?'喝':d.t==='food'?'吃':'使用'}</button></div>`}
-  if(d.t==='tool'){h+=`<p>${d.d||''}</p>`;if(e.id!=='手電筒')h+=`<div class="row"><button class="b acc" data-a="eq"${P.eq===e.u?' disabled':''}>${P.eq===e.u?'使用中':'拿在手上'}</button></div>`}
+  if(d.t==='tool'){h+=`<p>${d.d||''}</p>`;if(e.id!=='手電筒')h+=`<div class="row"><button class="b acc" data-a="eq"${P.eq===e.u?' disabled':''}>${P.eq===e.u?'使用中':'拿在手上'}</button><button class="b${P.w3===e.u?' acc':''}" data-a="w3">${P.w3===e.u?'工具欄 ✓':'放到工具欄'}</button></div>`}
   if(d.t==='ammo'){const g=Object.keys(WD).filter(k=>WD[k].ammo===e.id);h+=`<p>適用：${g.join('、')}</p>`}
   if(d.t==='att')h+=`<p>${ATTD[e.id]}</p><p class="sub">到槍械的詳細頁面裝上。</p>`;
   if(d.t==='gun'){const w=WD[e.id];h+=`<div class="kv"><span>彈匣</span><b>${e.d.mag} / ${magCap(e)}</b><span>子彈</span><b>${w.ammo}（背包 ${countIn(P.inv,w.ammo)}）</b><span>傷害</span><b>${w.dmg}${w.pel?' × '+w.pel:''}</b><span>射速</span><b>${w.rpm} 發/分 ${w.auto?'全自動':'半自動'}</b></div>
-    <div class="row"><button class="b acc" data-a="eq"${P.eq===e.u?' disabled':''}>${P.eq===e.u?'使用中':'拿在手上'}</button><button class="b${P.w1===e.u?' acc':''}" data-a="w1">${P.w1===e.u?'主武器 ✓':'設為主武器'}</button><button class="b${P.w2===e.u?' acc':''}" data-a="w2">${P.w2===e.u?'副武器 ✓':'設為副武器'}</button></div><p class="sub">點畫面上的子彈顯示框，可以在主武器和副武器之間切換。</p><h3>配件</h3>`;
+    <div class="row"><button class="b acc" data-a="eq"${P.eq===e.u?' disabled':''}>${P.eq===e.u?'使用中':'拿在手上'}</button><button class="b${P.w1===e.u?' acc':''}" data-a="w1">${P.w1===e.u?'主武器 ✓':'設為主武器'}</button><button class="b${P.w2===e.u?' acc':''}" data-a="w2">${P.w2===e.u?'副武器 ✓':'設為副武器'}</button></div><p class="sub">點畫面上的子彈顯示框，可以切換主武器、副武器、工具。</p><h3>配件</h3>`;
     for(const s of ['sight','muzzle','mag','grip','side']){const cur=e.d.att[s];h+=`<div class="card">${SLOTN[s]}：<b>${cur||'—'}</b> ${cur?`<button class="b" data-a="detach" data-s="${s}">卸下</button>`:''}`;
       const av=[...new Set(P.inv.filter(x=>IT[x.id].t==='att'&&IT[x.id].slot===s).map(x=>x.id))];for(const n of av)h+=` <button class="b" data-a="attach" data-s="${s}" data-n="${n}">裝上 ${n}</button>`;h+='</div>'}}
   h+=`<div class="row"><button class="b red" data-a="drop1">丟棄 1 個</button>${e.n>1?'<button class="b red" data-a="dropall">全部丟棄</button>':''}</div>`;return h}
@@ -1308,6 +1310,7 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'put':{const to=PS.src||G.home.chest;moveItem(P.inv,to,i,PS.type==='home'?chestCap():PS.cap||0,false);break}
   case 'takeall':{const src=PS.src;for(let k=src.length-1;k>=0;k--){const before=src.length;moveItem(src,P.inv,k,0,true)}break}
   case 'tab':PS.tab=b.dataset.n;break;
+  case 'w3':{const e=P.inv[PS.sel];if(e){P.w3=e.u;sfx('ui')}break}
   case 'w1':case 'w2':{const e=P.inv[PS.sel];if(e){if(a==='w1'){if(P.w2===e.u)P.w2=P.w1;P.w1=e.u}else{if(P.w1===e.u)P.w1=P.w2;P.w2=e.u}sfx('ui')}break}
   case 'opt':{const k=b.dataset.k,v=b.dataset.v;SET[k]=(v==='true'||v==='false')?v==='true':(k==='touch'?v:+v);saveSet();applyLayout();break}
   case 'mode':{const H=G.home;if(H.mode==='s'){H.mode='m';H.yaw=H.q*Math.PI/2;updHomeBoxes();msg('家進入「動」模式：走開就會拖著家走','#e8a33d')}
@@ -1372,7 +1375,7 @@ function updJoy(p,e){const q=PT(e);const rp=runPos();const on=Math.hypot(q.x-rp.
   let dx=q.x-p.cx,dy=q.y-p.cy;const L=Math.hypot(dx,dy),R=p.r*.75;if(L>R){dx*=R/L;dy*=R/L}if(runOn){dx=0;dy=-R}
   $('knob').style.transform=`translate(${dx}px,${dy}px)`;In.mx=dx/R;In.mz=-dy/R;In.joyMag=Math.min(1,Math.hypot(dx,dy)/R);In.runJ=runOn}
 function selectEdit(k){editSel=k;for(const x of tl.querySelectorAll('.tb'))x.classList.toggle('sel',x.dataset.k===k);for(const h in HUDED)HUDED[h].classList.toggle('sel',h===k);
-  const nm={joy:'搖桿',run:'跑（只能上下調整）',stats:'狀態列',ammo:'子彈顯示'}[k]||(tl.querySelector(`[data-k="${k}"]`)||{}).textContent||k;$('edname').textContent='已選取：'+nm;sldSet($('edsize'),SET.layout[k].s)}
+  const nm={joy:'搖桿',run:'跑（只能上下調整）',stats:'狀態列',ammo:'子彈顯示'}[k]||(tl.querySelector(`[data-k="${k}"]`)||{}).textContent||k;$('edname').textContent=nm;sldSet($('edsize'),SET.layout[k].s)}
 function editStart(k,e){selectEdit(k);const q=PT(e),L=SET.layout[k];if(k==='run')editDrag={id:e.pointerId,run:true};else editDrag={id:e.pointerId,k,ox:q.x-L.x/100*VW(),oy:q.y-L.y/100*VH()}}
 document.addEventListener('pointermove',e=>{if(!editMode||!editDrag||editDrag.id!==e.pointerId)return;const q=PT(e);
   if(editDrag.run){const J=SET.layout.joy;SET.layout.run.off=clamp(J.y/100*VH()-q.y,J.s/2+SET.layout.run.s/2,VH()*.8)}
@@ -1380,7 +1383,7 @@ document.addEventListener('pointermove',e=>{if(!editMode||!editDrag||editDrag.id
 document.addEventListener('pointerup',e=>{if(editDrag&&editDrag.id===e.pointerId)editDrag=null},true);
 for(const k in HUDED)HUDED[k].addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();initAudio();
   if(editMode){editStart(k,e);try{HUDED[k].setPointerCapture(e.pointerId)}catch(_){}return}
-  if(k==='ammo'&&running&&!paused&&!dead)quickSwap()});
+  if(k==='ammo'&&running&&!paused&&!dead){const c=e.target.closest('[data-s]');if(c)selSlot(+c.dataset.s);else quickSwap()}});
 tl.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();
   if(editMode){const t=e.target.closest('.tb');if(!t)return;editStart(t.dataset.k,e);try{tl.setPointerCapture(e.pointerId)}catch(_){}return}
   if(paused||dead)return;const t=e.target.closest('.tb'),k=t?t.dataset.k:null;
@@ -1395,7 +1398,10 @@ function ptrEnd(e){if(editMode){editDrag=null;return}const p=ptrs.get(e.pointerI
   if(p.k==='joy'){In.mx=In.mz=0;In.joyMag=0;In.runJ=false;runOn=false;joyOn=false;$$on('run',false);$('knob').style.transform='';applyLayout()}
   if(p.k==='fire'||p.k==='fire2')In.fire=[...ptrs.values()].some(x=>x.k==='fire'||x.k==='fire2');if(p.el)p.el.classList.remove('dn')}
 tl.addEventListener('pointerup',ptrEnd);tl.addEventListener('pointercancel',ptrEnd);
-function enterEdit(){panel.style.display='none';editMode=true;paused=true;tl.classList.add('edit');$('edbar').style.display='flex';$('edname').textContent='點按鍵、狀態列或子彈顯示來選取，拖曳移動';applyLayout()}
+function enterEdit(){panel.style.display='none';editMode=true;paused=true;tl.classList.add('edit');$('edbar').style.display='flex';$('edname').textContent='點按鍵選取';const eb=$('edbar'),E=SET.edbar;if(E){eb.style.left=E.x+'px';eb.style.top=E.y+'px'}applyLayout()}
+let ebDrag=null;$('edgrip').addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();const eb=$('edbar'),q=PT(e);ebDrag={id:e.pointerId,ox:q.x-eb.offsetLeft,oy:q.y-eb.offsetTop};try{$('edgrip').setPointerCapture(e.pointerId)}catch(_){}});
+$('edgrip').addEventListener('pointermove',e=>{if(!ebDrag||ebDrag.id!==e.pointerId)return;const eb=$('edbar'),q=PT(e);const x=clamp(q.x-ebDrag.ox,0,VW()-eb.offsetWidth),y=clamp(q.y-ebDrag.oy,0,VH()-eb.offsetHeight);eb.style.left=x+'px';eb.style.top=y+'px';SET.edbar={x,y}});
+$('edgrip').addEventListener('pointerup',e=>{ebDrag=null;saveSet()});
 $('edreset').addEventListener('click',()=>{SET.layout=JSON.parse(JSON.stringify(DEF_LAYOUT));applyLayout()});
 $('eddone').addEventListener('click',()=>{editMode=false;editSel=null;tl.classList.remove('edit');for(const x of tl.querySelectorAll('.tb'))x.classList.remove('sel');for(const h in HUDED)HUDED[h].classList.remove('sel');$('edbar').style.display='none';saveSet();applyLayout();openPanel('set')});
 // 鍵盤滑鼠
@@ -1403,7 +1409,7 @@ addEventListener('keydown',e=>{if(!running)return;if(e.code==='Tab'||e.code==='S
   if(panel.style.display==='block'){if(e.code==='Escape'||e.code==='Tab'||(e.code==='KeyI'&&PS.type==='inv')){if(PS.type!=='death')closePanel()}return}
   if(e.repeat)return;In.keys[e.code]=true;
   switch(e.code){case 'Space':In.jump=true;break;case 'KeyC':case 'ControlLeft':setCrouch(!P.crouch);break;case 'KeyE':doUse();break;case 'KeyR':startReload();break;case 'KeyQ':swapW();break;
-  case 'Tab':case 'KeyI':openPanel('inv');break;case 'KeyX':quickSwap();break;case 'Digit1':if(P.w1)P.eq=P.w1;break;case 'Digit2':if(P.w2)P.eq=P.w2;break;case 'KeyF':toggleLight();break;case 'Escape':openPanel('set');break}});
+  case 'Tab':case 'KeyI':openPanel('inv');break;case 'KeyX':quickSwap();break;case 'Digit1':selSlot(1);break;case 'Digit2':selSlot(2);break;case 'Digit3':selSlot(3);break;case 'KeyF':toggleLight();break;case 'Escape':openPanel('set');break}});
 addEventListener('keyup',e=>{In.keys[e.code]=false});
 addEventListener('blur',()=>{In.keys={};In.fire=false});
 let mouseDrag=false;
@@ -1451,7 +1457,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='5';const si=document.getElementById('sinfo');
+(()=>{const V='6';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
