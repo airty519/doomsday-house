@@ -1,0 +1,16 @@
+{
+  "name": "末日行屋",
+  "short_name": "末日行屋",
+  "description": "拖著你的家，在無盡的廢土裡活下去",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#0b0d09",
+  "theme_color": "#141a12",
+  "lang": "zh-Hant",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable"}
+  ]
+}
