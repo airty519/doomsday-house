@@ -47,12 +47,12 @@ button{font:inherit;color:inherit}
 #msgs{position:absolute;left:12px;top:150px;width:46%;display:flex;flex-direction:column;gap:3px}
 #msgs div{font-size:13px;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:6px;width:fit-content;max-width:100%;animation:fo 5s forwards}
 @keyframes fo{0%,80%{opacity:1}100%{opacity:0}}
-#ammo{position:absolute;left:84%;top:9%;white-space:nowrap;transform-origin:center;pointer-events:auto;cursor:pointer;text-align:right;text-shadow:0 1px 3px #000;display:flex;flex-direction:column;align-items:stretch;gap:4px;background:rgba(0,0,0,.32);padding:4px 8px;border-radius:8px}
+#ammo{position:absolute;left:84%;top:9%;white-space:nowrap;width:260px;transform-origin:center;pointer-events:auto;cursor:pointer;text-align:right;text-shadow:0 1px 3px #000;display:flex;flex-direction:column;align-items:stretch;gap:4px;background:rgba(0,0,0,.32);padding:4px 8px;border-radius:8px}
 #ammo .am1{display:flex;align-items:center;justify-content:space-between;gap:8px}.chips{display:flex;gap:4px}.chips span{flex:0 0 auto;max-width:100px;font-size:12px;padding:4px 7px;border-radius:6px;background:rgba(255,255,255,.08);border:1px solid rgba(236,230,212,.25);color:var(--dim);text-align:center;overflow:hidden;text-overflow:ellipsis}.chips span.on{background:rgba(232,163,61,.85);color:#1a1408;border-color:#f3c27a;font-weight:700}
 #ammo .ic{width:44px;height:30px;margin:0;color:#e6dfcb}#ammo .ic svg{width:44px;height:30px}#ammo .am1>div{display:flex;flex-direction:column;align-items:flex-end}
-#ammo b{font-size:22px;font-variant-numeric:tabular-nums}#ammo small{display:block;color:var(--dim);font-size:12px}
-#prompt{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);transform-origin:center;white-space:nowrap;display:flex;gap:8px;flex-wrap:wrap;justify-content:center;pointer-events:auto}
-#prompt button{background:rgba(20,24,16,.8);border:1px solid var(--acc);color:var(--ink);border-radius:22px;padding:8px 18px;font-size:16px;min-height:46px}
+#ammo b{font-size:22px;font-variant-numeric:tabular-nums}#ammo small{display:block;color:var(--dim);font-size:12px;max-width:190px;overflow:hidden;text-overflow:ellipsis}#ammo .am1>div{min-width:0}.chips span{width:78px!important;max-width:78px!important}
+#prompt{position:absolute;left:50%;top:62%;transform:translate(-50%,-50%);transform-origin:center;white-space:nowrap;width:180px;flex-direction:column;flex-wrap:nowrap!important;gap:6px!important;display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-start;pointer-events:auto}
+#prompt button{background:rgba(20,24,16,.8);border:1px solid var(--acc);color:var(--ink);border-radius:22px;padding:0 12px;font-size:15px;width:180px;height:46px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:none}
 #prompt button:first-child{background:rgba(232,163,61,.85);color:#1a1408;font-weight:700}
 #actbar{position:absolute;left:50%;top:52%;transform:translateX(-50%);width:220px;text-align:center;font-size:13px;display:none;text-shadow:0 1px 2px #000}
 #actbar i{display:block;height:6px;background:rgba(0,0,0,.6);border-radius:3px;margin-top:4px;overflow:hidden}#actbar b{display:block;height:100%;background:var(--acc);width:0}
@@ -1222,7 +1222,7 @@ function hud(dt){hurtFx=Math.max(0,hurtFx-dt*1.6);hitT-=dt;
   $('noise').querySelector('b').style.width=clamp(noiseLvl/80*100,0,100)+'%';
   const ck=[P.w1,P.w2,P.w3,P.eq].join(',');if(ck!==lastChips){lastChips=ck;const nm=u=>{const x=P.inv.find(e=>e.u===u);return x?x.id:'—'};$('chips').innerHTML=[[1,'主',P.w1],[2,'副',P.w2],[3,'',P.w3]].map(([n,l,u])=>`<span data-s="${n}" class="${u&&u===P.eq?'on':''}">${l?l+' ':''}${esc(nm(u))}</span>`).join('')}
   const am=$('ammo').querySelector('.am1').lastChild;const ik=e?e.id:'';if(ik!==lastIco){lastIco=ik;$('aic').innerHTML=e?ico(e.id).replace(/^<span class="ic">|<\/span>$/g,''):''}
-  if(gun){const w=WD[e.id];am.firstChild.textContent=(reloadT>0?'換彈中…':e.d.mag+' / '+(e.id==='手槍'?'∞':countIn(P.inv,w.ammo)));am.lastChild.textContent=(e.u===P.w1?'主武器 · ':e.u===P.w2?'副武器 · ':'')+e.id+(e.d.att.sight?' · '+e.d.att.sight:'')+(e.d.att.muzzle?' · 消音':'')+(e.d.dur!==undefined?' · '+(e.d.dur<=0?'壞了':'耐久'+Math.round(e.d.dur/IT[e.id].dur*100)+'%'):'')}
+  if(gun){const w=WD[e.id];am.firstChild.textContent=(reloadT>0?'換彈中…':e.d.mag+' / '+(e.id==='手槍'?'∞':countIn(P.inv,w.ammo)));am.lastChild.textContent=e.id+(e.d.att.sight?' · '+e.d.att.sight:'')+(e.d.att.muzzle?' · 消音':'')+(e.d.dur!==undefined?' · '+(e.d.dur<=0?'壞了':'耐久'+Math.round(e.d.dur/IT[e.id].dur*100)+'%'):'')}
   else{am.firstChild.textContent=e?e.id:'徒手';am.lastChild.textContent=(invW().toFixed(1))+' / '+maxW()+' 公斤'}
   const hh=Math.floor(G.time),mm=Math.floor((G.time-hh)*60);$('clock').textContent=`第 ${G.day} 天　${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}　${daylight()<.35?'夜晚':'白天'}`;
   let bn='';const ch=chunks.get(ckey(Math.floor(P.x/CH),Math.floor(P.z/CH)));if(ch)for(const f of ch.foot)if(P.x>f.x0&&P.x<f.x1&&P.z>f.z0&&P.z<f.z1)bn=' · '+f.name;
@@ -1425,7 +1425,7 @@ function runPos(){const J=SET.layout.joy,R=SET.layout.run;return {x:J.x/100*VW()
 function applyLayout(){orient();
   for(const el of tl.querySelectorAll('.tb')){const k=el.dataset.k,L=SET.layout[k];if(!L)continue;el.style.width=el.style.height=L.s+'px';el.style.fontSize=Math.max(11,L.s*.24)+'px';el.style.opacity=SET.alpha;
     if(k==='run'){const rp=runPos();el.style.left=rp.x+'px';el.style.top=rp.y+'px';el.style.display=(joyOn||editMode)?'flex':'none'}else{el.style.left=L.x+'%';el.style.top=L.y+'%'}}
-  for(const k in HUDED){const el=HUDED[k],L=SET.layout[k];el.style.left=L.x+'%';el.style.top=L.y+'%';el.style.transform=`translate(-50%,-50%) scale(${L.s/100})`}
+  for(const k in HUDED){const el=HUDED[k],L=SET.layout[k];el.style.left=L.x+'%';el.style.top=L.y+'%';el.style.transform=k==='prompt'?`translate(-50%,-23px) scale(${L.s/100})`:`translate(-50%,-50%) scale(${L.s/100})`;if(k==='prompt')el.style.transformOrigin='50% 23px'}
   $('hud').classList.toggle('edit',editMode);if(editMode){$('prompt').innerHTML='<button>互動提示</button>';optKey=''}
   tl.style.display=(running&&touchOn())||editMode?'block':'none';$('rot').style.display=running&&touchOn()&&!ROT&&innerHeight>innerWidth?'flex':'none'}
 function resetJoy(){$('knob').style.transform='';for(const [id,p] of ptrs)if(p.k==='joy')ptrs.delete(id);joyOn=false;runOn=false;In.runJ=false;$$on('run',false)}
@@ -1527,7 +1527,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='13';const si=document.getElementById('sinfo');
+(()=>{const V='14';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
