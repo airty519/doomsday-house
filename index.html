@@ -1445,7 +1445,9 @@ addEventListener('mousemove',e=>{if(!running||paused||touchOn())return;if(docume
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(running&&!paused)swapW()},{passive:true});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&running&&!paused&&!touchOn()&&!dead)openPanel('set')});
-function goFS(){const el=document.documentElement;try{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const p=f.call(el,{navigationUI:'hide'});const lk=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};if(p&&p.then)p.then(lk).catch(()=>{});else lk()}}catch(_){}}
+let wantFS=false,fsT=0;
+document.addEventListener('pointerdown',()=>{if(!running||!wantFS||!touchOn()||document.fullscreenElement||document.webkitFullscreenElement)return;const n=performance.now();if(n-fsT<800)return;fsT=n;goFS()},true);
+function goFS(){wantFS=true;const el=document.documentElement;try{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const p=f.call(el,{navigationUI:'hide'});const lk=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};if(p&&p.then)p.then(lk).catch(()=>{});else lk()}}catch(_){}}
 addEventListener('resize',applyLayout);
 
 /* ================= 主迴圈 ================= */
@@ -1482,7 +1484,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='7';const si=document.getElementById('sinfo');
+(()=>{const V='8';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
