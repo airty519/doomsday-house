@@ -621,7 +621,7 @@ function initAudio(){if(AC)return;try{AC=new (window.AudioContext||window.webkit
   const ws=AC.createBufferSource();ws.buffer=NB;ws.loop=true;const wf=AC.createBiquadFilter();wf.type='lowpass';wf.frequency.value=380;WINDG=AC.createGain();WINDG.gain.value=.04;ws.connect(wf);wf.connect(WINDG);WINDG.connect(MG);ws.start()}catch(e){AC=null}}
 let WINDG=null,ambT=3;
 function ambient(dt){if(!AC)return;ambT-=dt;const dl=daylight();if(WINDG)WINDG.gain.value=.03+.03*Math.sin(performance.now()/4300)+.02*Math.sin(performance.now()/1700);
-  if(ambT<=0){ambT=2+Math.random()*5;const pn=placeName(P.x,P.z);if(dl>.5&&(pn==='森林'||pn==='鄉野'||pn==='鄉村'||pn==='小湖'))sfx('bird',Math.random()*1.6-.8,.25+Math.random()*.3);else if(dl<.3&&pn!=='城市')sfx('cricket',Math.random()*1.6-.8,.5)}}
+}
 function out(pan,vol){const g=AC.createGain();g.gain.value=vol;let n=g;if(AC.createStereoPanner){const p=AC.createStereoPanner();p.pan.value=clamp(pan,-1,1);g.connect(p);p.connect(MG)}else g.connect(MG);return g}
 function nz(dst,t0,dur,type,f0,f1,v0){const s=AC.createBufferSource();s.buffer=NB;const f=AC.createBiquadFilter();f.type=type;f.frequency.setValueAtTime(f0,t0);f.frequency.exponentialRampToValueAtTime(Math.max(f1,20),t0+dur);
   const g=AC.createGain();g.gain.setValueAtTime(v0,t0);g.gain.exponentialRampToValueAtTime(.001,t0+dur);s.connect(f);f.connect(g);g.connect(dst);s.start(t0,Math.random()*.5);s.stop(t0+dur+.05)}
@@ -1149,7 +1149,8 @@ function icoT(id){return EMO[id]?EMO[id]+' ':''}
 /* ================= 面板 ================= */
 let paused=false,PS={};const panel=$('panel');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-function openPanel(type,tab,extra){PS=Object.assign({type,tab,sel:-1},extra||{});paused=true;In.fire=false;In.mx=In.mz=0;In.joyMag=0;resetJoy();if(document.pointerLockElement)document.exitPointerLock();renderPanel();panel.style.display='block'}
+let panelOpenT=0;
+function openPanel(type,tab,extra){panelOpenT=performance.now();PS=Object.assign({type,tab,sel:-1},extra||{});paused=true;In.fire=false;In.mx=In.mz=0;In.joyMag=0;resetJoy();if(document.pointerLockElement)document.exitPointerLock();renderPanel();panel.style.display='block'}
 function closePanel(){panel.style.display='none';paused=false;PS={};save()}
 function effText(id){const d=IT[id],a=[];const n={food:'飽食',water:'水分',hp:'體力',en:'能量',health:'健康'};for(const k in n)if(d[k])a.push(n[k]+(d[k]>0?' +':' ')+d[k]);return a.join('，')}
 function itemBtn(e,i,act,sel){const nm=e.id+(e.n>1?' ×'+e.n:'')+(e.d&&IT[e.id].t==='gun'?'（'+e.d.mag+'）':'')+(e.u!=null&&e.u===P.eq?' ✓':'');
@@ -1231,7 +1232,7 @@ function useItem(e){const d=IT[e.id];for(const k of ['food','water','hp','en','h
 function moveItem(from,to,i,cap,toInv){const e=from[i];if(!e)return;const unit=IT[e.id].w;let n=e.n;
   const room=toInv?MAXW-invW():cap?cap-arrW(to):1e9;if(uniq(e.id)){if(itemW(e)>room+.001)return msg('放不下了','#ff8a70')}else{n=Math.min(e.n,Math.floor((room+.0001)/unit));if(n<=0)return msg('放不下了','#ff8a70')}
   if(uniq(e.id)){from.splice(i,1);if(e.u===P.eq)P.eq=null;to.push(e)}else{takeFrom(from,e.id,n);addTo(to,e.id,n)}sfx('ui',0,.4)}
-panel.addEventListener('click',ev=>{const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;initAudio();
+panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;initAudio();
   switch(a){
   case 'close':closePanel();break;
   case 'back':openPanel('home','箱子');break;
@@ -1370,7 +1371,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='3';const si=document.getElementById('sinfo');
+(()=>{const V='4';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
