@@ -370,6 +370,7 @@ const GUNS=[
  ['M200','狙擊槍','狙擊步槍',{ammo:'7.62',dmg:180,rpm:32,auto:0,mag:7,hip:6.5,ads:.02,rec:7,rld:3.6,range:500,noise:98,bolt:1},14,150]];
 for(const [id,cls,ty,w,wt,dur] of GUNS){WD[id]=Object.assign({cls,ty},w);IT[id]={t:'gun',w:wt,dur}}
 const GCLS=id=>WD[id]?WD[id].cls:id;const isPistol=id=>!!WD[id]&&WD[id].cls==='手槍';
+for(const id in IT)if(!isPistol(id))IT[id].w=+(IT[id].w*.85).toFixed(4);
 const ATTOK={'手槍':['紅點','消音器','擴充彈匣','雷射'],'衝鋒槍':['紅點','全息','消音器','擴充彈匣','握把','雷射'],'突擊步槍':['紅點','全息','4倍鏡','消音器','擴充彈匣','握把','雷射'],
  '霰彈槍':['紅點','全息','擴充彈匣','握把','雷射'],'輕機槍':['紅點','全息','4倍鏡','握把','雷射'],'精確射手步槍':['紅點','4倍鏡','8倍鏡','消音器','擴充彈匣','握把'],'狙擊步槍':['4倍鏡','8倍鏡','消音器','雷射']};
 const ATTX={'Desert Eagle':['消音器'],'P90':['握把'],'AUG A3':['握把'],'Remington 870':['擴充彈匣'],'Benelli M4':['擴充彈匣'],'PKM':['紅點','全息']};
@@ -1676,7 +1677,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='37';const si=document.getElementById('sinfo');
+(()=>{const V='38';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
