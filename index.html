@@ -57,9 +57,9 @@ button{font:inherit;color:inherit}
 #actbar{position:absolute;left:50%;top:52%;transform:translateX(-50%);width:220px;text-align:center;font-size:13px;display:none;text-shadow:0 1px 2px #000}
 #actbar i{display:block;height:6px;background:rgba(0,0,0,.6);border-radius:3px;margin-top:4px;overflow:hidden}#actbar b{display:block;height:100%;background:var(--acc);width:0}
 #xh{position:absolute;left:50%;top:50%;width:0;height:0}
-#xh i{position:absolute;background:rgba(255,255,255,.9);box-shadow:0 0 2px #000}
-#rdot{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2.5px;border-radius:50%;background:#ff3b30;box-shadow:0 0 6px #ff3b30;display:none}
-#holo{position:absolute;left:50%;top:50%;width:38px;height:38px;margin:-19px;border-radius:50%;border:2px solid #ff5a4a;display:none}
+#xh i{position:absolute;background:rgba(255,255,255,.92);box-shadow:0 0 0 1px rgba(0,0,0,.55)}#xh b{position:absolute;width:4px;height:4px;border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.6)}
+#rdot{position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ff3b30;box-shadow:0 0 4px 1px rgba(255,40,30,.8);display:none}
+#holo{position:absolute;left:50%;top:50%;width:30px;height:30px;margin:-15px;border-radius:50%;border:1.5px solid rgba(255,80,60,.95);box-shadow:0 0 4px rgba(255,60,40,.7);display:none}
 #holo::after{content:"";position:absolute;left:50%;top:50%;width:4px;height:4px;margin:-2px;border-radius:50%;background:#ff5a4a}
 #scope{position:absolute;inset:0;display:none;background:radial-gradient(circle at center,transparent 0,transparent 33vmin,#000 33.5vmin)}
 #scope::before{content:"";position:absolute;left:0;right:0;top:50%;height:1px;background:#000}
@@ -1095,7 +1095,7 @@ function mkVM(){const dk=[.16,.16,.18,10],mt=[.3,.3,.33,10],wd=[.45,.3,.18,4],sk
   g=new Geo();g.box(-.013,-.3,-.013,.013,.2,.013,wd);g.box(-.06,.2,-.006,.06,.36,.006,mt);VG['鏟子']=g.up();
   g=new Geo();g.box(-.008,-.15,-.008,.008,.6,.008,[.3,.25,.2]);g.box(-.02,-.05,-.02,.02,0,.02,dk);VG['釣竿']=g.up();
   g=new Geo();g.box(-.05,-.05,-.08,.05,.05,.06,sk);g.box(-.04,-.03,-.12,.04,.04,-.08,sk);VG['拳']=g.up();
-  g=new Geo();g.box(-.025,0,-.04,.025,.045,.03,dk);g.box(-.02,.012,-.042,.02,.04,-.039,[.7,.2,.2]);AG['紅點']=g.up();
+  g=new Geo();g.box(-.024,0,-.04,.024,.012,.03,dk);g.box(-.024,.012,-.01,-.019,.05,.0,dk);g.box(.019,.012,-.01,.024,.05,.0,dk);g.box(-.024,.045,-.01,.024,.05,.0,dk);g.box(-.019,.012,-.006,.019,.045,-.004,[.5,.2,.2,11]);AG['紅點']=g.up();
   g=new Geo();g.box(-.032,0,-.05,.032,.012,.03,dk);g.box(-.032,.012,-.05,-.026,.055,.03,dk);g.box(.026,.012,-.05,.032,.055,.03,dk);g.box(-.032,.05,-.05,.032,.058,.03,dk);AG['全息']=g.up();
   g=new Geo();g.box(-.012,0,-.06,.012,.025,.05,dk);g.box(-.025,.025,-.15,.025,.075,.12,[.1,.1,.12]);AG['4倍鏡']=g.up();
   g=new Geo();g.box(-.012,0,-.08,.012,.025,.06,dk);g.box(-.03,.025,-.22,.03,.085,.15,[.1,.1,.12]);AG['8倍鏡']=g.up();
@@ -1254,6 +1254,7 @@ function render(dt){resize();
     const vs=M4();RX(vs,-P.pitch);RY(vs,-P.yaw);const s2=[vs[0]*lit[0]+vs[4]*lit[1]+vs[8]*lit[2],vs[1]*lit[0]+vs[5]*lit[1]+vs[9]*lit[2],vs[2]*lit[0]+vs[6]*lit[1]+vs[10]*lit[2]];
     gl.uniform3fv(U.uSun,s2);gl.uniform2f(U.uFogR,1e4,2e4);gl.uniform3f(U.uCam,0,0,0);gl.uniform1f(U.uFl,0);gl.uniform1f(U.uShOn,0);
     const inside=P.y>.05||isIndoor();if(inside||!shOn){gl.uniform3fv(U.uSunC,[sunC[0]*.35,sunC[1]*.35,sunC[2]*.35])}
+    gl.uniform3fv(U.uAmb,[Math.max(amb[0],.2),Math.max(amb[1],.2),Math.max(amb[2],.22)]);
     if(LIGHT)gl.uniform3fv(U.uAmb,[amb[0]+.25,amb[1]+.24,amb[2]+.2]);
     swayX=lerp(swayX,clamp(lookDX*.0016,-.045,.045),Math.min(1,dt*7));swayY=lerp(swayY,clamp(lookDY*.0016,-.045,.045),Math.min(1,dt*7));lookDX=lookDY=0;
     kick=Math.max(0,kick-dt*(gunE?11:5));
@@ -1264,7 +1265,7 @@ function render(dt){resize();
     let rl=0,rp=0;if(reloadT>0&&gunE){rp=1-reloadT/reloadTot;rl=rp<.18?rp/.18:rp>.82?(1-rp)/.18:1;rl=rl*rl*(3-2*rl)}
     const vi=gunE?(VMI[e.id]||VMI[GCLS(e.id)]):null;
     let so=.02;if(gunE&&e.d.att.sight==='紅點')so=.022;if(gunE&&e.d.att.sight==='全息')so=.03;
-    const hip=[.2,-.19,-.46],adsP=gunE?[0,-(vi.ry+so),-.3]:hip;const a=gunE?adsT:0;
+    const hip=[.2,-.19,-.46],adsP=gunE?[0,-(vi.ry+so),-.48]:hip;const a=gunE?adsT:0;
     const px=lerp(hip[0],adsP[0],a)-swayX+bx-sprintT*.07,py=lerp(hip[1],adsP[1],a)+byy+br+swayY+sprintT*.03-(1-eqE)*.32-rl*.06-landT*.05,pz=lerp(hip[2],adsP[2],a)+kick*(gunE?.06:0)-sprintT*.02;
     TM.set(I4);T(TM,px,py,pz);RY(TM,sprintT*.95-swayX*1.5);RX(TM,-sprintT*.12+kick*.09-(1-eqE)*.9+rl*.35-swayY*1.2);RZ(TM,sv*3+rl*.55+sprintT*.4+Math.sin(bobT)*.06*sprintT);
     const arm=(m,hx,hy,hz,ay,ax,len)=>{const h=new Float32Array(m);T(h,hx,hy,hz);SC(h,.075,.085,.1);draw(CUBE,h,glove);const f=new Float32Array(m);T(f,hx,hy,hz);RY(f,ay);RX(f,ax);T(f,0,-.02,len/2+.04);SC(f,.085,.09,len);draw(CUBE,f,sleeve)};
@@ -1313,13 +1314,14 @@ function drawZ(z){if(Math.abs(z.x-P.x)>100||Math.abs(z.z-P.z)>100)return;const T
 /* ================= HUD ================= */
 const STN=[['體力','hp','#d9534a'],['能量','en','#e8c23d'],['飽食','food','#d9893d'],['水分','water','#4aa3d9'],['健康','health','#6cc05a']];
 $('stats').innerHTML=STN.map(s=>`<div class="st"><span>${s[0]}</span><i><b id="sb_${s[1]}" style="background:${s[2]}"></b></i><span id="sv_${s[1]}"></span></div>`).join('')+'<div class="st"><span>護甲</span><i><b id="sb_armor" style="background:#a9b4bf"></b></i><span id="sv_armor"></span></div><div class="st" id="noise"><span>噪音</span><i><b></b></i></div>';
-let lastChips='',lastIco=null,hudT=0,fpsN=0,fpsT=0;
+let xhS=1,lastChips='',lastIco=null,hudT=0,fpsN=0,fpsT=0;
 function hud(dt){hurtFx=Math.max(0,hurtFx-dt*1.6);hitT-=dt;
   $('hurt').style.opacity=Math.max(hurtFx,P.hp<25?.35+.25*Math.sin(performance.now()/250):0);
   $('hitm').style.opacity=hitT>0?1:0;
   const e=eqItem(),gun=e&&IT[e.id].t==='gun';
   const showX=!(gun&&adsT>.5);const xh=$('xh');
-  if(showX){const w=gun?WD[e.id]:null;const s=gun?(ADS?w.ads:w.hip)+bloom:1;const gp=6+s*5;xh.style.display='block';xh.innerHTML=`<i style="left:-1px;top:${-gp-8}px;width:2px;height:8px"></i><i style="left:-1px;top:${gp}px;width:2px;height:8px"></i><i style="top:-1px;left:${-gp-8}px;height:2px;width:8px"></i><i style="top:-1px;left:${gp}px;height:2px;width:8px"></i>`}else xh.style.display='none';
+  if(showX&&!sprinting){const w=gun?WD[e.id]:null;const tgt=gun?((ADS?w.ads:w.hip*(e.d.att.side?.6:1))+bloom)*(Math.hypot(P.vx,P.vz)>.5?1.4:1)*(P.crouch?.8:1):.6;xhS=lerp(xhS,tgt,.3);const gp=Math.round(4+xhS*6);xh.style.display='block';
+    xh.innerHTML=`<b style="left:-2px;top:-2px"></b><i style="left:-1px;top:${-gp-9}px;width:2px;height:9px"></i><i style="left:-1px;top:${gp}px;width:2px;height:9px"></i><i style="top:-1px;left:${-gp-9}px;height:2px;width:9px"></i><i style="top:-1px;left:${gp}px;height:2px;width:9px"></i>`}else xh.style.display='none';
   const st=gun&&adsT>.6?e.d.att.sight:null;$('rdot').style.display=st==='紅點'?'block':'none';$('holo').style.display=st==='全息'?'block':'none';
   const ab=$('actbar');if(ACT){ab.style.display='block';ab.firstChild.textContent=ACT.label;ab.querySelector('b').style.width=(ACT.t/ACT.dur*100)+'%'}else ab.style.display='none';
   drawRing(dt);drawPick();drawCompass();
@@ -1648,7 +1650,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='29';const si=document.getElementById('sinfo');
+(()=>{const V='30';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
