@@ -485,9 +485,9 @@ function building(cx,x0,z0,w,d,floors,kind,door){
     if(f>0)DB(cx,x0-.08,y0-.12,z0-.08,x1+.08,y0+.06,z1+.08,dk(wc,.82));
     const L=f+1,sy0=L*FH-.2,sy1=L*FH;
     if(stairs){SB(cx,x0,sy0,z0,x1,sy1,zlo,fc);SB(cx,x0,sy0,zhi,x1,sy1,z1,fc);SB(cx,hx1,sy0,zlo,x1,sy1,zhi,fc);if(sxa>x0)SB(cx,x0,sy0,zlo,sxa,sy1,zhi,fc);
-      SB(cx,hx1,sy1,zlo,hx1+.08,sy1+1,zhi,[.3,.3,.3,10]);
+      SB(cx,hx1,sy1,zlo,hx1+.08,sy1+1,zhi,[.3,.3,.3,10]);const yl=[.85,.65,.1,0];DB(cx,sxa,sy1,zlo-.12,hx1,sy1+.015,zlo,yl);DB(cx,sxa,sy1,zhi,hx1,sy1+.015,zhi+.12,yl);
       const base=f*FH,rise=FH/11,la=f%2===0;
-      for(let i=0;i<11;i++){const top=base+(i+1)*rise;if(la)SB(cx,sxa,base,zlo+i*.36,sxa+1.6,top,zlo+(i+1)*.36,stc);else SB(cx,sxa+1.6,base,zhi-(i+1)*.36,hx1,top,zhi-i*.36,stc)}}
+      for(let i=0;i<11;i++){const top=base+(i+1)*rise,sc=i%2?stc:[.62,.58,.52,2],nc=[.75,.6,.2,0];if(la){SB(cx,sxa,base,zlo+i*.36,sxa+1.6,top,zlo+(i+1)*.36,sc);DB(cx,sxa,top,zlo+i*.36,sxa+1.6,top+.012,zlo+i*.36+.05,nc)}else{SB(cx,sxa+1.6,base,zhi-(i+1)*.36,hx1,top,zhi-i*.36,sc);DB(cx,sxa+1.6,top,zhi-i*.36-.05,hx1,top+.012,zhi-i*.36,nc)}}}
     else SB(cx,x0,sy0,z0,x1,sy1,z1,f===floors-1?rc:fc);
     furnish(cx,kind,f,x0,z0,x1,z1,f===0?.1:f*FH,stairs?{x0:sxa-.2,z0:zlo-1.5,x1:hx1+.4,z1:zhi+1.5}:null,f===0?door:null);
   }
@@ -1618,7 +1618,7 @@ let running=false,last=performance.now(),saveT=0;
 function tipsStart(){const t=['提示：走近你的家（綠色標記），點畫面中間出現的「家」可以開箱子、建造、睡覺','提示：殭屍會從遠處吐酸液，看到綠色的東西飛來就閃開','提示：你發出的聲音（跑步、開槍）會引來殭屍，蹲下走最安靜；畫面上的箭頭是你聽到的聲音方向和距離','提示：家可以切成「動」模式拖著走，越重越耗能量'];
   t.forEach((s,i)=>setTimeout(()=>{if(running)msg(s,'#cfe6b8')},1500+i*7000))}
 function update(dt){
-  G.time+=dt/60;ambient(dt);autoEq();slotFix();if(G.time>=24){G.time-=24;G.day++;msg('第 '+G.day+' 天','#e8a33d')}
+  G.time+=dt/120;ambient(dt);autoEq();slotFix();if(G.time>=24){G.time-=24;G.day++;msg('第 '+G.day+' 天','#e8a33d')}
   if(G.grace>0)G.grace-=dt;
   streamChunks();
   const ra=recoilP*Math.min(1,dt*22);P.pitch=clamp(P.pitch+ra,-1.5,1.5);recoilP-=ra;bloom=Math.max(0,bloom-dt*5);
@@ -1648,7 +1648,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='28';const si=document.getElementById('sinfo');
+(()=>{const V='29';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
