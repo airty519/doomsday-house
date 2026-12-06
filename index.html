@@ -476,7 +476,7 @@ function building(cx,x0,z0,w,d,floors,kind,door){
   const pal=BPAL[kind]||[[.7,.66,.6,2]];const wc=pal[Math.floor(r()*pal.length)];
   const res=kind==='公寓'||kind==='民宅'||kind==='小木屋'||kind==='獵人小屋'||kind==='釣魚小屋'||kind==='海邊小屋';
   const fc=res?[.5,.38,.26,4]:[.56,.54,.5,2],rc=[.4,.4,.41,2],stc=[.55,.52,.48,2];
-  const stairs=floors>1,sxa=x0+WT+.05,zlo=z0+WT+1.4,run=11*.36,zhi=zlo+run,hx1=sxa+3.2;FR.sxa=sxa;FR.zlo=zlo;FR.zhi=zhi;
+  const stairs=floors>1,sxa=x0+WT+.05,zlo=z0+WT+1.4,run=11*.36,zhi=zlo+run,hx1=sxa+3.2,hx2=Math.min(hx1+1.8,x1-1.2);FR.sxa=sxa;FR.zlo=zlo;FR.zhi=zhi;
   SB(cx,x0,0,z0,x1,.1,z1,fc);
   for(let f=0;f<floors;f++){
     const y0=f*FH,y1=y0+FH,dr=f===0?door:null;
@@ -486,12 +486,12 @@ function building(cx,x0,z0,w,d,floors,kind,door){
     wall(cx,1,z0+WT,z1-WT,x0,x0+WT,y0,y1,dr==='w',wz('w'),wc,-1);wall(cx,1,z0+WT,z1-WT,x1-WT,x1,y0,y1,dr==='e',wz('e'),wc,1);
     if(f>0)DB(cx,x0-.08,y0-.12,z0-.08,x1+.08,y0+.06,z1+.08,dk(wc,.82));
     const L=f+1,sy0=L*FH-.2,sy1=L*FH;
-    if(stairs){SB(cx,x0,sy0,z0,x1,sy1,zlo,fc);SB(cx,x0,sy0,zhi,x1,sy1,z1,fc);SB(cx,hx1,sy0,zlo,x1,sy1,zhi,fc);if(sxa>x0)SB(cx,x0,sy0,zlo,sxa,sy1,zhi,fc);
-      cx.ch.boxes.push({x0:hx1,y0:sy1,z0:zlo,x1:hx1+.08,y1:sy1+1,z1:zhi,q:0,m:10});{const rc=[.55,.55,.58,16];DB(cx,hx1,sy1+.95,zlo,hx1+.08,sy1+1.02,zhi,rc);DB(cx,hx1,sy1+.5,zlo,hx1+.06,sy1+.54,zhi,rc);for(let z=zlo;z<=zhi+.01;z+=1)DB(cx,hx1,sy1,z,hx1+.06,sy1+1,z+.06,rc)}const yl=[.9,.7,.15,16];DB(cx,sxa,sy1,zlo-.12,hx1,sy1+.015,zlo,yl);DB(cx,sxa,sy1,zhi,hx1,sy1+.015,zhi+.12,yl);
+    if(stairs){SB(cx,x0,sy0,z0,x1,sy1,zlo,fc);SB(cx,x0,sy0,zhi,x1,sy1,z1,fc);SB(cx,hx2,sy0,zlo,x1,sy1,zhi,fc);if(sxa>x0)SB(cx,x0,sy0,zlo,sxa,sy1,zhi,fc);
+      {const rc=[.55,.55,.58,16],rail=(ax,az,bx,bz)=>{cx.ch.boxes.push({x0:Math.min(ax,bx),y0:sy1,z0:Math.min(az,bz),x1:Math.max(ax,bx)+.08,y1:sy1+1,z1:Math.max(az,bz)+.08,q:0,m:10});DB(cx,ax,sy1+.95,az,bx+.08,sy1+1.02,bz+.08,rc);DB(cx,ax,sy1+.5,az,bx+.06,sy1+.54,bz+.06,rc);const L=Math.hypot(bx-ax,bz-az);for(let t=0;t<=L+.01;t+=1){const px=ax+(bx-ax)*t/Math.max(L,.01),pz=az+(bz-az)*t/Math.max(L,.01);DB(cx,px,sy1,pz,px+.06,sy1+1,pz+.06,rc)}};rail(hx2,zlo,hx2,zhi);rail(hx1+.05,zlo-.08,hx2,zlo-.08);rail(hx1+.05,zhi,hx2,zhi);}const yl=[.9,.7,.15,16];DB(cx,sxa,sy1,zlo-.12,hx2,sy1+.015,zlo,yl);DB(cx,sxa,sy1,zhi,hx2,sy1+.015,zhi+.12,yl);DB(cx,hx2,sy1,zlo,hx2+.12,sy1+.015,zhi,yl);
       const base=f*FH,rise=FH/11,la=f%2===0;
       for(let i=0;i<11;i++){const top=base+(i+1)*rise,sc=[.3,.29,.28,16],tc=i%2?[.62,.6,.56,16]:[.74,.72,.68,16],nc=[.9,.7,.15,16];const sb=Math.max(base,top-.35);if(la){SB(cx,sxa,sb,zlo+i*.36,sxa+1.6,top,zlo+(i+1)*.36,sc);DB(cx,sxa+.01,top,zlo+i*.36+.04,sxa+1.59,top+.015,zlo+(i+1)*.36,tc);DB(cx,sxa,top,zlo+i*.36,sxa+1.6,top+.012,zlo+i*.36+.05,nc)}else{SB(cx,sxa+1.6,sb,zhi-(i+1)*.36,hx1,top,zhi-i*.36,sc);DB(cx,sxa+1.61,top,zhi-(i+1)*.36,hx1-.01,top+.015,zhi-i*.36-.04,tc);DB(cx,sxa+1.6,top,zhi-i*.36-.05,hx1,top+.012,zhi-i*.36,nc)}}}
     else SB(cx,x0,sy0,z0,x1,sy1,z1,f===floors-1?rc:fc);
-    furnish(cx,kind,f,x0,z0,x1,z1,f===0?.1:f*FH,stairs?{x0:sxa-.2,z0:zlo-1.5,x1:hx1+.4,z1:zhi+1.5}:null,f===0?door:null);
+    furnish(cx,kind,f,x0,z0,x1,z1,f===0?.1:f*FH,stairs?{x0:sxa-.2,z0:zlo-1.5,x1:hx2+.4,z1:zhi+1.5}:null,f===0?door:null);
   }
   const top=floors*FH;
   if(floors>1){const pc=dk(wc,.9);SB(cx,x0,top,z0,x1,top+1,z0+.2,pc);SB(cx,x0,top,z1-.2,x1,top+1,z1,pc);SB(cx,x0,top,z0,x0+.2,top+1,z1,pc);SB(cx,x1-.2,top,z0,x1,top+1,z1,pc);
@@ -1653,7 +1653,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='33';const si=document.getElementById('sinfo');
+(()=>{const V='34';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
