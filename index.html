@@ -328,7 +328,6 @@ const IT={
  '繃帶':{t:'med',w:.05,hp:20},'急救包':{t:'med',w:.4,hp:50,health:8},'抗生素':{t:'med',w:.05,health:28},'維他命':{t:'med',w:.05,health:10},'止痛藥':{t:'med',w:.05,hp:12,en:12},
  '空瓶':{t:'mat',w:.1},'木材':{t:'mat',w:1.5},'沙子':{t:'mat',w:1.2},'玻璃':{t:'mat',w:.8},'廢鐵':{t:'mat',w:1},'布料':{t:'mat',w:.2},'火藥':{t:'mat',w:.1},'電子零件':{t:'mat',w:.2},
  '斧頭':{t:'tool',w:2,dur:200,d:'砍樹快很多，也能近戰、砍牆'},'鏟子':{t:'tool',w:2,dur:150,d:'挖沙子快很多'},'釣竿':{t:'tool',w:.8,dur:40,d:'在湖邊或海邊釣魚'},'手電筒':{t:'tool',w:.3,d:'放在背包就能用「手電」開關'},
- '手槍':{t:'gun',w:1,dur:500},'衝鋒槍':{t:'gun',w:2.8,dur:900},'突擊步槍':{t:'gun',w:3.5,dur:800},'霰彈槍':{t:'gun',w:3.4,dur:300},'機關槍':{t:'gun',w:7.5,dur:1200},'狙擊槍':{t:'gun',w:5,dur:150},
  '9mm':{t:'ammo',w:.012},'5.56':{t:'ammo',w:.012},'12號':{t:'ammo',w:.045},'7.62':{t:'ammo',w:.025},
  '紅點':{t:'att',slot:'sight',w:.2,zoom:1.45},'全息':{t:'att',slot:'sight',w:.25,zoom:1.6},'4倍鏡':{t:'att',slot:'sight',w:.4,zoom:4},'8倍鏡':{t:'att',slot:'sight',w:.5,zoom:8},
  '消音器':{t:'att',slot:'muzzle',w:.3},'擴充彈匣':{t:'att',slot:'mag',w:.3},'握把':{t:'att',slot:'grip',w:.2},'雷射':{t:'att',slot:'side',w:.1},
@@ -342,17 +341,39 @@ const GSLOT={head:'頭',body:'身體',feet:'腳',back:'背'};
 const TYPEN={gear:'裝備',food:'食物',drink:'飲料',med:'藥品',mat:'材料',tool:'工具',gun:'槍械',ammo:'彈藥',att:'配件'};
 const TYPEORD=['gun','tool','gear','att','ammo','food','drink','med','mat'];
 const WD={
- '手槍':{ammo:'9mm',dmg:24,rpm:450,auto:1,mag:12,hip:2.2,ads:.5,rec:1.5,rld:1.4,range:80,noise:50},
- '衝鋒槍':{ammo:'9mm',dmg:21,rpm:820,auto:1,mag:30,hip:2.8,ads:1.0,rec:.8,rld:2.0,range:90,noise:58},
- '突擊步槍':{ammo:'5.56',dmg:31,rpm:660,auto:1,mag:30,hip:3.2,ads:.45,rec:1.2,rld:2.3,range:220,noise:72},
- '霰彈槍':{ammo:'12號',dmg:14,pel:9,rpm:72,auto:0,mag:6,hip:5,ads:3.6,rec:5,rld:3.0,range:45,noise:80},
- '機關槍':{ammo:'5.56',dmg:29,rpm:760,auto:1,mag:100,hip:4.2,ads:1.3,rec:1.0,rld:5,range:220,noise:85},
- '狙擊槍':{ammo:'7.62',dmg:140,rpm:42,auto:0,mag:5,hip:6,ads:.03,rec:6,rld:3,range:420,noise:95}
 };
+// 真實槍械：[名稱, 模型類別, 類型名, 數據, 重量, 耐久]
+const GUNS=[
+ ['Glock 18','手槍','手槍',{ammo:'9mm',dmg:21,rpm:700,auto:1,mag:17,hip:2.4,ads:.6,rec:1.0,rld:1.4,range:80,noise:50},.9,600],
+ ['M9','手槍','手槍',{ammo:'9mm',dmg:27,rpm:380,auto:1,mag:15,hip:2,ads:.45,rec:1.3,rld:1.4,range:90,noise:50},1,600],
+ ['Desert Eagle','手槍','手槍',{ammo:'9mm',dmg:58,rpm:200,auto:1,mag:7,hip:2.6,ads:.35,rec:3.2,rld:1.8,range:110,noise:65},1.8,450],
+ ['Kriss Vector','衝鋒槍','衝鋒槍',{ammo:'9mm',dmg:18,rpm:1200,auto:1,mag:25,hip:3,ads:1.0,rec:.65,rld:2.0,range:80,noise:55},2.7,800],
+ ['MP5','衝鋒槍','衝鋒槍',{ammo:'9mm',dmg:21,rpm:800,auto:1,mag:30,hip:2.6,ads:.9,rec:.75,rld:2.0,range:90,noise:55},2.5,900],
+ ['UMP-45','衝鋒槍','衝鋒槍',{ammo:'9mm',dmg:27,rpm:600,auto:1,mag:25,hip:2.8,ads:.9,rec:.9,rld:2.1,range:90,noise:55},2.3,900],
+ ['P90','衝鋒槍','衝鋒槍',{ammo:'9mm',dmg:19,rpm:900,auto:1,mag:50,hip:2.8,ads:1.0,rec:.7,rld:2.6,range:90,noise:55},2.6,900],
+ ['M4A1','突擊步槍','突擊步槍',{ammo:'5.56',dmg:30,rpm:800,auto:1,mag:30,hip:3.1,ads:.45,rec:1.1,rld:2.2,range:220,noise:72},3.2,800],
+ ['AK-74','突擊步槍','突擊步槍',{ammo:'5.56',dmg:33,rpm:650,auto:1,mag:30,hip:3.3,ads:.5,rec:1.35,rld:2.4,range:220,noise:72},3.4,1000],
+ ['SCAR-H','突擊步槍','突擊步槍',{ammo:'7.62',dmg:44,rpm:600,auto:1,mag:20,hip:3.4,ads:.45,rec:1.8,rld:2.4,range:260,noise:78},3.6,800],
+ ['AUG A3','突擊步槍','突擊步槍',{ammo:'5.56',dmg:30,rpm:700,auto:1,mag:30,hip:3,ads:.35,rec:1.0,rld:2.5,range:240,noise:72},3.6,800],
+ ['FAMAS','突擊步槍','突擊步槍',{ammo:'5.56',dmg:27,rpm:1000,auto:1,mag:25,hip:3.2,ads:.5,rec:1.0,rld:2.4,range:200,noise:72},3.6,700],
+ ['Remington 870','霰彈槍','霰彈槍',{ammo:'12號',dmg:14,pel:9,rpm:70,auto:0,mag:6,hip:5,ads:3.6,rec:5,rld:3.0,range:45,noise:80,pump:1},3.6,300],
+ ['Benelli M4','霰彈槍','霰彈槍',{ammo:'12號',dmg:13,pel:8,rpm:240,auto:0,mag:7,hip:5,ads:3.8,rec:4.2,rld:3.2,range:45,noise:80},3.8,400],
+ ['Saiga-12','霰彈槍','霰彈槍',{ammo:'12號',dmg:11,pel:8,rpm:330,auto:1,mag:10,hip:5.5,ads:4,rec:3.6,rld:2.8,range:40,noise:82},3.6,350],
+ ['M249','機關槍','輕機槍',{ammo:'5.56',dmg:29,rpm:760,auto:1,mag:100,hip:4.2,ads:1.3,rec:1.0,rld:5,range:220,noise:85},7.5,1200],
+ ['PKM','機關槍','輕機槍',{ammo:'7.62',dmg:38,rpm:650,auto:1,mag:100,hip:4.6,ads:1.4,rec:1.4,rld:5.5,range:260,noise:88},8.5,1200],
+ ['SVD','狙擊槍','精確射手步槍',{ammo:'7.62',dmg:72,rpm:240,auto:0,mag:10,hip:5,ads:.1,rec:3.5,rld:2.6,range:350,noise:90},4.3,400],
+ ['MK14 EBR','狙擊槍','精確射手步槍',{ammo:'7.62',dmg:62,rpm:320,auto:0,mag:20,hip:4.5,ads:.12,rec:3,rld:2.6,range:320,noise:88},5.1,500],
+ ['Rem700','狙擊槍','狙擊步槍',{ammo:'7.62',dmg:125,rpm:45,auto:0,mag:5,hip:6,ads:.03,rec:6,rld:3,range:420,noise:95,bolt:1},4,200],
+ ['L96','狙擊槍','狙擊步槍',{ammo:'7.62',dmg:140,rpm:40,auto:0,mag:5,hip:6,ads:.03,rec:6,rld:3.2,range:450,noise:95,bolt:1},6.5,200],
+ ['M200','狙擊槍','狙擊步槍',{ammo:'7.62',dmg:180,rpm:32,auto:0,mag:7,hip:6.5,ads:.02,rec:7,rld:3.6,range:500,noise:98,bolt:1},14,150]];
+for(const [id,cls,ty,w,wt,dur] of GUNS){WD[id]=Object.assign({cls,ty},w);IT[id]={t:'gun',w:wt,dur}}
+const GCLS=id=>WD[id]?WD[id].cls:id;const isPistol=id=>!!WD[id]&&WD[id].cls==='手槍';
+const OLDGUN={'手槍':'Glock 18','衝鋒槍':'MP5','突擊步槍':'M4A1','霰彈槍':'Remington 870','機關槍':'M249','狙擊槍':'Rem700'};
+
 const CAT={food:[['罐頭',3],['餅乾',3],['能量棒',2],['泡麵',2],['蘋果',2]],drink:[['瓶裝水',5],['汽水',3],['空瓶',2]],
  med:[['繃帶',5],['急救包',1.5],['抗生素',1.5],['維他命',2],['止痛藥',2]],mat:[['廢鐵',4],['布料',4],['火藥',2.5],['電子零件',2],['木材',1],['玻璃',1]],
  gear:[['機車安全帽',3],['皮外套',3],['工作靴',3],['登山背包',2.5],['戰術頭盔',1.2],['防彈背心',1.2],['戰術背包',1],['重型防彈衣',.4]],
- tool:[['斧頭',2],['鏟子',2],['釣竿',2],['手電筒',3]],gun:[['手槍',5],['衝鋒槍',3],['霰彈槍',3],['突擊步槍',2.5],['狙擊槍',1.2],['機關槍',.8]],
+ tool:[['斧頭',2],['鏟子',2],['釣竿',2],['手電筒',3]],gun:[['Glock 18',4],['M9',3],['Desert Eagle',1],['MP5',2],['UMP-45',1.5],['Kriss Vector',.8],['P90',1],['M4A1',1.5],['AK-74',1.6],['SCAR-H',.6],['AUG A3',.8],['FAMAS',.8],['Remington 870',2],['Benelli M4',1],['Saiga-12',.6],['M249',.5],['PKM',.4],['SVD',.6],['MK14 EBR',.5],['Rem700',.7],['L96',.4],['M200',.2]],
  ammo:[['9mm',4],['5.56',3],['12號',3],['7.62',1.5]],att:[['紅點',3],['全息',2],['4倍鏡',1.5],['8倍鏡',.7],['消音器',2],['擴充彈匣',2],['握把',2.5],['雷射',2]]};
 const AMMO_N={'9mm':[8,26],'5.56':[10,30],'12號':[4,10],'7.62':[3,8]};
 const TABLE={冰箱:{food:5,drink:5},櫃子:{gear:.35,food:2,drink:2,med:1.5,mat:2,tool:.8,ammo:.9,gun:.3,att:.25},書桌:{med:1,mat:2,ammo:.6,att:.4,food:.6},
@@ -708,7 +729,7 @@ function newGame(){
   G.home={x:G.sx,z:G.sz,q:0,yaw:0,mode:'s',mods:[],chest:[],wc:0};
   G.p={x:G.sx+6,y:0,z:G.sz,vy:0,og:true,yaw:Math.PI/2,pitch:-.05,crouch:false,hp:100,en:100,food:80,water:75,health:100,inv:[],eq:null,vx:0,vz:0};
   P=G.p;
-  addTo(P.inv,'手槍',1,{mag:12,att:{}});addTo(P.inv,'9mm',24);addTo(P.inv,'斧頭',1);addTo(P.inv,'瓶裝水',2);addTo(P.inv,'罐頭',2);addTo(P.inv,'繃帶',2);
+  addTo(P.inv,'Glock 18',1,{mag:17,att:{},dur:600});addTo(P.inv,'9mm',24);addTo(P.inv,'斧頭',1);addTo(P.inv,'瓶裝水',2);addTo(P.inv,'罐頭',2);addTo(P.inv,'繃帶',2);
   P.eq=P.inv[0].u;P.w1=null;P.w2=P.inv[0].u;P.gear={};
   addTo(G.home.chest,'木材',6);addTo(G.home.chest,'空瓶',2);addTo(G.home.chest,'餅乾',3);addTo(G.home.chest,'布料',2);
   for(const [k,ch] of chunks){freeChunk(ch)}chunks.clear();buildHome();
@@ -735,28 +756,30 @@ const RECIPES=[
  {n:'修理所有槍械',need:'工作台',in:{'廢鐵':2,'火藥':1},out:[],fn:'rgun'},{n:'修理所有工具',need:'工作台',in:{'木材':1,'廢鐵':1},out:[],fn:'rtool'},{n:'修理身上的護甲',need:'工作台',in:{'布料':2,'廢鐵':2},out:[],fn:'repair'},{n:'皮外套',need:'工作台',in:{'布料':6},out:[['皮外套',1]]},{n:'工作靴',need:'工作台',in:{'布料':3,'廢鐵':1},out:[['工作靴',1]]},{n:'登山背包',need:'工作台',in:{'布料':8,'廢鐵':1},out:[['登山背包',1]]}
 ];
 const hasMod=m=>G.home.mods.includes(m);
-const chestCap=()=>100+(hasMod('額外箱子')?80:0);
-function homeWeight(){let w=200;for(const m of G.home.mods)w+=MODS[m].w;return w+arrW(G.home.chest)}
+const chestCap=()=>100+(hasMod('額外箱子')?80:0)+(G.home.lv||0)*40;
+function homeWeight(){let w=200+(G.home.lv||0)*90;for(const m of G.home.mods)w+=MODS[m].w;return w+arrW(G.home.chest)}
 function homeMaxSp(){return clamp(4.6-homeWeight()/180,1.3,3.8)}
 let homeGeo=null,homeParts=[];
 function buildHome(){
   const H=G.home;const parts=[];const S=(b,c,s)=>parts.push({b,c,s});
   const wc=[.55,.48,.36,4],fc=[.42,.35,.27,4],tr=[.3,.3,.3,10];
-  S([-1.7,0,-3,1.7,.5,3],fc,1);
-  for(const [x,z] of [[-1.75,-2],[1.75,-2],[-1.75,2],[1.75,2]]){const big=hasMod('輪子升級');const r=big?.55:.4;S([x-.2,0,z-r,x+.2,r*2,z+r],[.1,.1,.1,10],0)}
-  S([-1.7,.5,-3,-1.4,2.9,3],wc,1);S([-1.4,.5,-3,1.7,2.9,-2.7],wc,1);S([-1.4,.5,2.7,1.7,2.9,3],wc,1);
-  S([1.4,.5,-2.7,1.7,2.9,-.6],wc,1);S([1.4,.5,.6,1.7,2.9,2.7],wc,1);S([1.4,2.4,-.6,1.7,2.9,.6],wc,1);
-  S([-1.8,2.9,-3.1,1.8,3.15,3.1],[.42,.26,.2,12],1);
+  const lv=H.lv||0,Z1=3+lv*2.4;
+  S([-1.7,0,-3,1.7,.5,Z1],fc,1);
+  const wz=[-2];for(let z=2;z<=Z1-.8;z+=2.4)wz.push(z);for(const z of wz)for(const x of [-1.75,1.75]){const big=hasMod('輪子升級');const r=big?.55:.4;S([x-.2,0,z-r,x+.2,r*2,z+r],[.1,.1,.1,10],0)}
+  S([-1.7,.5,-3,-1.4,2.9,Z1],wc,1);S([-1.4,.5,-3,1.7,2.9,-2.7],wc,1);S([-1.4,.5,Z1-.3,1.7,2.9,Z1],wc,1);
+  S([1.4,.5,-2.7,1.7,2.9,-.6],wc,1);S([1.4,.5,.6,1.7,2.9,Z1-.3],wc,1);S([1.4,2.4,-.6,1.7,2.9,.6],wc,1);
+  S([-1.8,2.9,-3.1,1.8,3.15,Z1+.1],[.42,.26,.2,12],1);
+  for(let k=0;k<lv;k++){const z=3+k*2.4+1.2;S([-1.68,1.3,z-.6,-1.62,2.2,z+.6],[.3,.4,.45,11],0)}
   S([1.7,0,-.6,2.3,.25,.6],fc,1);
   S([-1.35,.5,-2.65,-.45,.95,-.65],[.55,.6,.7,14],1);S([-1.35,.95,-2.65,-.45,1.1,-2.2],[.9,.9,.92,14],0);
   S([.5,.5,-2.65,1.35,1.15,-2.1],[.6,.45,.25,4],1);
   if(hasMod('額外箱子'))S([.5,.5,2.1,1.35,1.15,2.65],[.55,.4,.22,4],1);
-  const slots=[[-1.35,-.4],[-1.35,.6],[-1.35,1.6],[-.3,2.0]];let si=0;
+  const slots=[[-1.35,-.4],[-1.35,.6],[-1.35,1.6],[-.3,2.0]];for(let k=0;k<(H.lv||0);k++)slots.push([-1.35,3.2+k*2.4],[-.3,3.6+k*2.4]);let si=0;
   const mc={'爐灶':[.25,.25,.27,10],'熔爐':[.55,.25,.18,3],'工作台':[.5,.36,.22,4],'蒸餾器':[.6,.75,.8,11]};
   for(const m of ['爐灶','熔爐','工作台','蒸餾器'])if(hasMod(m)&&si<slots.length){const [x,z]=slots[si++];const h=m==='熔爐'?1.5:m==='工作台'?.9:1;S([x,.5,z,x+.85,.5+h,z+.85],mc[m],1);if(m==='爐灶')S([x+.1,.5+h,z+.1,x+.75,.55+h,z+.75],[.9,.45,.1,0],0)}
   if(hasMod('自動砲塔')){S([-.5,3.15,-.5,.5,3.6,.5],[.3,.32,.3,10],0);S([-.25,3.6,-.25,.25,3.9,.25],[.25,.26,.25,10],0)}
   if(hasMod('集水器'))S([-1.2,3.15,1.4,-.2,4,2.4],[.25,.45,.7,10],0);
-  if(hasMod('窗戶')){S([-1.75,1.3,-.2,-1.68,2.2,1.6],[.3,.4,.45,11],0);S([-1,1.3,2.98,.8,2.2,3.05],[.3,.4,.45,11],0)}
+  if(hasMod('窗戶')){S([-1.75,1.3,-.2,-1.68,2.2,1.6],[.3,.4,.45,11],0);S([-1,1.3,Z1-.02,.8,2.2,Z1+.05],[.3,.4,.45,11],0)}
   homeParts=parts;const g=new Geo();for(const p of parts)g.box(...p.b,p.c);if(homeGeo)homeGeo.del();homeGeo=g.up();updHomeBoxes()}
 function updHomeBoxes(){homeBoxes=[];const H=G.home;if(H.mode!=='s')return;const q=((H.q%4)+4)%4;
   for(const p of homeParts){if(!p.s)continue;const [a,b,c,d,e,f]=p.b;let xs=[a,d],zs=[c,f];let X=[],Z=[];
@@ -924,8 +947,8 @@ function updPlayer(dt){
 let homeCreak=0,tiredMsg=0;
 function durOf(e){return e&&e.d&&e.d.dur!==undefined?e.d.dur:1}
 function wear(e,n){if(e&&e.d&&e.d.dur!==undefined&&e.d.dur>0){e.d.dur=Math.max(0,e.d.dur-n);if(e.d.dur<=0)msg(e.id+' 的耐久用完了'+(e.id==='斧頭'?'，攻擊會變慢':e.u===P.w2&&IT[e.id].t==='gun'?'，換彈會變慢':'，不能用了')+'，到家裡工作台修理','#ff8a70')}}
-function slotFix(){const has=u=>u!=null&&P.inv.some(e=>e.u===u);for(const e of P.inv){const D=IT[e.id].dur;if(D&&(IT[e.id].t==='gun'||IT[e.id].t==='tool')){if(!e.d)e.d={};if(e.d.dur===undefined)e.d.dur=D}}P.gear=P.gear||{};for(const k in P.gear)if(!has(P.gear[k]))delete P.gear[k];if(!has(P.w1)||(P.inv.find(e=>e.u===P.w1)||{}).id==='手槍')P.w1=null;if(!has(P.w2)||(P.inv.find(e=>e.u===P.w2)||{}).id!=='手槍')P.w2=null;if(!has(P.w3))P.w3=null;
-  for(const e of P.inv){if(IT[e.id].t!=='gun'||e.u===P.w1||e.u===P.w2)continue;if(e.id==='手槍'){if(!P.w2)P.w2=e.u}else if(!P.w1)P.w1=e.u}
+function slotFix(){const has=u=>u!=null&&P.inv.some(e=>e.u===u);for(const e of P.inv){const D=IT[e.id].dur;if(D&&(IT[e.id].t==='gun'||IT[e.id].t==='tool')){if(!e.d)e.d={};if(e.d.dur===undefined)e.d.dur=D}}P.gear=P.gear||{};for(const k in P.gear)if(!has(P.gear[k]))delete P.gear[k];if(!has(P.w1)||isPistol((P.inv.find(e=>e.u===P.w1)||{}).id))P.w1=null;if(!has(P.w2)||!isPistol((P.inv.find(e=>e.u===P.w2)||{}).id))P.w2=null;if(!has(P.w3))P.w3=null;
+  for(const e of P.inv){if(IT[e.id].t!=='gun'||e.u===P.w1||e.u===P.w2)continue;if(isPistol(e.id)){if(!P.w2)P.w2=e.u}else if(!P.w1)P.w1=e.u}
   if(!P.w3){const t=P.inv.find(e=>e.id==='斧頭')||P.inv.find(e=>IT[e.id].t==='tool'&&e.id!=='手電筒');if(t)P.w3=t.u}}
 function selSlot(n){slotFix();const u=[P.w1,P.w2,P.w3][n-1];if(!u)return msg(['主武器','副武器','工具'][n-1]+'是空的');if(u===P.eq)return;P.eq=u;reloadT=0;ADS=false;sfx('ui',0,.4)}
 function quickSwap(){slotFix();const s=[P.w1,P.w2,P.w3].filter(Boolean);if(!s.length)return msg('沒有武器或工具');const i=s.indexOf(P.eq);const t=s[(i+1)%s.length];if(t===P.eq)return;P.eq=t;reloadT=0;ADS=false;sfx('ui',0,.4)}
@@ -963,13 +986,13 @@ function tryFire(dt){
     const zr=zHit(ex,ey,ez,dx,dy,dz,wr.t);
     const tt=zr.z?zr.t:wr.t;if(zr.z){dmgZombie(zr.z,w.dmg,zr.head,ex+dx*tt,ey+dy*tt,ez+dz*tt);anyHit=true}else if(wr.b||wr.g)IMP.push({x:ex+dx*tt,y:ey+dy*tt,z:ez+dz*tt,t:.25})
     if(i<3)TRAC.push({x0:ex+dx*1.2-Math.sin(P.yaw+1.2)*.15,y0:ey-.12+dy,z0:ez+dz*1.2-Math.cos(P.yaw+1.2)*.15,x1:ex+dx*tt,y1:ey+dy*tt,z1:ez+dz*tt,t:.06})}
-  const rc=w.rec*(att.grip?.65:1)*(ADS?.75:1);recoilP+=rc*Math.PI/180;P.yaw+=(Math.random()-.5)*rc*.5*Math.PI/180;kick=1;flashT=.05;if(w.pel)pumpT=1;if(e.id==='狙擊槍')boltT=1;bloom=Math.min(bloom+w.hip*.25,w.hip*1.5);
+  const rc=w.rec*(att.grip?.65:1)*(ADS?.75:1);recoilP+=rc*Math.PI/180;P.yaw+=(Math.random()-.5)*rc*.5*Math.PI/180;kick=1;flashT=.05;if(w.pump)pumpT=1;if(w.bolt)boltT=1;bloom=Math.min(bloom+w.hip*.25,w.hip*1.5);
   const sup=!!att.muzzle;makeNoise(P.x,P.z,sup?16:w.noise,1);sfx(sup?'sup':(w.dmg>60||w.pel?'gunbig':'gun'),0,sup?.6:1);
   if(e.d.mag<=0)setTimeout(()=>{if(eqItem()===e&&e.d.mag<=0)startReload()},250)}
 function startReload(){const e=eqItem();if(!e||IT[e.id].t!=='gun'||reloadT>0)return;const w=WD[e.id],cap=magCap(e);if(e.d.mag>=cap)return;
-  if(e.id!=='手槍'&&countIn(P.inv,w.ammo)<=0){msg('沒有 '+w.ammo+' 子彈了','#e8a33d');return}const rl=w.rld*(durOf(e)<=0?2.2:1);reloadT=rl;reloadTot=rl;reloadFor=e.u;sfx('reload',0,.5)}
+  if(!isPistol(e.id)&&countIn(P.inv,w.ammo)<=0){msg('沒有 '+w.ammo+' 子彈了','#e8a33d');return}const rl=w.rld*(durOf(e)<=0?2.2:1);reloadT=rl;reloadTot=rl;reloadFor=e.u;sfx('reload',0,.5)}
 let reloadFor=null,reloadTot=1;
-function updReload(dt){if(reloadT<=0)return;const e=eqItem();if(!e||e.u!==reloadFor){reloadT=0;return}reloadT-=dt;if(reloadT<=0){reloadT=0;const w=WD[e.id],cap=magCap(e);const need=cap-e.d.mag;const inf=e.id==='手槍';const have=inf?need:countIn(P.inv,w.ammo);const k=Math.min(need,have);if(!inf)takeFrom(P.inv,w.ammo,k);e.d.mag+=k;sfx('click')}}
+function updReload(dt){if(reloadT<=0)return;const e=eqItem();if(!e||e.u!==reloadFor){reloadT=0;return}reloadT-=dt;if(reloadT<=0){reloadT=0;const w=WD[e.id],cap=magCap(e);const need=cap-e.d.mag;const inf=isPistol(e.id);const have=inf?need:countIn(P.inv,w.ammo);const k=Math.min(need,have);if(!inf)takeFrom(P.inv,w.ammo,k);e.d.mag+=k;sfx('click')}}
 function melee(e){const id=e?e.id:null;meleeA=1;sfx('swing',0,.5);const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3();
   const wr=raycast(ex,ey,ez,f[0],f[1],f[2],2.6);const zr=zHit(ex,ey,ez,f[0],f[1],f[2],Math.min(2.6,wr.t));
   if(zr.z){if(e)wear(e,.4);dmgZombie(zr.z,id==='斧頭'?45:id==='鏟子'?30:12,zr.head);return}
@@ -1166,13 +1189,13 @@ function render(dt){resize();
     const skin=tint(.78,.6,.48),sleeve=tint(.3,.34,.27),glove=tint(.7,.54,.43);
     // 換彈動作
     let rl=0,rp=0;if(reloadT>0&&gunE){rp=1-reloadT/reloadTot;rl=rp<.18?rp/.18:rp>.82?(1-rp)/.18:1;rl=rl*rl*(3-2*rl)}
-    const vi=gunE?VMI[e.id]:null;
+    const vi=gunE?VMI[GCLS(e.id)]:null;
     let so=.02;if(gunE&&e.d.att.sight==='紅點')so=.022;if(gunE&&e.d.att.sight==='全息')so=.03;
     const hip=[.2,-.19,-.46],adsP=gunE?[0,-(vi.ry+so),-.3]:hip;const a=gunE?adsT:0;
     const px=lerp(hip[0],adsP[0],a)-swayX+bx-sprintT*.07,py=lerp(hip[1],adsP[1],a)+byy+br+swayY+sprintT*.03-(1-eqE)*.32-rl*.06-landT*.05,pz=lerp(hip[2],adsP[2],a)+kick*(gunE?.06:0)-sprintT*.02;
     TM.set(I4);T(TM,px,py,pz);RY(TM,sprintT*.95-swayX*1.5);RX(TM,-sprintT*.12+kick*.09-(1-eqE)*.9+rl*.35-swayY*1.2);RZ(TM,sv*3+rl*.55+sprintT*.4+Math.sin(bobT)*.06*sprintT);
     const arm=(m,hx,hy,hz,ay,ax,len)=>{const h=new Float32Array(m);T(h,hx,hy,hz);SC(h,.075,.085,.1);draw(CUBE,h,glove);const f=new Float32Array(m);T(f,hx,hy,hz);RY(f,ay);RX(f,ax);T(f,0,-.02,len/2+.04);SC(f,.085,.09,len);draw(CUBE,f,sleeve)};
-    if(gunE){draw(VG[e.id],TM);
+    if(gunE){draw(VG[GCLS(e.id)],TM);
       for(const s in e.d.att){const n=e.d.att[s];if(!n)continue;const m=new Float32Array(TM);
         if(s==='sight')T(m,0,vi.ry,-.12);else if(s==='muzzle')T(m,0,0,vi.mz);else if(s==='mag')T(m,0,0,vi.mg);else if(s==='grip')T(m,0,0,vi.gz);else T(m,0,0,vi.gz+.05);draw(AG[n],m)}
       // 右手：握把；狙擊槍拉槍栓時手往上
@@ -1180,7 +1203,7 @@ function render(dt){resize();
       if(bt>0){const m=new Float32Array(TM);T(m,.06,.02+bt*.03,-.04+bt*.08);SC(m,.07,.07,.08);draw(CUBE,m,glove)}
       arm(TM,.0,-.075,.03,.2,.32,.36);
       // 左手：護木 / 換彈時去拿彈匣 / 霰彈槍拉護木
-      if(e.id==="手槍"){arm(TM,-.035,-.1,.0,-.45,.35,.32)}
+      if(isPistol(e.id)){arm(TM,-.035,-.1,.0,-.45,.35,.32)}
       else{let lx=-.01,ly=-.055,lz=vi.gz+.03;if(rl>0){const g=clamp((rp-.15)/.6,0,1);const dn=Math.sin(g*Math.PI);lx=lerp(lx,0,rl);lz=lerp(lz,vi.mg,rl);ly=lerp(ly,-.14,rl)-dn*.18}
         const pp=pumpT>0?Math.sin((1-pumpT)*Math.PI)*.09:0;lz+=pp;if(pp>0){const m=new Float32Array(TM);T(m,0,-.025,-.42+pp);SC(m,.075,.05,.17);draw(CUBE,m,tint(.45,.3,.18))}
         arm(TM,lx,ly,lz,-.5,.3,.46)}
@@ -1233,7 +1256,7 @@ function hud(dt){hurtFx=Math.max(0,hurtFx-dt*1.6);hitT-=dt;
   $('noise').querySelector('b').style.width=clamp(noiseLvl/80*100,0,100)+'%';
   const ck=[P.w1,P.w2,P.w3,P.eq].join(',');if(ck!==lastChips){lastChips=ck;const nm=u=>{const x=P.inv.find(e=>e.u===u);return x?x.id:'—'};$('chips').innerHTML=[[1,'主',P.w1],[2,'副',P.w2],[3,'',P.w3]].map(([n,l,u])=>`<span data-s="${n}" class="${u&&u===P.eq?'on':''}">${l?l+' ':''}${esc(nm(u))}</span>`).join('')}
   const am=$('ammo').querySelector('.am1').lastChild;const ik=e?e.id:'';if(ik!==lastIco){lastIco=ik;$('aic').innerHTML=e?ico(e.id).replace(/^<span class="ic">|<\/span>$/g,''):''}
-  if(gun){const w=WD[e.id];am.firstChild.textContent=(reloadT>0?'換彈中…':e.d.mag+' / '+(e.id==='手槍'?'∞':countIn(P.inv,w.ammo)));am.lastChild.textContent=e.id+(e.d.att.sight?' · '+e.d.att.sight:'')+(e.d.att.muzzle?' · 消音':'')+(e.d.dur!==undefined?' · '+(e.d.dur<=0?'壞了':'耐久'+Math.round(e.d.dur/IT[e.id].dur*100)+'%'):'')}
+  if(gun){const w=WD[e.id];am.firstChild.textContent=(reloadT>0?'換彈中…':e.d.mag+' / '+(isPistol(e.id)?'∞':countIn(P.inv,w.ammo)));am.lastChild.textContent=e.id+(e.d.att.sight?' · '+e.d.att.sight:'')+(e.d.att.muzzle?' · 消音':'')+(e.d.dur!==undefined?' · '+(e.d.dur<=0?'壞了':'耐久'+Math.round(e.d.dur/IT[e.id].dur*100)+'%'):'')}
   else{am.firstChild.textContent=e?e.id:'徒手';am.lastChild.textContent=(invW().toFixed(1))+' / '+maxW()+' 公斤'}
   const hh=Math.floor(G.time),mm=Math.floor((G.time-hh)*60);$('clock').textContent=`第 ${G.day} 天　${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}　${daylight()<.35?'夜晚':'白天'}`;
   let bn='';const ch=chunks.get(ckey(Math.floor(P.x/CH),Math.floor(P.z/CH)));if(ch)for(const f of ch.foot)if(P.x>f.x0&&P.x<f.x1&&P.z>f.z0&&P.z<f.z1)bn=' · '+f.name;
@@ -1284,7 +1307,7 @@ const SVGP={
  '沙子':'<path d="M2 27c5-12 23-12 28 0z" fill="#d9c08a"/><circle cx="12" cy="20" r="1" fill="#a88a55"/><circle cx="19" cy="22" r="1" fill="#a88a55"/>'};
 const EMO={'罐頭':'🥫','餅乾':'🍪','能量棒':'🍫','泡麵':'🍜','蘋果':'🍎','生魚':'🐟','烤魚':'🍢','瓶裝水':'💧','汽水':'🥤','髒水':'🫙','海水':'🌊','機車安全帽':'🪖','戰術頭盔':'🪖','皮外套':'🧥','防彈背心':'🦺','重型防彈衣':'🛡️','工作靴':'🥾','登山背包':'🎒','戰術背包':'🎒','繃帶':'🩹','急救包':'⛑️','抗生素':'💊','維他命':'🍊','止痛藥':'💉',
  '空瓶':'🍾','木材':'🪵','玻璃':'🪟','廢鐵':'🔩','布料':'🧵','火藥':'🧨','電子零件':'🔌','斧頭':'🪓','釣竿':'🎣','手電筒':'🔦'};
-function ico(id){const s=SVGP[id];return `<span class="ic">${s?`<svg viewBox="0 0 32 32">${s}</svg>`:(EMO[id]||'•')}</span>`}
+function ico(id){const s=SVGP[id]||SVGP[GCLS(id)];return `<span class="ic">${s?`<svg viewBox="0 0 32 32">${s}</svg>`:(EMO[id]||'•')}</span>`}
 function icoT(id){return EMO[id]?EMO[id]+' ':''}
 
 /* ================= 面板 ================= */
@@ -1308,8 +1331,8 @@ function detailHTML(e){if(!e)return statsHTML();const d=IT[e.id];let h=`<h3 styl
   if(d.t==='gear'){const wear=P.gear&&P.gear[d.slot]===e.u;h+=`<div class="kv"><span>部位</span><b>${GSLOT[d.slot]}</b>${d.def?`<span>減傷</span><b>${Math.round(d.def*100)}%</b><span>耐久</span><b>${Math.round(e.d.dur)} / ${d.dur}</b>`:''}${d.cap?`<span>負重上限</span><b>+${d.cap} 公斤</b>`:''}${d.fall?`<span>摔傷</span><b>-${Math.round(d.fall*100)}%</b>`:''}</div>
     ${d.def&&e.d.dur<=0?'<p style="color:#ff8a70">已經壞了，到家裡的工作台修理</p>':''}<div class="row"><button class="b acc" data-a="wear">${wear?'脫下':'穿上'}</button></div><p class="sub">所有護甲加起來最多減少 60% 傷害，被打中會消耗耐久。</p>`}
   if(d.t==='att')h+=`<p>${ATTD[e.id]}</p><p class="sub">到槍械的詳細頁面裝上。</p>`;
-  if(d.t==='gun'){const w=WD[e.id];h+=`<div class="kv"><span>彈匣</span><b>${e.d.mag} / ${magCap(e)}</b><span>子彈</span><b>${w.ammo}（背包 ${countIn(P.inv,w.ammo)}）</b><span>傷害</span><b>${w.dmg}${w.pel?' × '+w.pel:''}</b><span>射速</span><b>${w.rpm} 發/分 ${w.auto?'全自動':'半自動'}</b></div>
-    <div class="row"><button class="b acc" data-a="eq"${P.eq===e.u?' disabled':''}>${P.eq===e.u?'使用中':'拿在手上'}</button>${e.id==='手槍'?'':`<button class="b${P.w1===e.u?' acc':''}" data-a="w1">${P.w1===e.u?'主武器 ✓':'設為主武器'}</button>`}${e.id!=='手槍'?'':`<button class="b${P.w2===e.u?' acc':''}" data-a="w2">${P.w2===e.u?'副武器 ✓':'設為副武器'}</button>`}</div><p class="sub">點畫面上的子彈顯示框，可以切換主武器、副武器、工具。</p><h3>配件</h3>`;
+  if(d.t==='gun'){const w=WD[e.id];h+=`<div class="kv"><span>類型</span><b>${w.ty}${isPistol(e.id)?'（子彈無限）':''}</b><span>彈匣</span><b>${e.d.mag} / ${magCap(e)}</b><span>子彈</span><b>${w.ammo}（背包 ${countIn(P.inv,w.ammo)}）</b><span>傷害</span><b>${w.dmg}${w.pel?' × '+w.pel:''}</b><span>射速</span><b>${w.rpm} 發/分 ${w.auto?'全自動':'半自動'}</b></div>
+    <div class="row"><button class="b acc" data-a="eq"${P.eq===e.u?' disabled':''}>${P.eq===e.u?'使用中':'拿在手上'}</button>${isPistol(e.id)?'':`<button class="b${P.w1===e.u?' acc':''}" data-a="w1">${P.w1===e.u?'主武器 ✓':'設為主武器'}</button>`}${!isPistol(e.id)?'':`<button class="b${P.w2===e.u?' acc':''}" data-a="w2">${P.w2===e.u?'副武器 ✓':'設為副武器'}</button>`}</div><p class="sub">點畫面上的子彈顯示框，可以切換主武器、副武器、工具。</p><h3>配件</h3>`;
     for(const s of ['sight','muzzle','mag','grip','side']){const cur=e.d.att[s];h+=`<div class="card">${SLOTN[s]}：<b>${cur||'—'}</b> ${cur?`<button class="b" data-a="detach" data-s="${s}">卸下</button>`:''}`;
       const av=[...new Set(P.inv.filter(x=>IT[x.id].t==='att'&&IT[x.id].slot===s).map(x=>x.id))];for(const n of av)h+=` <button class="b" data-a="attach" data-s="${s}" data-n="${n}">裝上 ${n}</button>`;h+='</div>'}}
   h+=`<div class="row"><button class="b red" data-a="drop1">丟棄 1 個</button>${e.n>1?'<button class="b red" data-a="dropall">全部丟棄</button>':''}</div>`;return h}
@@ -1330,6 +1353,8 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子',
     <p class="sub">「動」模式：走遠就會用繩子拖著家前進，越重越慢、越耗能量，也會發出很大的聲音。「靜」模式才能睡覺、集水。</p>`}
   else if(tab==='箱子'){c=`<div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放進箱子</div>${listHTML(P.inv,'put',-1)}</div><div><h3>箱子 ${arrW(H.chest).toFixed(1)}/${chestCap()}kg</h3><div class="sub">點一下拿出來</div>${listHTML(H.chest,'take',-1)}</div></div>`}
   else if(tab==='建造'){c='<p class="sub">材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。</p>';
+    {const lv=H.lv||0,cost={'木材':10+lv*6,'廢鐵':6+lv*4};const ok=lv<3&&Object.entries(cost).every(([k,v])=>avail(k)>=v);
+     c+=`<div class="card"><b>擴建房屋</b>　<span class="sub">目前 ${lv} / 3 級，每級 +2.4 公尺長、+90 公斤、箱子 +40 公斤、多 2 個設施空位</span><div>${lv>=3?'<span class="sub">已經最大了</span>':Object.entries(cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　')}</div>${lv<3?`<div class="row"><button class="b acc" data-a="expand"${ok?'':' disabled'}>擴建</button></div>`:''}</div>`}
     for(const n in MODS){const m=MODS[n],b=hasMod(n);const cost=Object.entries(m.cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　');
       const ok=!b&&(!m.need||hasMod(m.need))&&Object.entries(m.cost).every(([k,v])=>avail(k)>=v);c+=`<div class="card"><b>${n}</b>${m.need&&!hasMod(m.need)?`　<span class="sub">（要先建造${m.need}）</span>`:''}　<span class="sub">+${m.w} 公斤</span><div>${m.d}</div><div>${b?'<span class="sub">已建造</span>':cost}</div>${b?'':`<div class="row"><button class="b acc" data-a="build" data-n="${n}"${ok?'':' disabled'}>建造</button></div>`}</div>`}}
   else{c='<p class="sub">需要先建造對應設施。材料從背包和箱子一起扣，成品放進背包（太重就放箱子）。</p>';
@@ -1390,12 +1415,13 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'tab':PS.tab=b.dataset.n;break;
   case 'wear':{const e=P.inv[PS.sel];if(e){const sl=IT[e.id].slot;P.gear=P.gear||{};if(P.gear[sl]===e.u)delete P.gear[sl];else P.gear[sl]=e.u;sfx('ui')}break}
   case 'w3':{const e=P.inv[PS.sel];if(e){P.w3=e.u;sfx('ui')}break}
-  case 'w1':case 'w2':{const e=P.inv[PS.sel];if(e){if(a==='w1'){if(e.id==='手槍')break;P.w1=e.u}else{if(e.id!=='手槍')break;P.w2=e.u}sfx('ui')}break}
+  case 'w1':case 'w2':{const e=P.inv[PS.sel];if(e){if(a==='w1'){if(isPistol(e.id))break;P.w1=e.u}else{if(!isPistol(e.id))break;P.w2=e.u}sfx('ui')}break}
   case 'opt':{const k=b.dataset.k,v=b.dataset.v;SET[k]=(v==='true'||v==='false')?v==='true':(k==='touch'?v:+v);saveSet();applyLayout();break}
   case 'mode':{const H=G.home;if(H.mode==='s'){H.mode='m';H.yaw=H.q*Math.PI/2;updHomeBoxes();msg('家進入「動」模式：走開就會拖著家走','#e8a33d')}
     else{if(Math.hypot(P.x-H.x,P.z-H.z)<3.8){msg('先走到家外面再停下');break}H.mode='s';H.q=((Math.round(H.yaw/(Math.PI/2))%4)+4)%4;updHomeBoxes();msg('家停下了（靜）')}break}
   case 'rot':{const H=G.home;if(Math.hypot(P.x-H.x,P.z-H.z)<3.8){msg('先走到家外面再轉向');break}H.q=(H.q+1)%4;updHomeBoxes();break}
   case 'sleep':sleep();return;
+  case 'expand':{const H=G.home,lv=H.lv||0;if(lv>=3)break;if(Math.hypot(P.x-H.x,P.z-H.z)<4.5+lv*2.4&&H.mode==='s'){msg('先走到家外面遠一點再擴建');break}const cost={'木材':10+lv*6,'廢鐵':6+lv*4};if(!Object.entries(cost).every(([k,v])=>countIn(P.inv,k)+countIn(H.chest,k)>=v))break;for(const [k,v] of Object.entries(cost)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(H.chest,k,v-fi)}H.lv=lv+1;buildHome();sfx('chop');msg('家擴建到第 '+H.lv+' 級','#9fdc7a');break}
   case 'build':{const n=b.dataset.n,m=MODS[n];if(!Object.entries(m.cost).every(([k,v])=>countIn(P.inv,k)+countIn(G.home.chest,k)>=v))break;for(const [k,v] of Object.entries(m.cost)){const fromInv=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fromInv);takeFrom(G.home.chest,k,v-fromInv)}
     G.home.mods.push(n);buildHome();sfx('chop');msg('建造完成：'+n,'#9fdc7a');break}
   case 'craft':{const r=RECIPES[i];if(!hasMod(r.need))break;if(!Object.entries(r.in).every(([k,v])=>countIn(P.inv,k)+countIn(G.home.chest,k)>=v))break;
@@ -1426,6 +1452,7 @@ closePanel=function(){if(PS.bag&&!PS.bag.items.length)G.bags=G.bags.filter(x=>x!
 function save(){if(!G||!P)return;const zs=G.zombies.filter(z=>!z.dead).map(z=>({x:z.x,y:z.y,z:z.z,yaw:z.yaw,hp:z.hp,type:z.type,st:z.st==='combat'?'inv':z.st,tx:z.lx,tz:z.lz,ci:z.ci}));
   LS.set('mx_save',JSON.stringify(Object.assign({},G,{zombies:zs})))}
 function loadSave(str){const o=JSON.parse(str);if(!o||!o.p||!o.home||!o.seed)throw new Error('bad');
+  const mig=arr=>{for(const e of arr||[])if(OLDGUN[e.id])e.id=OLDGUN[e.id]};mig(o.p.inv);mig(o.home&&o.home.chest);for(const b of o.bags||[])mig(b.items);for(const k in o.cont||{})mig(o.cont[k]);
   G=o;P=G.p;G.chop=G.chop||{};G.cont=G.cont||{};G.bags=G.bags||[];P.vx=P.vx||0;P.vz=P.vz||0;P.vy=0;
   G.zombies=(o.zombies||[]).map(s=>Object.assign(mkZombie(s.x,s.z,s.type),s));
   G.picked=G.picked||{};for(const ch of chunks.values())freeChunk(ch);chunks.clear();buildHome();dead=false;ACT=null;PROJ.length=0;reloadT=0;ADS=false;LIGHT=false}
@@ -1543,7 +1570,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='22';const si=document.getElementById('sinfo');
+(()=>{const V='23';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
