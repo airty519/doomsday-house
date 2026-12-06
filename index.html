@@ -797,7 +797,11 @@ function sightZoom(e){if(!e||IT[e.id].t!=='gun')return 1.2;const s=e.d.att.sight
 function give(id,n,d){if(invW()+IT[id].w*n>maxW()+.001){addTo(G.home.mode&&nearHome()?G.home.chest:dropBag().items,id,n,d);msg('背包太重，'+id+' 放到'+(nearHome()?'家的箱子':'地上的袋子'),'#e8a33d');return false}
   addTo(P.inv,id,n,d);return true}
 function dropBag(){let b=G.bags.find(b=>Math.hypot(b.x-P.x,b.z-P.z)<2&&b.name==='袋子');if(!b){b={id:'b'+(++G.uid),x:P.x,y:P.y,z:P.z,items:[],name:'袋子'};G.bags.push(b)}return b}
-const nearHome=()=>Math.hypot(G.home.x-P.x,G.home.z-P.z)<5.5;
+function homeLocal(x,z){const H=G.home,a=homeYaw(),c=Math.cos(a),s=Math.sin(a),dx=x-H.x,dz=z-H.z;return [dx*c-dz*s,dx*s+dz*c]}
+const homeZ1=()=>3+(G.home.lv||0)*2.4;
+function insideHome(){const [lx,lz]=homeLocal(P.x,P.z);return G.home.mode==='s'&&Math.abs(lx)<1.45&&lz>-2.75&&lz<homeZ1()-.25&&P.y>.3}
+const nearHome=()=>{const [lx,lz]=homeLocal(P.x,P.z);return Math.abs(lx)<4.2&&lz>-5.5&&lz<homeZ1()+2.5};
+function outsideHome(m){const [lx,lz]=homeLocal(P.x,P.z);return !(Math.abs(lx)<2.4+(m||0)&&lz>-3.6-(m||0)&&lz<homeZ1()+.6+(m||0))}
 
 /* ================= 訊息 ================= */
 function msg(t,c){const el=document.createElement('div');el.textContent=t;if(c)el.style.color=c;const m=$('msgs');m.appendChild(el);while(m.children.length>5)m.removeChild(m.firstChild);setTimeout(()=>el.remove(),5200)}
@@ -1090,7 +1094,66 @@ function mkVM(){const dk=[.16,.16,.18,10],mt=[.3,.3,.33,10],wd=[.45,.3,.18,4],sk
   g=new Geo();g.box(-.015,-.12,-.02,.015,-.01,.02,dk);AG['握把']=g.up();
   g=new Geo();g.box(.03,-.0,-.05,.055,.03,.05,dk);g.box(.035,.008,-.055,.05,.022,-.05,[1,.2,.2]);AG['雷射']=g.up();
 }
-if(gl)mkVM();
+// 每把槍獨立外觀（參數化）
+const GSPEC={
+ 'Glock 18':{p:1,col:[.2,.2,.21],slide:[.026,.048,-.19,.02],gc:[.17,.17,.18]},
+ 'M9':{p:1,col:[.24,.24,.26],slide:[.025,.046,-.22,.02],gc:[.32,.22,.14],bar:1},
+ 'Desert Eagle':{p:1,col:[.62,.62,.64],slide:[.034,.062,-.26,.03],gc:[.15,.15,.15]},
+ 'Kriss Vector':{col:[.13,.13,.14],r0:-.3,r1:.04,h:.055,bot:-.11,bar:-.38,bw:.014,st:'skel',mag:'straight',mz2:-.2,lowblk:1},
+ 'MP5':{col:[.16,.16,.17],r0:-.3,r1:.05,h:.05,bot:-.015,hg:-.4,hgw:.03,hgc:[.12,.12,.12],bar:-.46,bw:.012,st:'tube',mag:'curved',mz2:-.14},
+ 'UMP-45':{col:[.18,.18,.19],r0:-.33,r1:.05,h:.06,bot:-.03,bar:-.4,bw:.014,st:'fixed',mag:'straight',mz2:-.16,wid:.04},
+ 'P90':{col:[.2,.2,.18],r0:-.36,r1:.12,h:.06,bot:-.06,bar:-.42,bw:.01,st:'none',mag:'top',mz2:-.1,bull:1,round:1},
+ 'M4A1':{col:[.14,.14,.15],r0:-.3,r1:.06,h:.065,bot:-.01,hg:-.55,hgw:.032,hgc:[.17,.17,.18],bar:-.7,bw:.011,st:'fixed',mag:'straight',mz2:-.18,rail:1},
+ 'AK-74':{col:[.18,.18,.19],r0:-.3,r1:.06,h:.06,bot:-.01,hg:-.52,hgw:.034,hgc:[.48,.29,.15],bar:-.72,bw:.011,st:'wood',stc:[.48,.29,.15],mag:'curved',magc:[.45,.25,.12],mz2:-.18,gas:1},
+ 'SCAR-H':{col:[.62,.53,.38],r0:-.32,r1:.06,h:.07,bot:-.01,hg:-.58,hgw:.035,hgc:[.62,.53,.38],bar:-.74,bw:.013,st:'fixed',stc:[.55,.47,.34],mag:'straight',magc:[.15,.15,.15],mz2:-.2,rail:1},
+ 'AUG A3':{col:[.32,.38,.28],r0:-.42,r1:.18,h:.07,bot:-.03,bar:-.62,bw:.012,st:'none',mag:'straight',magc:[.4,.45,.4],mz2:.06,bull:1,rail:1,fg:1},
+ 'FAMAS':{col:[.15,.15,.16],r0:-.4,r1:.18,h:.06,bot:-.02,bar:-.6,bw:.011,st:'none',mag:'straight',mz2:.04,bull:1,ch:1},
+ 'Remington 870':{col:[.2,.2,.21],r0:-.2,r1:.05,h:.045,bot:-.01,bar:-.72,bw:.016,st:'wood',stc:[.5,.32,.18],mag:'none',tube:1,pump:[.5,.32,.18]},
+ 'Benelli M4':{col:[.14,.14,.15],r0:-.22,r1:.05,h:.05,bot:-.01,bar:-.7,bw:.016,st:'fixed',mag:'none',tube:1,rail:1},
+ 'Saiga-12':{col:[.15,.15,.16],r0:-.32,r1:.06,h:.06,bot:-.01,hg:-.5,hgw:.035,hgc:[.13,.13,.13],bar:-.66,bw:.017,st:'skel',mag:'box',mz2:-.18,gas:1},
+ 'M249':{col:[.16,.16,.17],r0:-.36,r1:.08,h:.085,bot:-.03,hg:-.55,hgw:.04,hgc:[.13,.13,.13],bar:-.88,bw:.016,st:'fixed',mag:'box',magc:[.3,.35,.25],mz2:-.18,bp:1,ch:1},
+ 'PKM':{col:[.17,.17,.18],r0:-.34,r1:.06,h:.08,bot:-.03,bar:-.95,bw:.015,st:'skel',stc:[.45,.28,.15],mag:'box',magc:[.35,.38,.32],mz2:-.2,bp:1,brk:1},
+ 'SVD':{col:[.18,.18,.19],r0:-.3,r1:.06,h:.055,bot:-.01,hg:-.55,hgw:.03,hgc:[.48,.29,.15],bar:-.95,bw:.011,st:'thumb',stc:[.48,.29,.15],mag:'curved',mz2:-.16,brk:1},
+ 'MK14 EBR':{col:[.15,.15,.16],r0:-.3,r1:.08,h:.065,bot:-.02,hg:-.62,hgw:.04,hgc:[.17,.17,.18],bar:-.85,bw:.013,st:'tube',mag:'straight',mz2:-.17,rail:1},
+ 'Rem700':{col:[.2,.2,.21],r0:-.25,r1:.05,h:.04,bot:-.01,bar:-.95,bw:.013,st:'wood',stc:[.5,.32,.18],full:[.5,.32,.18],mag:'none',bolt:1},
+ 'L96':{col:[.2,.2,.21],r0:-.25,r1:.05,h:.04,bot:-.01,bar:-.98,bw:.014,st:'thumb',stc:[.3,.38,.26],full:[.3,.38,.26],mag:'straight',mz2:-.1,bolt:1,bp:1},
+ 'M200':{col:[.12,.12,.13],r0:-.4,r1:.08,h:.07,bot:-.04,hg:-.75,hgw:.045,hgc:[.13,.13,.14],bar:-1.08,bw:.018,st:'fixed',mag:'straight',mz2:-.15,bolt:1,bp:1,brk:2,rail:1}};
+function mkGun(id){const o=GSPEC[id],g=new Geo(),dk=[.12,.12,.13,10],mt=[.3,.3,.33,10],C=[...o.col,10];const vi={};
+  if(o.p){const [w,h,z0,z1]=o.slide;g.box(-w,0,z0,w,h,z1,C);g.box(-w*.9,-.03,z0+.03,w*.9,0,z1,dk);g.box(-.024,-.135,-.02,.024,-.02,.045,[...o.gc,14]);if(o.bar)g.box(-.008,.01,z0-.02,.008,.03,z0,mt);
+    g.box(-.006,h,z0+.01,.006,h+.014,z0+.02,dk);g.box(-.016,h,z1-.02,.016,h+.014,z1-.01,dk);Object.assign(vi,{ry:h,mz:z0-.01,gz:-.15,mg:-.02});return {g:g.up(),vi}}
+  const w=o.wid||.035,r0=o.r0,r1=o.r1,h=o.h,bot=o.bot;
+  g.box(-w,bot,r0,w,h,r1,C);
+  if(o.round){g.box(-w*1.1,bot+.01,r0+.04,w*1.1,h-.01,r1-.04,C)}
+  if(o.lowblk)g.box(-w*.9,-.11,r0+.02,w*.9,bot+.01,r0+.14,C);
+  if(o.full)g.box(-w*1.05,bot-.03,o.bar*.55,w*1.05,h-.02,r1,[...o.full,4]);
+  if(o.hg)g.box(-o.hgw,bot+.005,o.hg,o.hgw,h-.012,r0,[...o.hgc,o.hgc[0]>.4&&o.hgc[1]<.35?4:10]);
+  const by=(h+Math.max(bot,0))/2,bf=o.hg||r0;g.box(-o.bw,by-o.bw,o.bar,o.bw,by+o.bw,bf,mt);
+  if(o.brk){const k=o.brk===2?2.4:1.7;g.box(-o.bw*k,by-o.bw*k,o.bar-.05,o.bw*k,by+o.bw*k,o.bar,dk)}else g.box(-o.bw*1.3,by-o.bw*1.3,o.bar-.02,o.bw*1.3,by+o.bw*1.3,o.bar,dk);
+  if(o.gas)g.box(-.012,h-.005,(o.hg||r0)+.02,.012,h+.015,r0+.02,mt);
+  if(o.tube)g.box(-o.bw*.9,by-o.bw*3,o.bar+.08,o.bw*.9,by-o.bw,r0,mt);
+  if(o.pump)g.box(-w*1.1,by-o.bw*3.6,-.5,w*1.1,by-o.bw*.6,-.34,[...o.pump,4]);
+  const gp=o.bull?(r0+.12):-.02;g.box(-.022,-.13,gp,.022,bot,gp+.05,dk);
+  if(o.fg)g.box(-.018,-.12,r0+.02,.018,bot,r0+.05,dk);
+  const mz=o.mz2||-.15;
+  if(o.mag==='straight')g.box(-.02,-.2,mz-.035,.02,bot,mz+.035,[...(o.magc||[.14,.14,.14]),10]);
+  else if(o.mag==='curved'){const mc=[...(o.magc||[.14,.14,.14]),10];g.box(-.02,-.11,mz-.035,.02,bot,mz+.035,mc);g.box(-.02,-.2,mz-.06,.02,-.11,mz+.01,mc)}
+  else if(o.mag==='box')g.box(-.05,-.17,mz-.07,.06,bot,mz+.07,[...(o.magc||[.2,.2,.2]),10]);
+  else if(o.mag==='top')g.box(-.03,h,r0+.06,.03,h+.03,r1-.05,[.55,.55,.45,11]);
+  const sc=[...(o.stc||o.col),o.stc&&o.stc[0]>.4?4:10];
+  if(o.st==='fixed')g.box(-.026,bot+.01,r1,.026,h-.005,r1+.22,sc);
+  else if(o.st==='wood')g.box(-.03,bot-.04,r1,.03,h-.01,r1+.26,sc);
+  else if(o.st==='tube'){g.box(-.01,by-.01,r1,.01,by+.01,r1+.2,dk);g.box(-.025,bot,r1+.18,.025,h,r1+.22,dk)}
+  else if(o.st==='skel'){g.box(-.008,h-.02,r1,.008,h-.005,r1+.22,sc);g.box(-.008,bot,r1,.008,bot+.015,r1+.22,sc);g.box(-.02,bot,r1+.19,.02,h-.005,r1+.23,sc)}
+  else if(o.st==='thumb'){g.box(-.03,h-.03,r1,.03,h-.005,r1+.28,sc);g.box(-.03,bot-.05,r1+.1,.03,bot+.01,r1+.28,sc);g.box(-.03,bot-.05,r1+.22,.03,h-.005,r1+.28,sc)}
+  if(o.bull)g.box(-.028,bot,r1-.05,.028,h-.01,r1,C);
+  if(o.ch){g.box(-.01,h,r0+.06,.01,h+.04,r0+.09,dk);g.box(-.01,h,r1-.12,.01,h+.04,r1-.09,dk);g.box(-.012,h+.035,r0+.06,.012,h+.05,r1-.09,dk)}
+  if(o.rail)g.box(-.014,h,(o.hg||r0)+.02,.014,h+.008,r1-.02,dk);
+  if(o.bolt)g.box(w,h-.03,r1-.12,w+.045,h-.015,r1-.1,mt);
+  if(o.bp){g.box(-.03,by-.02,o.bar+.12,-.024,by-.2,o.bar+.15,dk);g.box(.024,by-.02,o.bar+.12,.03,by-.2,o.bar+.15,dk)}
+  if(!o.ch){g.box(-.005,h,o.bar+.03,.005,h+.022,o.bar+.05,dk);g.box(-.015,h,r1-.04,.015,h+.02,r1-.02,dk)}
+  Object.assign(vi,{ry:o.ch?h+.05:h+(o.rail?.008:0),mz:o.bar,gz:o.pump?-.42:(o.hg?(o.hg+r0)/2:(o.bull?r0+.05:r0-.08)),mg:mz});return {g:g.up(),vi}}
+function mkGuns(){for(const id in GSPEC){const r=mkGun(id);VG[id]=r.g;VMI[id]=r.vi}}
+if(gl){mkVM();mkGuns()}
 
 /* ================= 區塊串流 ================= */
 function streamChunks(){const pcx=Math.floor(P.x/CH),pcz=Math.floor(P.z/CH),R=SET.view;
@@ -1189,13 +1252,13 @@ function render(dt){resize();
     const skin=tint(.78,.6,.48),sleeve=tint(.3,.34,.27),glove=tint(.7,.54,.43);
     // 換彈動作
     let rl=0,rp=0;if(reloadT>0&&gunE){rp=1-reloadT/reloadTot;rl=rp<.18?rp/.18:rp>.82?(1-rp)/.18:1;rl=rl*rl*(3-2*rl)}
-    const vi=gunE?VMI[GCLS(e.id)]:null;
+    const vi=gunE?(VMI[e.id]||VMI[GCLS(e.id)]):null;
     let so=.02;if(gunE&&e.d.att.sight==='紅點')so=.022;if(gunE&&e.d.att.sight==='全息')so=.03;
     const hip=[.2,-.19,-.46],adsP=gunE?[0,-(vi.ry+so),-.3]:hip;const a=gunE?adsT:0;
     const px=lerp(hip[0],adsP[0],a)-swayX+bx-sprintT*.07,py=lerp(hip[1],adsP[1],a)+byy+br+swayY+sprintT*.03-(1-eqE)*.32-rl*.06-landT*.05,pz=lerp(hip[2],adsP[2],a)+kick*(gunE?.06:0)-sprintT*.02;
     TM.set(I4);T(TM,px,py,pz);RY(TM,sprintT*.95-swayX*1.5);RX(TM,-sprintT*.12+kick*.09-(1-eqE)*.9+rl*.35-swayY*1.2);RZ(TM,sv*3+rl*.55+sprintT*.4+Math.sin(bobT)*.06*sprintT);
     const arm=(m,hx,hy,hz,ay,ax,len)=>{const h=new Float32Array(m);T(h,hx,hy,hz);SC(h,.075,.085,.1);draw(CUBE,h,glove);const f=new Float32Array(m);T(f,hx,hy,hz);RY(f,ay);RX(f,ax);T(f,0,-.02,len/2+.04);SC(f,.085,.09,len);draw(CUBE,f,sleeve)};
-    if(gunE){draw(VG[GCLS(e.id)],TM);
+    if(gunE){draw(VG[e.id]||VG[GCLS(e.id)],TM);
       for(const s in e.d.att){const n=e.d.att[s];if(!n)continue;const m=new Float32Array(TM);
         if(s==='sight')T(m,0,vi.ry,-.12);else if(s==='muzzle')T(m,0,0,vi.mz);else if(s==='mag')T(m,0,0,vi.mg);else if(s==='grip')T(m,0,0,vi.gz);else T(m,0,0,vi.gz+.05);draw(AG[n],m)}
       // 右手：握把；狙擊槍拉槍栓時手往上
@@ -1352,12 +1415,12 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子',
     <div class="row"><button class="b acc" data-a="mode">${H.mode==='s'?'切換成「動」：拖著家走':'切換成「靜」：在這裡停下'}</button>${H.mode==='s'?'<button class="b" data-a="rot">轉向 90°</button><button class="b" data-a="sleep">上床睡 8 小時</button>':''}</div>
     <p class="sub">「動」模式：走遠就會用繩子拖著家前進，越重越慢、越耗能量，也會發出很大的聲音。「靜」模式才能睡覺、集水。</p>`}
   else if(tab==='箱子'){c=`<div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放進箱子</div>${listHTML(P.inv,'put',-1)}</div><div><h3>箱子 ${arrW(H.chest).toFixed(1)}/${chestCap()}kg</h3><div class="sub">點一下拿出來</div>${listHTML(H.chest,'take',-1)}</div></div>`}
-  else if(tab==='建造'){c='<p class="sub">材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。</p>';
+  else if(tab==='建造'){c='<p class="sub">'+(insideHome()?'材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。':'<b style="color:#ff8a70">要進到家裡面才能建造設施；擴建要在家外面。</b>')+'</p>';
     {const lv=H.lv||0,cost={'木材':10+lv*6,'廢鐵':6+lv*4};const ok=lv<3&&Object.entries(cost).every(([k,v])=>avail(k)>=v);
-     c+=`<div class="card"><b>擴建房屋</b>　<span class="sub">目前 ${lv} / 3 級，每級 +2.4 公尺長、+90 公斤、箱子 +40 公斤、多 2 個設施空位</span><div>${lv>=3?'<span class="sub">已經最大了</span>':Object.entries(cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　')}</div>${lv<3?`<div class="row"><button class="b acc" data-a="expand"${ok?'':' disabled'}>擴建</button></div>`:''}</div>`}
+     c+=`<div class="card"><b>擴建房屋</b>　<span class="sub">目前 ${lv} / 3 級，每級 +2.4 公尺長、+90 公斤、箱子 +40 公斤、多 2 個設施空位</span><div>${lv>=3?'<span class="sub">已經最大了</span>':Object.entries(cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　')}</div>${H.pendExp?'<div class="sub" style="color:#e8a33d">已準備好，離家遠一點就會完成</div>':lv<3?`<div class="row"><button class="b acc" data-a="expand"${ok?'':' disabled'}>擴建</button></div>`:''}</div>`}
     for(const n in MODS){const m=MODS[n],b=hasMod(n);const cost=Object.entries(m.cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　');
       const ok=!b&&(!m.need||hasMod(m.need))&&Object.entries(m.cost).every(([k,v])=>avail(k)>=v);c+=`<div class="card"><b>${n}</b>${m.need&&!hasMod(m.need)?`　<span class="sub">（要先建造${m.need}）</span>`:''}　<span class="sub">+${m.w} 公斤</span><div>${m.d}</div><div>${b?'<span class="sub">已建造</span>':cost}</div>${b?'':`<div class="row"><button class="b acc" data-a="build" data-n="${n}"${ok?'':' disabled'}>建造</button></div>`}</div>`}}
-  else{c='<p class="sub">需要先建造對應設施。材料從背包和箱子一起扣，成品放進背包（太重就放箱子）。</p>';
+  else{c='<p class="sub">'+(insideHome()?'':'<b style="color:#ff8a70">要進到家裡面才能製作。</b>')+'需要先建造對應設施。材料從背包和箱子一起扣，成品放進背包（太重就放箱子）。</p>';
     RECIPES.forEach((r,i)=>{const has=hasMod(r.need);const ins=Object.entries(r.in).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　');const ok=has&&Object.entries(r.in).every(([k,v])=>avail(k)>=v);
       c+=`<div class="card"><b>${r.n}</b>　<span class="sub">${r.need}${has?'':'（未建造）'}</span><div>${ins}</div><div class="row"><button class="b acc" data-a="craft" data-i="${i}"${ok?'':' disabled'}>製作</button></div></div>`})}
   return `<div class="pb"><div class="ph"><h2>家</h2><div class="tabs">${tabs}</div><button class="b" data-a="close">關閉</button></div><div class="pc">${c}</div></div>`}
@@ -1417,14 +1480,14 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'w3':{const e=P.inv[PS.sel];if(e){P.w3=e.u;sfx('ui')}break}
   case 'w1':case 'w2':{const e=P.inv[PS.sel];if(e){if(a==='w1'){if(isPistol(e.id))break;P.w1=e.u}else{if(!isPistol(e.id))break;P.w2=e.u}sfx('ui')}break}
   case 'opt':{const k=b.dataset.k,v=b.dataset.v;SET[k]=(v==='true'||v==='false')?v==='true':(k==='touch'?v:+v);saveSet();applyLayout();break}
-  case 'mode':{const H=G.home;if(H.mode==='s'){H.mode='m';H.yaw=H.q*Math.PI/2;updHomeBoxes();msg('家進入「動」模式：走開就會拖著家走','#e8a33d')}
-    else{if(Math.hypot(P.x-H.x,P.z-H.z)<3.8){msg('先走到家外面再停下');break}H.mode='s';H.q=((Math.round(H.yaw/(Math.PI/2))%4)+4)%4;updHomeBoxes();msg('家停下了（靜）')}break}
+  case 'mode':{const H=G.home;if(!outsideHome()){msg('要在家外面才能切換動／靜','#ff8a70');break}if(H.mode==='s'){H.mode='m';H.yaw=H.q*Math.PI/2;updHomeBoxes();msg('家進入「動」模式：走開就會拖著家走','#e8a33d')}
+    else{H.mode='s';H.q=((Math.round(H.yaw/(Math.PI/2))%4)+4)%4;updHomeBoxes();msg('家停下了（靜）')}break}
   case 'rot':{const H=G.home;if(Math.hypot(P.x-H.x,P.z-H.z)<3.8){msg('先走到家外面再轉向');break}H.q=(H.q+1)%4;updHomeBoxes();break}
   case 'sleep':sleep();return;
-  case 'expand':{const H=G.home,lv=H.lv||0;if(lv>=3)break;if(Math.hypot(P.x-H.x,P.z-H.z)<4.5+lv*2.4&&H.mode==='s'){msg('先走到家外面遠一點再擴建');break}const cost={'木材':10+lv*6,'廢鐵':6+lv*4};if(!Object.entries(cost).every(([k,v])=>countIn(P.inv,k)+countIn(H.chest,k)>=v))break;for(const [k,v] of Object.entries(cost)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(H.chest,k,v-fi)}H.lv=lv+1;buildHome();sfx('chop');msg('家擴建到第 '+H.lv+' 級','#9fdc7a');break}
-  case 'build':{const n=b.dataset.n,m=MODS[n];if(!Object.entries(m.cost).every(([k,v])=>countIn(P.inv,k)+countIn(G.home.chest,k)>=v))break;for(const [k,v] of Object.entries(m.cost)){const fromInv=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fromInv);takeFrom(G.home.chest,k,v-fromInv)}
+  case 'expand':{const H=G.home,lv=H.lv||0;if(lv>=3||H.pendExp)break;if(!outsideHome()){msg('要在家外面才能擴建','#ff8a70');break}const cost={'木材':10+lv*6,'廢鐵':6+lv*4};if(!Object.entries(cost).every(([k,v])=>countIn(P.inv,k)+countIn(H.chest,k)>=v))break;for(const [k,v] of Object.entries(cost)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(H.chest,k,v-fi)}H.pendExp=1;sfx('ui');msg('材料已備好，離家遠一點就會完成擴建','#e8a33d');break}
+  case 'build':{if(!insideHome()){msg('要在家裡面才能建造','#ff8a70');break}const n=b.dataset.n,m=MODS[n];if(!Object.entries(m.cost).every(([k,v])=>countIn(P.inv,k)+countIn(G.home.chest,k)>=v))break;for(const [k,v] of Object.entries(m.cost)){const fromInv=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fromInv);takeFrom(G.home.chest,k,v-fromInv)}
     G.home.mods.push(n);buildHome();sfx('chop');msg('建造完成：'+n,'#9fdc7a');break}
-  case 'craft':{const r=RECIPES[i];if(!hasMod(r.need))break;if(!Object.entries(r.in).every(([k,v])=>countIn(P.inv,k)+countIn(G.home.chest,k)>=v))break;
+  case 'craft':{if(!insideHome()){msg('要在家裡面才能製作','#ff8a70');break}const r=RECIPES[i];if(!hasMod(r.need))break;if(!Object.entries(r.in).every(([k,v])=>countIn(P.inv,k)+countIn(G.home.chest,k)>=v))break;
     for(const [k,v] of Object.entries(r.in)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(G.home.chest,k,v-fi)}
     if(r.fn==='rgun'||r.fn==='rtool'){for(const g of P.inv.concat(G.home.chest)){const t=IT[g.id].t;if(((r.fn==='rgun'&&t==='gun')||(r.fn==='rtool'&&t==='tool'))&&IT[g.id].dur&&g.d)g.d.dur=Math.min(IT[g.id].dur,(g.d.dur||0)+IT[g.id].dur*.6)}}
     if(r.fn==='repair'){for(const s of ['head','body','feet']){const g=gearItem(s);if(g)g.d.dur=Math.min(IT[g.id].dur,g.d.dur+IT[g.id].dur*.6)}}
@@ -1548,6 +1611,7 @@ function update(dt){
   adsT=clamp(adsT+(ADS?dt*7:-dt*7),0,1);
   updPlayer(dt);if(dead)return;tryFire(dt);updReload(dt);updAction(dt);
   spawnZombies(dt);updZombies(dt);updProj(dt);updTurret(dt);
+  {const H=G.home;if(H.pendExp&&outsideHome(3)){H.pendExp=0;H.lv=(H.lv||0)+1;buildHome();sfx('crash');msg('家擴建完成（第 '+H.lv+' 級）','#9fdc7a')}}
   const H=G.home;if(hasMod('集水器')&&H.mode==='s'){H.wc+=dt;if(H.wc>150){H.wc=0;if(countIn(H.chest,'瓶裝水')<6)addTo(H.chest,'瓶裝水',1)}}
   if(LIGHT&&countIn(P.inv,'手電筒')<=0){LIGHT=false;$$on('light',false)}
   scanT-=dt;if(scanT<=0){scanT=.15;scanInteract()}
@@ -1570,7 +1634,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='23';const si=document.getElementById('sinfo');
+(()=>{const V='24';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
