@@ -1440,15 +1440,15 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子',
     <div class="row">${hasMod('車頭')?`<button class="b${H.drive!==false?' acc':''}" data-a="drive">${H.drive!==false?'移動方式：開車（點切換成拖）':'移動方式：用拖的（點切換成開車）'}</button>`:''}${hasMod('車頭')?`<button class="b" data-a="fuel"${avail('汽油')>0&&(H.fuel||0)<39.9?'':' disabled'}>加汽油（有 ${avail('汽油')} 桶）</button>`:''}</div>
     <p class="sub">「動」模式：走遠就會用繩子拖著家前進，越重越慢、越耗能量，也會發出很大的聲音。「靜」模式才能睡覺、集水。</p>`}
   else if(tab==='箱子'){c=`<div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放進箱子</div>${listHTML(P.inv,'put',-1)}</div><div><h3>箱子 ${arrW(H.chest).toFixed(1)}/${chestCap()}kg</h3><div class="sub">點一下拿出來</div>${listHTML(H.chest,'take',-1)}</div></div>`}
-  else if(tab==='建造'){c='<p class="sub">'+(insideHome()?'材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。':'<b style="color:#ff8a70">要進到家裡面才能建造設施；擴建要在家外面。</b>')+'</p>';
+  else if(tab==='建造'){c='<p class="sub">'+(insideHome()?'材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。':'<b style="color:#ff8a70">要進到家裡面才能建造設施；家擴大要在家外面。</b>')+'</p>';
     {const lv=H.lv||0,cost={'木材':10+lv*6,'廢鐵':6+lv*4};const ok=lv<3&&Object.entries(cost).every(([k,v])=>avail(k)>=v);
-     c+=`<div class="card"><b>擴建房屋</b>　<span class="sub">目前 ${lv} / 3 級，每級 +2.4 公尺長、+90 公斤、箱子 +40 公斤、多 2 個設施空位</span><div>${lv>=3?'<span class="sub">已經最大了</span>':Object.entries(cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　')}</div>${H.pendExp?'<div class="sub" style="color:#e8a33d">等待中：離家遠一點就會完成並扣材料</div><div class="row"><button class="b red" data-a="cancelexp">取消擴建</button></div>':`<div class="row">${lv<3?`<button class="b acc" data-a="expand"${ok?'':' disabled'}>擴建</button>`:''}${lv>0?'<button class="b" data-a="shrink">縮小</button>':''}</div>`}${H.pendExp===-1?'':''}</div>`;
-     c=c.replace('等待中：離家遠一點就會完成並扣材料',H.pendExp===-1?'等待中：離家遠一點就會縮小（退回一半材料）':'等待中：離家遠一點就會完成並扣材料').replace('取消擴建',H.pendExp===-1?'取消縮小':'取消擴建');}
+     c+=`<div class="card"><b>家擴大</b>　<span class="sub">目前 ${lv} / 3 級，每級 +2.4 公尺長、+90 公斤、箱子 +40 公斤、多 2 個設施空位</span><div>${lv>=3?'<span class="sub">已經最大了</span>':Object.entries(cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　')}</div>${H.pendExp?'<div class="sub" style="color:#e8a33d">等待中：離家遠一點就會完成並扣材料</div><div class="row"><button class="b red" data-a="cancelexp">取消家擴大</button></div>':`<div class="row">${lv<3?`<button class="b acc" data-a="expand"${ok?'':' disabled'}>家擴大</button>`:''}${lv>0?'<button class="b" data-a="shrink">家縮小</button>':''}</div>`}${H.pendExp===-1?'':''}</div>`;
+     c=c.replace('等待中：離家遠一點就會完成並扣材料',H.pendExp===-1?'等待中：離家遠一點就會家縮小（退回一半材料）':'等待中：離家遠一點就會完成並扣材料').replace('取消家擴大',H.pendExp===-1?'取消家縮小':'取消家擴大');}
     {const dc={s:{'木材':4},b:{'木材':8,'廢鐵':4},o:{'木材':2}},cs=t=>Object.entries(dc[t]).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k}${v}</span>`).join(' '),nm={'':'沒裝門',o:'只開門口',s:'小門',b:'大門'};
      const btn=(slot,t,cur)=>t===cur?`<button class="b acc" disabled>${nm[t]}</button>`:`<button class="b" data-a="door" data-s="${slot}" data-t="${t}">${t?nm[t]+' '+cs(t):'拆掉門'}</button>`;
      c+=`<div class="card"><b>家的門</b>　<span class="sub">小門：一人寬，能關起來擋殭屍的酸液。大門：兩倍寬，像車庫門。門在家裡面看「開門／關門」按鈕。</span>
      <div class="sub">前門口：${nm[H.door||'']}</div><div class="row">${btn(1,'',H.door||'')}${btn(1,'s',H.door||'')}${btn(1,'b',H.door||'')}</div>
-     ${(H.lv||0)>=2?`<div class="sub">後門口（第 2 級以上才能開）：${nm[H.door2||'']}</div><div class="row">${btn(2,'',H.door2||'')}${btn(2,'o',H.door2||'')}${btn(2,'s',H.door2||'')}${btn(2,'b',H.door2||'')}</div>`:'<div class="sub">家擴建到第 2 級後，可以在後面多開一個門口</div>'}</div>`}
+     ${(H.lv||0)>=2?`<div class="sub">後門口（第 2 級以上才能開）：${nm[H.door2||'']}</div><div class="row">${btn(2,'',H.door2||'')}${btn(2,'o',H.door2||'')}${btn(2,'s',H.door2||'')}${btn(2,'b',H.door2||'')}</div>`:'<div class="sub">家擴大到第 2 級後，可以在後面多開一個門口</div>'}</div>`}
     for(const n in MODS){const m=MODS[n],b=hasMod(n);const cost=Object.entries(m.cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　');
       const ok=!b&&(!m.need||hasMod(m.need))&&Object.entries(m.cost).every(([k,v])=>avail(k)>=v);c+=`<div class="card"><b>${n}</b>${m.need&&!hasMod(m.need)?`　<span class="sub">（要先建造${m.need}）</span>`:''}　<span class="sub">+${m.w} 公斤</span><div>${m.d}</div><div>${b?'<span class="sub">已建造</span>':cost}</div>${b?'':`<div class="row"><button class="b acc" data-a="build" data-n="${n}"${ok?'':' disabled'}>建造</button></div>`}</div>`}}
   else{c='<p class="sub">'+(insideHome()?'':'<b style="color:#ff8a70">要進到家裡面才能製作。</b>')+'需要先建造對應設施。材料從背包和箱子一起扣，成品放進背包（太重就放箱子）。</p>';
@@ -1517,15 +1517,15 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'sleep':sleep(+b.dataset.h);return;
   case 'drive':{const H=G.home;H.drive=H.drive===false;msg(H.drive?((H.fuel||0)>0?'改成開車':'改成開車（但沒有汽油，還是只能用拖的）'):'改成用拖的');break}
   case 'fuel':{const H=G.home;let n=0;while((H.fuel||0)<=30&&(countIn(P.inv,'汽油')+countIn(H.chest,'汽油'))>0){if(!takeFrom(P.inv,'汽油',1))takeFrom(H.chest,'汽油',1);H.fuel=(H.fuel||0)+10;n++}if(n){sfx('splash');msg('加了 '+n+' 桶汽油','#9fdc7a')}break}
-  case 'cancelexp':{const sh=G.home.pendExp===-1;G.home.pendExp=0;msg(sh?'已取消縮小':'已取消擴建');break}
-  case 'shrink':{const H=G.home,lv=H.lv||0;if(lv<=0||H.pendExp)break;if(!outsideHome()){msg('要在家外面才能縮小','#ff8a70');break}
-    const fac=H.mods.filter(m=>['爐灶','熔爐','工作台','蒸餾器'].includes(m)).length;if(fac>4+(lv-1)*2){msg('設施太多，縮小後放不下','#ff8a70');break}
-    H.pendExp=-1;sfx('ui');msg('離家遠一點就會縮小（退回一半材料）','#e8a33d');break}
+  case 'cancelexp':{const sh=G.home.pendExp===-1;G.home.pendExp=0;msg(sh?'已取消家縮小':'已取消家擴大');break}
+  case 'shrink':{const H=G.home,lv=H.lv||0;if(lv<=0||H.pendExp)break;if(!outsideHome()){msg('要在家外面才能家縮小','#ff8a70');break}
+    const fac=H.mods.filter(m=>['爐灶','熔爐','工作台','蒸餾器'].includes(m)).length;if(fac>4+(lv-1)*2){msg('設施太多，家縮小後放不下','#ff8a70');break}
+    H.pendExp=-1;sfx('ui');msg('離家遠一點就會家縮小（退回一半材料）','#e8a33d');break}
   case 'door':{const H=G.home,sl=b.dataset.s,t=b.dataset.t,dc={s:{'木材':4},b:{'木材':8,'廢鐵':4},o:{'木材':2}};
     if(t){if(!Object.entries(dc[t]).every(([k,v])=>countIn(P.inv,k)+countIn(H.chest,k)>=v)){msg('材料不夠','#ff8a70');break}for(const [k,v] of Object.entries(dc[t])){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(H.chest,k,v-fi)}}
     if(sl==='1'){H.door=t;H.dOpen=false}else{H.door2=t;H.d2Open=false}
     if(insideHome()&&t==='b'){}buildHome();sfx('chop');msg(t?'門裝好了':'門拆掉了','#9fdc7a');break}
-  case 'expand':{const H=G.home,lv=H.lv||0;if(lv>=3||H.pendExp)break;if(!outsideHome()){msg('要在家外面才能擴建','#ff8a70');break}H.pendExp=1;sfx('ui');msg('離家遠一點就會完成擴建（完成時才扣材料）','#e8a33d');break}
+  case 'expand':{const H=G.home,lv=H.lv||0;if(lv>=3||H.pendExp)break;if(!outsideHome()){msg('要在家外面才能家擴大','#ff8a70');break}H.pendExp=1;sfx('ui');msg('離家遠一點就會完成家擴大（完成時才扣材料）','#e8a33d');break}
   case 'build':{if(!insideHome()){msg('要在家裡面才能建造','#ff8a70');break}const n=b.dataset.n,m=MODS[n];if(!Object.entries(m.cost).every(([k,v])=>countIn(P.inv,k)+countIn(G.home.chest,k)>=v))break;for(const [k,v] of Object.entries(m.cost)){const fromInv=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fromInv);takeFrom(G.home.chest,k,v-fromInv)}
     G.home.mods.push(n);buildHome();sfx('chop');msg('建造完成：'+n,'#9fdc7a');break}
   case 'craft':{if(!insideHome()){msg('要在家裡面才能製作','#ff8a70');break}const r=RECIPES[i];if(!hasMod(r.need))break;if(!Object.entries(r.in).every(([k,v])=>countIn(P.inv,k)+countIn(G.home.chest,k)>=v))break;
@@ -1652,8 +1652,8 @@ function update(dt){
   adsT=clamp(adsT+(ADS?dt*7:-dt*7),0,1);
   updPlayer(dt);if(dead)return;tryFire(dt);updReload(dt);updAction(dt);
   spawnZombies(dt);updZombies(dt);updProj(dt);updTurret(dt);
-  {const H=G.home;if(H.pendExp===-1&&outsideHome(3)){H.pendExp=0;const lv=(H.lv||1)-1;const cap=100+(hasMod('額外箱子')?80:0)+lv*40;if(arrW(H.chest)>cap){msg('箱子東西太多，縮小取消','#ff8a70');return}H.lv=lv;if(lv<2){H.door2='';H.d2Open=false}const ref={'木材':Math.floor((10+lv*6)/2),'廢鐵':Math.floor((6+lv*4)/2)};for(const [k,v] of Object.entries(ref))addTo(H.chest,k,v);buildHome();sfx('crash');msg('家縮小了（第 '+lv+' 級），退回 木材'+ref['木材']+'、廢鐵'+ref['廢鐵']+' 到箱子','#9fdc7a');return}
-  if(H.pendExp>0&&outsideHome(3)){H.pendExp=0;const lv=H.lv||0,cost={'木材':10+lv*6,'廢鐵':6+lv*4};if(!Object.entries(cost).every(([k,v])=>countIn(P.inv,k)+countIn(H.chest,k)>=v)){msg('材料不夠，擴建取消','#ff8a70');return}for(const [k,v] of Object.entries(cost)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(H.chest,k,v-fi)}H.lv=lv+1;buildHome();sfx('crash');msg('家擴建完成（第 '+H.lv+' 級）','#9fdc7a')}}
+  {const H=G.home;if(H.pendExp===-1&&outsideHome(3)){H.pendExp=0;const lv=(H.lv||1)-1;const cap=100+(hasMod('額外箱子')?80:0)+lv*40;if(arrW(H.chest)>cap){msg('箱子東西太多，家縮小取消','#ff8a70');return}H.lv=lv;if(lv<2){H.door2='';H.d2Open=false}const ref={'木材':Math.floor((10+lv*6)/2),'廢鐵':Math.floor((6+lv*4)/2)};for(const [k,v] of Object.entries(ref))addTo(H.chest,k,v);buildHome();sfx('crash');msg('家縮小了（第 '+lv+' 級），退回 木材'+ref['木材']+'、廢鐵'+ref['廢鐵']+' 到箱子','#9fdc7a');return}
+  if(H.pendExp>0&&outsideHome(3)){H.pendExp=0;const lv=H.lv||0,cost={'木材':10+lv*6,'廢鐵':6+lv*4};if(!Object.entries(cost).every(([k,v])=>countIn(P.inv,k)+countIn(H.chest,k)>=v)){msg('材料不夠，家擴大取消','#ff8a70');return}for(const [k,v] of Object.entries(cost)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(H.chest,k,v-fi)}H.lv=lv+1;buildHome();sfx('crash');msg('家擴大完成（第 '+H.lv+' 級）','#9fdc7a')}}
   const H=G.home;if(hasMod('集水器')&&H.mode==='s'){H.wc+=dt;if(H.wc>150){H.wc=0;if(countIn(H.chest,'瓶裝水')<6)addTo(H.chest,'瓶裝水',1)}}
   if(LIGHT&&countIn(P.inv,'手電筒')<=0){LIGHT=false;$$on('light',false)}
   scanT-=dt;if(scanT<=0){scanT=.15;scanInteract()}
@@ -1676,7 +1676,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='36';const si=document.getElementById('sinfo');
+(()=>{const V='37';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
