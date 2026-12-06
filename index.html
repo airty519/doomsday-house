@@ -798,7 +798,7 @@ function homeYaw(){const H=G.home;return H.mode==='s'?H.q*Math.PI/2:H.yaw}
 
 /* ================= 背包 / 裝備 ================= */
 const invW=()=>arrW(P.inv);
-function eqItem(){return P.eq==null?null:P.inv.find(e=>e.u===P.eq)||null}
+function eqItem(){return P.eq==null?null:P.inv.find(e=>e.u!=null&&e.u===P.eq)||null}
 function eqW(){const e=eqItem();return e&&IT[e.id].t==='gun'?WD[e.id]:null}
 function magCap(e){const w=WD[e.id];return e.d.att.mag?Math.round(w.mag*1.5):w.mag}
 function sightZoom(e){if(!e||IT[e.id].t!=='gun')return 1.2;const s=e.d.att.sight;return s?IT[s].zoom:1.2}
@@ -961,7 +961,7 @@ let engT=0;const driving=()=>G.home.mode==='m'&&hasMod('車頭')&&G.home.drive!=
 let homeCreak=0,tiredMsg=0;
 function durOf(e){return e&&e.d&&e.d.dur!==undefined?e.d.dur:1}
 function wear(e,n){if(e&&e.d&&e.d.dur!==undefined&&e.d.dur>0){e.d.dur=Math.max(0,e.d.dur-n);if(e.d.dur<=0)msg(e.id+' 的耐久用完了'+(e.id==='斧頭'?'，攻擊會變慢':e.u===P.w2&&IT[e.id].t==='gun'?'，換彈會變慢':'，不能用了')+'，到家裡工作台修理','#ff8a70')}}
-function slotFix(){const has=u=>u!=null&&P.inv.some(e=>e.u===u);for(const e of P.inv){const D=IT[e.id].dur;if(D&&(IT[e.id].t==='gun'||IT[e.id].t==='tool')){if(!e.d)e.d={};if(e.d.dur===undefined)e.d.dur=D}}P.gear=P.gear||{};for(const k in P.gear)if(!has(P.gear[k]))delete P.gear[k];if(!has(P.w1)||isPistol((P.inv.find(e=>e.u===P.w1)||{}).id))P.w1=null;if(!has(P.w2)||!isPistol((P.inv.find(e=>e.u===P.w2)||{}).id))P.w2=null;if(!has(P.w3))P.w3=null;
+function slotFix(){const has=u=>u!=null&&P.inv.some(e=>e.u===u);if(P.w1===undefined)P.w1=null;if(P.w2===undefined)P.w2=null;if(P.w3===undefined)P.w3=null;for(const e of P.inv){const D=IT[e.id].dur;if(D&&(IT[e.id].t==='gun'||IT[e.id].t==='tool')){if(!e.d)e.d={};if(e.d.dur===undefined)e.d.dur=D}}P.gear=P.gear||{};for(const k in P.gear)if(!has(P.gear[k]))delete P.gear[k];if(!has(P.w1)||isPistol((P.inv.find(e=>e.u!=null&&e.u===P.w1)||{}).id))P.w1=null;if(!has(P.w2)||!isPistol((P.inv.find(e=>e.u!=null&&e.u===P.w2)||{}).id))P.w2=null;if(!has(P.w3))P.w3=null;
   for(const e of P.inv){if(IT[e.id].t!=='gun'||e.u===P.w1||e.u===P.w2)continue;if(isPistol(e.id)){if(!P.w2)P.w2=e.u}else if(!P.w1)P.w1=e.u}
   if(!P.w3){const t=P.inv.find(e=>e.id==='斧頭')||P.inv.find(e=>IT[e.id].t==='tool'&&e.id!=='手電筒');if(t)P.w3=t.u}}
 function selSlot(n){slotFix();const u=[P.w1,P.w2,P.w3][n-1];if(!u)return msg(['主武器','副武器','工具'][n-1]+'是空的');if(u===P.eq)return;P.eq=u;reloadT=0;ADS=false;sfx('ui',0,.4)}
@@ -1327,7 +1327,7 @@ function hud(dt){hurtFx=Math.max(0,hurtFx-dt*1.6);hitT-=dt;
   for(const s of STN){const v=P[s[1]];$('sb_'+s[1]).style.width=v+'%';$('sv_'+s[1]).textContent=Math.round(v)}
   {const ap=Math.round(armorPct()*100);$('sb_armor').style.width=(ap/60*100)+'%';$('sv_armor').textContent=ap+'%'}
   $('noise').querySelector('b').style.width=clamp(noiseLvl/80*100,0,100)+'%';
-  const ck=[P.w1,P.w2,P.w3,P.eq].join(',');if(ck!==lastChips){lastChips=ck;const nm=u=>{const x=P.inv.find(e=>e.u===u);return x?x.id:'—'};$('chips').innerHTML=[[1,'主',P.w1],[2,'副',P.w2],[3,'',P.w3]].map(([n,l,u])=>`<span data-s="${n}" class="${u&&u===P.eq?'on':''}">${l?l+' ':''}${esc(nm(u))}</span>`).join('')}
+  const ck=[P.w1,P.w2,P.w3,P.eq].join(',');if(ck!==lastChips){lastChips=ck;const nm=u=>{if(u==null)return '—';const x=P.inv.find(e=>e.u!=null&&e.u===u);return x?x.id:'—'};$('chips').innerHTML=[[1,'主',P.w1],[2,'副',P.w2],[3,'',P.w3]].map(([n,l,u])=>`<span data-s="${n}" class="${u!=null&&u===P.eq?'on':''}">${l?l+' ':''}${esc(nm(u))}</span>`).join('')}
   const am=$('ammo').querySelector('.am1').lastChild;const ik=e?e.id:'';if(ik!==lastIco){lastIco=ik;$('aic').innerHTML=e?ico(e.id).replace(/^<span class="ic">|<\/span>$/g,''):''}
   if(gun){const w=WD[e.id];am.firstChild.textContent=(reloadT>0?'換彈中…':e.d.mag+' / '+(isPistol(e.id)?'∞':countIn(P.inv,w.ammo)));am.lastChild.textContent=e.id+(e.d.att.sight?' · '+e.d.att.sight:'')+(e.d.att.muzzle?' · 消音':'')+(e.d.dur!==undefined?' · '+(e.d.dur<=0?'壞了':'耐久'+Math.round(e.d.dur/IT[e.id].dur*100)+'%'):'')}
   else{am.firstChild.textContent=e?e.id:'徒手';am.lastChild.textContent=(invW().toFixed(1))+' / '+maxW()+' 公斤'}
@@ -1648,7 +1648,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='26';const si=document.getElementById('sinfo');
+(()=>{const V='27';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
