@@ -957,7 +957,7 @@ function updPlayer(dt){
   P.hp=clamp(P.hp,0,100);P.en=clamp(P.en,0,100);P.food=clamp(P.food,0,100);P.water=clamp(P.water,0,100);P.health=clamp(P.health,0,100);
   if(P.hp<=0||P.health<=0)die();
 }
-let engT=0;const driving=()=>G.home.mode==='m'&&hasMod('車頭')&&(G.home.fuel||0)>0;
+let engT=0;const driving=()=>G.home.mode==='m'&&hasMod('車頭')&&G.home.drive!==false&&(G.home.fuel||0)>0;
 let homeCreak=0,tiredMsg=0;
 function durOf(e){return e&&e.d&&e.d.dur!==undefined?e.d.dur:1}
 function wear(e,n){if(e&&e.d&&e.d.dur!==undefined&&e.d.dur>0){e.d.dur=Math.max(0,e.d.dur-n);if(e.d.dur<=0)msg(e.id+' 的耐久用完了'+(e.id==='斧頭'?'，攻擊會變慢':e.u===P.w2&&IT[e.id].t==='gun'?'，換彈會變慢':'，不能用了')+'，到家裡工作台修理','#ff8a70')}}
@@ -1422,8 +1422,8 @@ function renderPanel(){const t=PS.type;let h='';const op=panel.querySelector('.p
 function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子','建造','製作'].map(n=>`<button class="b${n===tab?' on':''}" data-a="tab" data-n="${n}">${n}</button>`).join('');
   let c='';const avail=id=>countIn(P.inv,id)+countIn(H.chest,id);
   if(tab==='家'){const per=.006*homeWeight()/homeMaxSp()*(hasMod('輪子升級')?.6:1);
-    c=`<div class="kv"><span>模式</span><b>${H.mode==='s'?'靜（停放）':'動（拖行中）'}</b><span>家的重量</span><b>${homeWeight().toFixed(0)} 公斤</b><span>拖行速度上限</span><b>${homeMaxSp().toFixed(1)} 公尺/秒</b><span>拖行耗能</span><b>每公尺 ${per.toFixed(2)} 能量</b><span>箱子</span><b>${arrW(H.chest).toFixed(1)} / ${chestCap()} 公斤</b>${hasMod('車頭')?`<span>汽油</span><b>${(H.fuel||0).toFixed(1)} / 40 公升${(H.fuel||0)>0?'（動模式時走路跑步＝開車）':''}</b>`:''}<span>設施</span><b>${H.mods.length?H.mods.join('、'):'只有床和箱子'}</b></div>
-    <div class="row"><button class="b acc" data-a="mode">${H.mode==='s'?'切換成「動」：拖著家走':'切換成「靜」：在這裡停下'}</button>${hasMod('車頭')?`<button class="b" data-a="fuel"${avail('汽油')>0&&(H.fuel||0)<39.9?'':' disabled'}>加汽油（有 ${avail('汽油')} 桶）</button>`:''}${H.mode==='s'?'<button class="b" data-a="rot">轉向 90°</button><button class="b" data-a="sleep">上床睡 8 小時</button>':''}</div>
+    c=`<div class="kv"><span>模式</span><b>${H.mode==='s'?'靜（停放）':'動（拖行中）'}</b><span>家的重量</span><b>${homeWeight().toFixed(0)} 公斤</b><span>拖行速度上限</span><b>${homeMaxSp().toFixed(1)} 公尺/秒</b><span>拖行耗能</span><b>每公尺 ${per.toFixed(2)} 能量</b><span>箱子</span><b>${arrW(H.chest).toFixed(1)} / ${chestCap()} 公斤</b>${hasMod('車頭')?`<span>汽油</span><b>${(H.fuel||0).toFixed(1)} / 40 公升${(H.fuel||0)>0&&H.drive!==false?'（動模式時走路跑步＝開車）':''}</b>`:''}<span>設施</span><b>${H.mods.length?H.mods.join('、'):'只有床和箱子'}</b></div>
+    <div class="row"><button class="b acc" data-a="mode">${H.mode==='s'?'切換成「動」：拖著家走':'切換成「靜」：在這裡停下'}</button>${hasMod('車頭')?`<button class="b${H.drive!==false?' acc':''}" data-a="drive">${H.drive!==false?'移動方式：開車（點切換成拖）':'移動方式：用拖的（點切換成開車）'}</button>`:''}${hasMod('車頭')?`<button class="b" data-a="fuel"${avail('汽油')>0&&(H.fuel||0)<39.9?'':' disabled'}>加汽油（有 ${avail('汽油')} 桶）</button>`:''}${H.mode==='s'?'<button class="b" data-a="rot">轉向 90°</button><button class="b" data-a="sleep">上床睡 8 小時</button>':''}</div>
     <p class="sub">「動」模式：走遠就會用繩子拖著家前進，越重越慢、越耗能量，也會發出很大的聲音。「靜」模式才能睡覺、集水。</p>`}
   else if(tab==='箱子'){c=`<div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放進箱子</div>${listHTML(P.inv,'put',-1)}</div><div><h3>箱子 ${arrW(H.chest).toFixed(1)}/${chestCap()}kg</h3><div class="sub">點一下拿出來</div>${listHTML(H.chest,'take',-1)}</div></div>`}
   else if(tab==='建造'){c='<p class="sub">'+(insideHome()?'材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。':'<b style="color:#ff8a70">要進到家裡面才能建造設施；擴建要在家外面。</b>')+'</p>';
@@ -1495,6 +1495,7 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
     else{H.mode='s';H.q=((Math.round(H.yaw/(Math.PI/2))%4)+4)%4;updHomeBoxes();msg('家停下了（靜）')}break}
   case 'rot':{const H=G.home;if(Math.hypot(P.x-H.x,P.z-H.z)<3.8){msg('先走到家外面再轉向');break}H.q=(H.q+1)%4;updHomeBoxes();break}
   case 'sleep':sleep();return;
+  case 'drive':{const H=G.home;H.drive=H.drive===false;msg(H.drive?((H.fuel||0)>0?'改成開車':'改成開車（但沒有汽油，還是只能用拖的）'):'改成用拖的');break}
   case 'fuel':{const H=G.home;let n=0;while((H.fuel||0)<=30&&(countIn(P.inv,'汽油')+countIn(H.chest,'汽油'))>0){if(!takeFrom(P.inv,'汽油',1))takeFrom(H.chest,'汽油',1);H.fuel=(H.fuel||0)+10;n++}if(n){sfx('splash');msg('加了 '+n+' 桶汽油','#9fdc7a')}break}
   case 'cancelexp':{G.home.pendExp=0;msg('已取消擴建');break}
   case 'expand':{const H=G.home,lv=H.lv||0;if(lv>=3||H.pendExp)break;if(!outsideHome()){msg('要在家外面才能擴建','#ff8a70');break}H.pendExp=1;sfx('ui');msg('離家遠一點就會完成擴建（完成時才扣材料）','#e8a33d');break}
@@ -1647,7 +1648,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='25';const si=document.getElementById('sinfo');
+(()=>{const V='26';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
