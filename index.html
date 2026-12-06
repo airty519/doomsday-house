@@ -227,7 +227,7 @@ uniform vec3 uTint;uniform vec3 uEm;uniform vec3 uSun;uniform vec3 uSunC;uniform
 `+NOISE+`
 void main(){vec3 n=normalize(vN);vec3 c=vC;float m=vM;
 vec2 uv=abs(n.y)>0.5?vW.xz:(abs(n.x)>0.5?vW.zy:vW.xy);
-float gloss=0.0,spec=0.0;
+float gloss=0.0,spec=0.0,selfLit=0.0;
 if(m>0.5){
  if(m<1.5){float a=fbm(uv*0.9),b=vno(uv*0.06);c*=0.74+0.36*a;c=mix(c,c*vec3(1.12,1.04,0.7),b*0.7);c*=0.9+0.16*h21(floor(uv*14.0));}
  else if(m<2.5){c*=0.88+0.14*fbm(uv*2.5);c*=1.0-0.2*smoothstep(1.3,0.0,vW.y)*(1.0-abs(n.y));c*=1.0-0.12*smoothstep(0.55,0.8,vno(uv*vec2(0.6,0.15)+5.0))*(1.0-abs(n.y));}
@@ -243,7 +243,8 @@ if(m>0.5){
  else if(m<12.5){vec2 b=uv*vec2(3.0,4.5);b.x+=step(1.0,mod(floor(b.y),2.0))*0.5;c*=(0.82+0.22*h21(floor(b)))*(1.0-0.3*step(0.86,fract(b.y)));}
  else if(m<13.5){c*=0.74+0.38*fbm(uv*1.2);c*=0.92+0.12*h21(floor(uv*18.0));}
  else if(m<14.5){c*=0.8+0.28*fbm(uv*8.0);}
- else {c*=0.75+0.35*fbm(uv*1.8);c*=0.9+0.12*h21(floor(uv*10.0));}
+ else if(m<15.5){c*=0.75+0.35*fbm(uv*1.8);c*=0.9+0.12*h21(floor(uv*10.0));}
+ else {c*=0.9+0.12*fbm(uv*2.5);selfLit=0.55;}
 }
 float sh=1.0;
 if(uShOn>0.5){vec4 lp=uLV*vec4(vW+n*0.05,1.0);vec3 q=lp.xyz*0.5+0.5;
@@ -254,7 +255,7 @@ float nd=max(dot(n,uSun),0.0);
 float ao=abs(n.y)<0.5?mix(0.62,1.0,smoothstep(0.0,1.4,vW.y)):1.0;
 vec3 l=uAmb*(0.62+0.38*(n.y*0.5+0.5))*ao+uSunC*nd*sh;
 if(uFl>0.0){vec3 L=uFP-vW;float d=length(L);vec3 ld=L/max(d,0.001);float sp=smoothstep(0.80,0.95,dot(-ld,uFD));l+=vec3(1.0,0.93,0.78)*sp*(max(dot(n,ld),0.0)*0.8+0.25)*uFl*1.3/(1.0+d*d*0.04);}
-vec3 col=c*uTint*l;
+vec3 col=c*uTint*max(l,vec3(selfLit));
 if(gloss>0.0||spec>0.0){vec3 V=normalize(uCam-vW);vec3 R=reflect(-V,n);float fr=pow(1.0-max(dot(n,V),0.0),3.0);
  if(gloss>0.0){vec3 sk=mix(uFog,uSkyT,clamp(R.y*1.5,0.0,1.0));col=mix(col,sk*(0.55+0.45*sh),clamp(0.2*gloss+fr*gloss,0.0,1.0));}
  col+=uSunC*pow(max(dot(R,uSun),0.0),80.0)*(gloss+spec)*sh*1.6;}
@@ -486,9 +487,9 @@ function building(cx,x0,z0,w,d,floors,kind,door){
     if(f>0)DB(cx,x0-.08,y0-.12,z0-.08,x1+.08,y0+.06,z1+.08,dk(wc,.82));
     const L=f+1,sy0=L*FH-.2,sy1=L*FH;
     if(stairs){SB(cx,x0,sy0,z0,x1,sy1,zlo,fc);SB(cx,x0,sy0,zhi,x1,sy1,z1,fc);SB(cx,hx1,sy0,zlo,x1,sy1,zhi,fc);if(sxa>x0)SB(cx,x0,sy0,zlo,sxa,sy1,zhi,fc);
-      SB(cx,hx1,sy1,zlo,hx1+.08,sy1+1,zhi,[.3,.3,.3,10]);const yl=[.85,.65,.1,0];DB(cx,sxa,sy1,zlo-.12,hx1,sy1+.015,zlo,yl);DB(cx,sxa,sy1,zhi,hx1,sy1+.015,zhi+.12,yl);
+      cx.ch.boxes.push({x0:hx1,y0:sy1,z0:zlo,x1:hx1+.08,y1:sy1+1,z1:zhi,q:0,m:10});{const rc=[.55,.55,.58,16];DB(cx,hx1,sy1+.95,zlo,hx1+.08,sy1+1.02,zhi,rc);DB(cx,hx1,sy1+.5,zlo,hx1+.06,sy1+.54,zhi,rc);for(let z=zlo;z<=zhi+.01;z+=1)DB(cx,hx1,sy1,z,hx1+.06,sy1+1,z+.06,rc)}const yl=[.9,.7,.15,16];DB(cx,sxa,sy1,zlo-.12,hx1,sy1+.015,zlo,yl);DB(cx,sxa,sy1,zhi,hx1,sy1+.015,zhi+.12,yl);
       const base=f*FH,rise=FH/11,la=f%2===0;
-      for(let i=0;i<11;i++){const top=base+(i+1)*rise,sc=i%2?stc:[.62,.58,.52,2],nc=[.75,.6,.2,0];if(la){SB(cx,sxa,base,zlo+i*.36,sxa+1.6,top,zlo+(i+1)*.36,sc);DB(cx,sxa,top,zlo+i*.36,sxa+1.6,top+.012,zlo+i*.36+.05,nc)}else{SB(cx,sxa+1.6,base,zhi-(i+1)*.36,hx1,top,zhi-i*.36,sc);DB(cx,sxa+1.6,top,zhi-i*.36-.05,hx1,top+.012,zhi-i*.36,nc)}}}
+      for(let i=0;i<11;i++){const top=base+(i+1)*rise,sc=i%2?[.5,.47,.43,16]:[.68,.64,.58,16],nc=[.9,.7,.15,16];const sb=Math.max(base,top-.35);if(la){SB(cx,sxa,sb,zlo+i*.36,sxa+1.6,top,zlo+(i+1)*.36,sc);DB(cx,sxa,top,zlo+i*.36,sxa+1.6,top+.012,zlo+i*.36+.05,nc)}else{SB(cx,sxa+1.6,sb,zhi-(i+1)*.36,hx1,top,zhi-i*.36,sc);DB(cx,sxa+1.6,top,zhi-i*.36-.05,hx1,top+.012,zhi-i*.36,nc)}}}
     else SB(cx,x0,sy0,z0,x1,sy1,z1,f===floors-1?rc:fc);
     furnish(cx,kind,f,x0,z0,x1,z1,f===0?.1:f*FH,stairs?{x0:sxa-.2,z0:zlo-1.5,x1:hx1+.4,z1:zhi+1.5}:null,f===0?door:null);
   }
@@ -1622,7 +1623,7 @@ let running=false,last=performance.now(),saveT=0;
 function tipsStart(){const t=['提示：走近你的家（綠色標記），點畫面中間出現的「家」可以開箱子、建造、睡覺','提示：殭屍會從遠處吐酸液，看到綠色的東西飛來就閃開','提示：你發出的聲音（跑步、開槍）會引來殭屍，蹲下走最安靜；畫面上的箭頭是你聽到的聲音方向和距離','提示：家可以切成「動」模式拖著走，越重越耗能量'];
   t.forEach((s,i)=>setTimeout(()=>{if(running)msg(s,'#cfe6b8')},1500+i*7000))}
 function update(dt){
-  G.time+=dt/120;ambient(dt);autoEq();slotFix();if(G.time>=24){G.time-=24;G.day++;msg('第 '+G.day+' 天','#e8a33d')}
+  G.time+=dt/90;ambient(dt);autoEq();slotFix();if(G.time>=24){G.time-=24;G.day++;msg('第 '+G.day+' 天','#e8a33d')}
   if(G.grace>0)G.grace-=dt;
   streamChunks();
   const ra=recoilP*Math.min(1,dt*22);P.pitch=clamp(P.pitch+ra,-1.5,1.5);recoilP-=ra;bloom=Math.max(0,bloom-dt*5);
@@ -1652,7 +1653,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='31';const si=document.getElementById('sinfo');
+(()=>{const V='32';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
