@@ -466,11 +466,11 @@ function cellAt2(ch,x,z){const i=clamp(Math.floor((x-ch.X0)/CELL),0,NC-1),j=clam
 function rsub(p,h){if(h[0]>=p[2]||h[2]<=p[0]||h[1]>=p[3]||h[3]<=p[1])return [p];const o=[];
   if(h[0]>p[0])o.push([p[0],p[1],h[0],p[3]]);if(h[2]<p[2])o.push([h[2],p[1],p[2],p[3]]);const xa=Math.max(p[0],h[0]),xb=Math.min(p[2],h[2]);
   if(h[1]>p[1])o.push([xa,p[1],xb,h[1]]);if(h[3]<p[3])o.push([xa,h[3],xb,p[3]]);return o}
-function SB(cx,x0,y0,z0,x1,y1,z1,c,ex,grp){const id=cx.ch.cx+','+cx.ch.cz+',b'+(cx.bn++);const gid=grp||id;const H=G.holes&&G.holes[gid];
+function SB(cx,x0,y0,z0,x1,y1,z1,c,ex,grp){const id=cx.ch.cx+','+cx.ch.cz+',b'+(cx.bn++);if(cx.skip||(ex&&ex.c&&G.scr&&G.scr[ex.c.id]))return null;const gid=grp||id;const H=G.holes&&G.holes[gid];
   let parts=[[x0,z0,x1,z1]];if(H)for(const h of H){const np=[];for(const p of parts)np.push(...rsub(p,h));parts=np}
   let first=null;for(const p of parts){if(p[2]-p[0]<.03||p[3]-p[1]<.03)continue;const b={x0:p[0],y0,z0:p[1],x1:p[2],y1,z1:p[3],q:0,gid,m:c[3]||0};if(ex)Object.assign(b,ex);cx.ch.boxes.push(b);cx.g.box(p[0],y0,p[1],p[2],y1,p[3],c);if(!first)first=b}
   return first||{x0,y0,z0,x1,y1,z1,q:0,gid,dead:1}}
-function DB(cx,x0,y0,z0,x1,y1,z1,c){cx.g.box(x0,y0,z0,x1,y1,z1,c)}
+function DB(cx,x0,y0,z0,x1,y1,z1,c){if(cx.skip)return;cx.g.box(x0,y0,z0,x1,y1,z1,c)}
 function jit(c,r,a){const k=1-a/2+r()*a;return [c[0]*k,c[1]*k,c[2]*k,c[3]||0]}
 const dk=(c,k)=>[c[0]*k,c[1]*k,c[2]*k,c[3]||0];
 
@@ -534,12 +534,12 @@ function furnish(cx,kind,f,x0,z0,x1,z1,fy,avoid,door){
       if(!ok)continue;placed.push({x0:a,z0:b2,x1:c2,z1:e2});
       const col=jit(dm[3],r,.16);
       if(name[0]==='#'){SB(cx,a,fy,b2,c2,fy+dm[1],e2,col);if(name==='#床')DB(cx,a+.1,fy+dm[1],b2+.1,c2-.1,fy+dm[1]+.08,e2-.1,[.85,.85,.82,14])}
-      else{const ct={id:cx.ch.cx+','+cx.ch.cz+','+(cx.n++),name:name==='冰箱'&&kind==='超市'?'冰櫃':name,tb:name};const bx=SB(cx,a,fy,b2,c2,fy+dm[1],e2,col,{c:ct});ct.b=bx;cx.ch.conts.push(ct);
+      else{const ct={id:cx.ch.cx+','+cx.ch.cz+','+(cx.n++),name:name==='冰箱'&&kind==='超市'?'冰櫃':name,tb:name};const bx=SB(cx,a,fy,b2,c2,fy+dm[1],e2,col,{c:ct});ct.b=bx;if(bx)cx.ch.conts.push(ct);
         if(name==='食品架'||name==='工具架'||name==='槍架')for(let k=1;k<4;k++)DB(cx,a-.02,fy+k*.45,b2-.02,c2+.02,fy+k*.45+.04,e2+.02,[.3,.3,.3,10]);
         else if(name==='櫃子'||name==='獵人櫃'){const hx=(a+c2)/2,hz=(b2+e2)/2;DB(cx,hx-.04,fy+.9,hz-.04,hx+.04,fy+1,hz+.04,[.7,.65,.4,10])}}
       break}}
   if(kind==='購物中心'){const names=['食品架','食品架','藥櫃','工具架','食品架','槍架','櫃子','冰箱'];for(let gx=ix0+5;gx<ix1-4;gx+=6)for(let gz=iz0+5;gz<iz1-4;gz+=6.5){const name=names[Math.floor(r()*names.length)],dm=FDIM[name];const a=gx,b2=gz,c2=gx+dm[0],e2=gz+dm[2];let ok=true;for(const p of placed)if(a<p.x1+.6&&c2>p.x0-.6&&b2<p.z1+.6&&e2>p.z0-.6){ok=false;break}if(!ok)continue;placed.push({x0:a,z0:b2,x1:c2,z1:e2});
-    const ct={id:cx.ch.cx+','+cx.ch.cz+','+(cx.n++),name:name==='冰箱'?'冰櫃':name,tb:name};const bx=SB(cx,a,fy,b2,c2,fy+dm[1],e2,jit(dm[3],r,.16),{c:ct});ct.b=bx;cx.ch.conts.push(ct)}}
+    const ct={id:cx.ch.cx+','+cx.ch.cz+','+(cx.n++),name:name==='冰箱'?'冰櫃':name,tb:name};const bx=SB(cx,a,fy,b2,c2,fy+dm[1],e2,jit(dm[3],r,.16),{c:ct});ct.b=bx;if(bx)cx.ch.conts.push(ct)}}
   const ng=kind==='購物中心'?4+Math.floor(r()*4):r()<.7?1+Math.floor(r()*2.2):0;
   for(let k=0;k<ng;k++)for(let at=0;at<8;at++){const x=ix0+.4+r()*(ix1-ix0-.8),z=iz0+.4+r()*(iz1-iz0-.8);let ok=true;for(const p of placed)if(x>p.x0-.3&&x<p.x1+.3&&z>p.z0-.3&&z<p.z1+.3){ok=false;break}
     if(ok){addGround(cx,x,fy,z,GTB[kind]||'地上');break}}
@@ -558,11 +558,11 @@ function buildGround(ch){if(ch.ggeo)ch.ggeo.del();const g=new Geo();
   ch.ggeo=g.up()}
 function car(cx,x,z,alongZ){const r=cx.r;const cols=[[.6,.15,.12],[.2,.3,.5],[.75,.75,.72],[.25,.25,.25],[.5,.48,.2],[.35,.4,.3]];const b0=cols[Math.floor(r()*cols.length)];const c=jit([b0[0],b0[1],b0[2],10],r,.1);
   const hw=alongZ?.95:2.15,hd=alongZ?2.15:.95;const ct={id:cx.ch.cx+','+cx.ch.cz+','+(cx.n++),name:'汽車',tb:'汽車'};
-  const b=SB(cx,x-hw,.25,z-hd,x+hw,1.0,z+hd,c,{c:ct});ct.b=b;cx.ch.conts.push(ct);
+  const gone=!!(G.scr&&G.scr[ct.id]);const b=SB(cx,x-hw,.25,z-hd,x+hw,1.0,z+hd,c,{c:ct});ct.b=b;if(!gone)cx.ch.conts.push(ct);cx.skip=gone;
   const tc=[.08,.08,.08,10],gl2=[.18,.22,.26,11];
   for(const sx of [-1,1])for(const sz of [-1,1]){const wx=x+sx*(hw-.05),wz=z+sz*(hd-.55);if(alongZ)DB(cx,wx-.12,0,wz-.33,wx+.12,.62,wz+.33,tc);else{const wx2=x+sx*(hw-.55),wz2=z+sz*(hd-.05);DB(cx,wx2-.33,0,wz2-.12,wx2+.33,.62,wz2+.12,tc)}}
   if(alongZ){SB(cx,x-hw+.12,1,z-hd+.9,x+hw-.12,1.55,z+hd-1.1,c);DB(cx,x-hw+.1,1.05,z-hd+.85,x+hw-.1,1.5,z+hd-1.05,gl2);DB(cx,x-hw+.15,.6,z-hd-.03,x-hw+.45,.75,z-hd,[1,.95,.7,0]);DB(cx,x+hw-.45,.6,z-hd-.03,x+hw-.15,.75,z-hd,[1,.95,.7,0])}
-  else{SB(cx,x-hw+.9,1,z-hd+.12,x+hw-1.1,1.55,z+hd-.12,c);DB(cx,x-hw+.85,1.05,z-hd+.1,x+hw-1.05,1.5,z+hd-.1,gl2)}}
+  else{SB(cx,x-hw+.9,1,z-hd+.12,x+hw-1.1,1.55,z+hd-.12,c);DB(cx,x-hw+.85,1.05,z-hd+.1,x+hw-1.05,1.5,z+hd-.1,gl2)}cx.skip=false}
 function tree(cx,x,z,kind){
   const id=cx.ch.cx+','+cx.ch.cz+',t'+(cx.tn++);const r=cx.r;const s=.8+r()*.5,o1=r(),o2=r(),o3=r(),o4=r(),lk=.85+r()*.3;if(G.chop[id])return;const tr={id,x,z,hp:100};const bk=[.38,.28,.2,9];
   if(kind==='palm'){const b=SB(cx,x-.18,0,z-.18,x+.18,5*s,z+.18,[.5,.4,.28,9],{t:tr});tr.b=b;const lc=[.25,.5,.2,8];const h=5*s;DB(cx,x-2.2,h-.2,z-.3,x+2.2,h+.1,z+.3,lc);DB(cx,x-.3,h-.2,z-2.2,x+.3,h+.1,z+2.2,lc);DB(cx,x-1.4,h,z-1.4,x+1.4,h+.25,z+1.4,lc);DB(cx,x-.5,h,z-.5,x+.5,h+.6,z+.5,lc)}
@@ -585,7 +585,7 @@ function milBase(cx,X0,Z0,r){const ch=cx.ch,a=X0+5,b=Z0+5,e=X0+43,f=Z0+43,fc=[.3
   for(let x=X0+20;x<X0+28;x+=1)if(x<X0+21.6||x>X0+26.4)DB(cx,x,0,b-.4,x+1,.7,b-.1,sb);
   building(cx,X0+9,Z0+12,11,8,1,'軍營','e');building(cx,X0+28,Z0+12,11,8,1,'軍營','w');building(cx,X0+9,Z0+30,11,8,1,'軍營','e');
   {const tx=X0+33,tz=Z0+33;for(const [dx,dz] of [[0,0],[2.6,0],[0,2.6],[2.6,2.6]])SB(cx,tx+dx,0,tz+dz,tx+dx+.25,5,tz+dz+.25,[.4,.3,.22,4]);DB(cx,tx-.3,5,tz-.3,tx+3.1,5.25,tz+3.1,[.45,.35,.25,4]);DB(cx,tx-.3,5.25,tz-.3,tx+3.1,6.2,tz-.2,[.45,.35,.25,4]);DB(cx,tx-.4,7,tz-.4,tx+3.2,7.2,tz+3.2,gc)}
-  for(let k=0;k<6;k++){const x=X0+14+r()*20,z=Z0+22+r()*6;if(!canPlace(ch,x,z,x+1.2,z+.7))continue;const ct={id:ch.cx+','+ch.cz+','+(cx.n++),name:'軍用箱',tb:'軍用箱'};const bb=SB(cx,x,0,z,x+1.2,.8,z+.7,gc,{c:ct});ct.b=bb;ch.conts.push(ct)}
+  for(let k=0;k<6;k++){const x=X0+14+r()*20,z=Z0+22+r()*6;if(!canPlace(ch,x,z,x+1.2,z+.7))continue;const ct={id:ch.cx+','+ch.cz+','+(cx.n++),name:'軍用箱',tb:'軍用箱'};const bb=SB(cx,x,0,z,x+1.2,.8,z+.7,gc,{c:ct});ct.b=bb;if(bb)ch.conts.push(ct)}
   for(let k=0;k<5;k++){const x=X0+8+r()*30,z=Z0+8+r()*30;DB(cx,x,0,z,x+2.2,.6,z+.6,sb);DB(cx,x+.2,.6,z+.05,x+2,1,z+.55,sb)}
   if(r()<.7)car(cx,X0+30+r()*6,Z0+26,true)}
 function genChunk(cx0,cz0){
@@ -622,7 +622,7 @@ function genChunk(cx0,cz0){
     for(let k=0;k<tries;k++){const kind=pickW(kinds,r);const w=kind==='穀倉'?12:8+Math.floor(r()*4),d=kind==='穀倉'?10:8+Math.floor(r()*3);
       for(let at=0;at<8;at++){const left=r()<.5;const x0=left?X0+1+r()*(19-w):X0+29+r()*(18-w),z0=Z0+1+r()*(46-d);
         if(!canPlace(ch,x0,z0,x0+w,z0+d))continue;const fl=kind==='民宅'&&r()<.4?2:1;building(cx,x0,z0,w,d,fl,kind,left?'e':'w');
-        if(kind==='加油站'){const px=left?x0+w+.3:x0-6.3;const pc=[.85,.85,.85,10];for(const q of [[0,0],[5.5,0],[0,6],[5.5,6]])SB(cx,px+q[0],0,z0+1+q[1],px+q[0]+.3,3.4,z0+1.3+q[1],pc);DB(cx,px-.3,3.4,z0+.7,px+6.1,3.7,z0+7.6,[.8,.15,.12,10]);SB(cx,px+2.4,0,z0+3.5,px+3.2,1.6,z0+4.1,[.75,.2,.15,10]);for(let q=0;q<3;q++){const bz=z0+d-1-q*.9,bx=left?x0+w+6.6:x0-7.4;if(!canPlace(ch,bx,bz-.4,bx+.7,bz+.4))continue;const ct={id:cx.ch.cx+','+cx.ch.cz+','+(cx.n++),name:'油桶',tb:'油桶'};const bb=SB(cx,bx,0,bz-.35,bx+.7,1,bz+.35,[.75,.2,.15,10],{c:ct});ct.b=bb;cx.ch.conts.push(ct)}ch.sp=ch.sp||[];ch.sp.push({x:px+3,z:z0+4,n:'加油站',i:'⛽'})}
+        if(kind==='加油站'){const px=left?x0+w+.3:x0-6.3;const pc=[.85,.85,.85,10];for(const q of [[0,0],[5.5,0],[0,6],[5.5,6]])SB(cx,px+q[0],0,z0+1+q[1],px+q[0]+.3,3.4,z0+1.3+q[1],pc);DB(cx,px-.3,3.4,z0+.7,px+6.1,3.7,z0+7.6,[.8,.15,.12,10]);SB(cx,px+2.4,0,z0+3.5,px+3.2,1.6,z0+4.1,[.75,.2,.15,10]);for(let q=0;q<3;q++){const bz=z0+d-1-q*.9,bx=left?x0+w+6.6:x0-7.4;if(!canPlace(ch,bx,bz-.4,bx+.7,bz+.4))continue;const ct={id:cx.ch.cx+','+cx.ch.cz+','+(cx.n++),name:'油桶',tb:'油桶'};const bb=SB(cx,bx,0,bz-.35,bx+.7,1,bz+.35,[.75,.2,.15,10],{c:ct});ct.b=bb;if(bb)cx.ch.conts.push(ct)}ch.sp=ch.sp||[];ch.sp.push({x:px+3,z:z0+4,n:'加油站',i:'⛽'})}
         else if(kind==='民宅'&&r()<.6){const fc=[.55,.45,.32,4];const fx=left?x0-1.2:x0+w+1.2;for(let z=z0;z<z0+d;z+=2){SB(cx,fx-.06,0,z-.06,fx+.06,.9,z+.06,fc)}DB(cx,fx-.03,.55,z0,fx+.03,.65,z0+d-2,fc);DB(cx,fx-.03,.25,z0,fx+.03,.35,z0+d-2,fc)}
         break}}
     const pw=[.38,.28,.2,9];if(roadOK(X0+19,Z0,X0+20,Z0+48)){for(const zz of [8,24,40]){SB(cx,X0+19.3,0,Z0+zz-.13,X0+19.55,7.2,Z0+zz+.13,pw);DB(cx,X0+18.6,6.7,Z0+zz-.06,X0+20.3,6.85,Z0+zz+.06,pw)}
@@ -1115,7 +1115,7 @@ let OPTS=[],optKey='',scanT=0;
 function scanInteract(){const opts=[];const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3();
   const hit=raycast(ex,ey,ez,f[0],f[1],f[2],2.8);
   if(hit.b&&hit.b.c){const c=hit.b.c,op=!!G.cont[c.id];opts.push({l:(op?'打開 ':'搜索 ')+c.name,f:()=>startAction('搜索 '+c.name,op?.25:1.3,()=>openLoot(c))});
-    if(op&&!G.cont[c.id].length&&!(G.scr||{})[c.id]){const axe=P.inv.find(e=>e.id==='斧頭'&&durOf(e)>0),sc=contScrap(c.name);opts.push({l:'拆解 '+c.name,f:()=>{startAction('拆解 '+c.name,axe?2.5:5,()=>{(G.scr=G.scr||{})[c.id]=1;if(axe)wear(axe,1);for(const [k,v] of Object.entries(sc))give(k,v);sfx('clang');msg('拆解 '+c.name+'：'+Object.entries(sc).map(([k,v])=>k+' +'+v).join('、'),'#9fdc7a')},16);if(ACT)ACT.snd='chop'}})}}
+    if(op&&!G.cont[c.id].length&&!(G.scr||{})[c.id]){const axe=P.inv.find(e=>e.id==='斧頭'&&durOf(e)>0),sc=contScrap(c.name);opts.push({l:'拆解 '+c.name,f:()=>{startAction('拆解 '+c.name,axe?2.5:5,()=>{(G.scr=G.scr||{})[c.id]=1;{const p=c.id.split(',');regenChunk(+p[0],+p[1])}if(axe)wear(axe,1);for(const [k,v] of Object.entries(sc))give(k,v);sfx('clang');msg('拆解 '+c.name+'：'+Object.entries(sc).map(([k,v])=>k+' +'+v).join('、'),'#9fdc7a')},16);if(ACT)ACT.snd='chop'}})}}
   else if(hit.b&&hit.b.t){const tr=hit.b.t,axe=P.inv.find(e=>e.id==='斧頭');const ax=!!axe,bk=ax&&durOf(axe)<=0;opts.push({l:'砍樹'+(ax?(bk?'（斧頭壞了，較慢）':''):'（徒手很慢）'),f:()=>{startAction('砍樹',ax?(bk?6:3):9,()=>{if(axe)wear(axe,1.5);fellTree(tr)},18);if(ACT)ACT.snd='chop'}})}
   {let best=null,bd=9,bch=null;const fx2=-Math.sin(P.yaw),fz2=-Math.cos(P.yaw);const pcx=Math.floor(P.x/CH),pcz=Math.floor(P.z/CH);
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(ckey(pcx+dx,pcz+dz));if(!ch)continue;for(const o of ch.gi){if(G.picked[o.id])continue;const ox=o.x-P.x,oz=o.z-P.z,d=Math.hypot(ox,oz);if(d>2.1||Math.abs(o.y-P.y)>1.3)continue;
@@ -1799,11 +1799,11 @@ function showStart(){orient();$('start').style.display='flex';$('hud').style.dis
   let conf=false;$('bn').onclick=()=>{if(has&&!conf){conf=true;$('bn').textContent='確定？舊存檔會被覆蓋';return}newGame();startGame();tipsStart();save()}}
 $('hud').style.zIndex=6;tl.style.zIndex=5;
 showStart();requestAnimationFrame(frame);
-window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,sleep,WX,WXT,buildHome,hash,IT,isPistol,updHomeBoxes,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome};
+window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,sleep,regenChunk,WX,WXT,buildHome,hash,get ACT(){return ACT},IT,isPistol,updHomeBoxes,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome};
 })();
 </script>
 <script>
-(()=>{const V='42';const si=document.getElementById('sinfo');
+(()=>{const V='43';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
