@@ -391,7 +391,7 @@ function rollLoot(tb,r,minN){
   for(let i=0;i<n;i++){const cat=pickW(cats,r),id=pickW(CAT[cat],r);let q=1;
     if(cat==='ammo'){const a=AMMO_N[id];q=a[0]+Math.floor(r()*(a[1]-a[0]))}else if(cat==='mat')q=1+Math.floor(r()*3);else if(cat==='food'||cat==='drink')q=1+(r()<.3?1:0);
     if(cat==='gear'){items.push({id,n:1,d:{dur:Math.round((IT[id].dur||0)*(.45+r()*.55))},u:++G.uid});continue}
-    if(cat==='gun'){const d={mag:Math.floor(r()*WD[id].mag*.6),att:{},dur:Math.round(IT[id].dur*(.4+r()*.6))};if(r()<.18){const a=pickW(CAT.att,r);d.att[IT[a].slot]=a}items.push({id,n:1,d})}
+    if(cat==='gun'){const d={mag:Math.floor(r()*WD[id].mag*.6),att:{},dur:Math.round(IT[id].dur*(.4+r()*.6))};if(r()<.18){const a=pickW(CAT.att,r);d.att[IT[a].slot]=a}items.push({id,n:1,d,u:++G.uid})}
     else addTo(items,id,q)}
   return items}
 function uniq(id){const t=IT[id].t;return t==='gun'||t==='tool'||t==='gear'}
@@ -961,7 +961,7 @@ let engT=0;const driving=()=>G.home.mode==='m'&&hasMod('車頭')&&G.home.drive!=
 let homeCreak=0,tiredMsg=0;
 function durOf(e){return e&&e.d&&e.d.dur!==undefined?e.d.dur:1}
 function wear(e,n){if(e&&e.d&&e.d.dur!==undefined&&e.d.dur>0){e.d.dur=Math.max(0,e.d.dur-n);if(e.d.dur<=0)msg(e.id+' 的耐久用完了'+(e.id==='斧頭'?'，攻擊會變慢':e.u===P.w2&&IT[e.id].t==='gun'?'，換彈會變慢':'，不能用了')+'，到家裡工作台修理','#ff8a70')}}
-function slotFix(){const has=u=>u!=null&&P.inv.some(e=>e.u===u);if(P.w1===undefined)P.w1=null;if(P.w2===undefined)P.w2=null;if(P.w3===undefined)P.w3=null;for(const e of P.inv){const D=IT[e.id].dur;if(D&&(IT[e.id].t==='gun'||IT[e.id].t==='tool')){if(!e.d)e.d={};if(e.d.dur===undefined)e.d.dur=D}}P.gear=P.gear||{};for(const k in P.gear)if(!has(P.gear[k]))delete P.gear[k];if(!has(P.w1)||isPistol((P.inv.find(e=>e.u!=null&&e.u===P.w1)||{}).id))P.w1=null;if(!has(P.w2)||!isPistol((P.inv.find(e=>e.u!=null&&e.u===P.w2)||{}).id))P.w2=null;if(!has(P.w3))P.w3=null;
+function slotFix(){for(const e of P.inv)if(uniq(e.id)&&e.u==null)e.u=++G.uid;for(const e of G.home.chest)if(uniq(e.id)&&e.u==null)e.u=++G.uid;const has=u=>u!=null&&P.inv.some(e=>e.u===u);if(P.w1===undefined)P.w1=null;if(P.w2===undefined)P.w2=null;if(P.w3===undefined)P.w3=null;for(const e of P.inv){const D=IT[e.id].dur;if(D&&(IT[e.id].t==='gun'||IT[e.id].t==='tool')){if(!e.d)e.d={};if(e.d.dur===undefined)e.d.dur=D}}P.gear=P.gear||{};for(const k in P.gear)if(!has(P.gear[k]))delete P.gear[k];if(!has(P.w1)||isPistol((P.inv.find(e=>e.u!=null&&e.u===P.w1)||{}).id))P.w1=null;if(!has(P.w2)||!isPistol((P.inv.find(e=>e.u!=null&&e.u===P.w2)||{}).id))P.w2=null;if(!has(P.w3))P.w3=null;
   for(const e of P.inv){if(IT[e.id].t!=='gun'||e.u===P.w1||e.u===P.w2)continue;if(isPistol(e.id)){if(!P.w2)P.w2=e.u}else if(!P.w1)P.w1=e.u}
   if(!P.w3){const t=P.inv.find(e=>e.id==='斧頭')||P.inv.find(e=>IT[e.id].t==='tool'&&e.id!=='手電筒');if(t)P.w3=t.u}}
 function selSlot(n){slotFix();const u=[P.w1,P.w2,P.w3][n-1];if(!u)return msg(['主武器','副武器','工具'][n-1]+'是空的');if(u===P.eq)return;P.eq=u;reloadT=0;ADS=false;sfx('ui',0,.4)}
@@ -1648,7 +1648,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='27';const si=document.getElementById('sinfo');
+(()=>{const V='28';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
