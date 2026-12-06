@@ -244,7 +244,7 @@ if(m>0.5){
  else if(m<13.5){c*=0.74+0.38*fbm(uv*1.2);c*=0.92+0.12*h21(floor(uv*18.0));}
  else if(m<14.5){c*=0.8+0.28*fbm(uv*8.0);}
  else if(m<15.5){c*=0.75+0.35*fbm(uv*1.8);c*=0.9+0.12*h21(floor(uv*10.0));}
- else {c*=0.9+0.12*fbm(uv*2.5);selfLit=0.55;}
+ else {c*=0.9+0.12*fbm(uv*2.5);selfLit=0.32;}
 }
 float sh=1.0;
 if(uShOn>0.5){vec4 lp=uLV*vec4(vW+n*0.05,1.0);vec3 q=lp.xyz*0.5+0.5;
@@ -489,7 +489,7 @@ function building(cx,x0,z0,w,d,floors,kind,door){
     if(stairs){SB(cx,x0,sy0,z0,x1,sy1,zlo,fc);SB(cx,x0,sy0,zhi,x1,sy1,z1,fc);SB(cx,hx1,sy0,zlo,x1,sy1,zhi,fc);if(sxa>x0)SB(cx,x0,sy0,zlo,sxa,sy1,zhi,fc);
       cx.ch.boxes.push({x0:hx1,y0:sy1,z0:zlo,x1:hx1+.08,y1:sy1+1,z1:zhi,q:0,m:10});{const rc=[.55,.55,.58,16];DB(cx,hx1,sy1+.95,zlo,hx1+.08,sy1+1.02,zhi,rc);DB(cx,hx1,sy1+.5,zlo,hx1+.06,sy1+.54,zhi,rc);for(let z=zlo;z<=zhi+.01;z+=1)DB(cx,hx1,sy1,z,hx1+.06,sy1+1,z+.06,rc)}const yl=[.9,.7,.15,16];DB(cx,sxa,sy1,zlo-.12,hx1,sy1+.015,zlo,yl);DB(cx,sxa,sy1,zhi,hx1,sy1+.015,zhi+.12,yl);
       const base=f*FH,rise=FH/11,la=f%2===0;
-      for(let i=0;i<11;i++){const top=base+(i+1)*rise,sc=i%2?[.5,.47,.43,16]:[.68,.64,.58,16],nc=[.9,.7,.15,16];const sb=Math.max(base,top-.35);if(la){SB(cx,sxa,sb,zlo+i*.36,sxa+1.6,top,zlo+(i+1)*.36,sc);DB(cx,sxa,top,zlo+i*.36,sxa+1.6,top+.012,zlo+i*.36+.05,nc)}else{SB(cx,sxa+1.6,sb,zhi-(i+1)*.36,hx1,top,zhi-i*.36,sc);DB(cx,sxa+1.6,top,zhi-i*.36-.05,hx1,top+.012,zhi-i*.36,nc)}}}
+      for(let i=0;i<11;i++){const top=base+(i+1)*rise,sc=[.3,.29,.28,16],tc=i%2?[.62,.6,.56,16]:[.74,.72,.68,16],nc=[.9,.7,.15,16];const sb=Math.max(base,top-.35);if(la){SB(cx,sxa,sb,zlo+i*.36,sxa+1.6,top,zlo+(i+1)*.36,sc);DB(cx,sxa+.01,top,zlo+i*.36+.04,sxa+1.59,top+.015,zlo+(i+1)*.36,tc);DB(cx,sxa,top,zlo+i*.36,sxa+1.6,top+.012,zlo+i*.36+.05,nc)}else{SB(cx,sxa+1.6,sb,zhi-(i+1)*.36,hx1,top,zhi-i*.36,sc);DB(cx,sxa+1.61,top,zhi-(i+1)*.36,hx1-.01,top+.015,zhi-i*.36-.04,tc);DB(cx,sxa+1.6,top,zhi-i*.36-.05,hx1,top+.012,zhi-i*.36,nc)}}}
     else SB(cx,x0,sy0,z0,x1,sy1,z1,f===floors-1?rc:fc);
     furnish(cx,kind,f,x0,z0,x1,z1,f===0?.1:f*FH,stairs?{x0:sxa-.2,z0:zlo-1.5,x1:hx1+.4,z1:zhi+1.5}:null,f===0?door:null);
   }
@@ -1653,7 +1653,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='32';const si=document.getElementById('sinfo');
+(()=>{const V='33';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
