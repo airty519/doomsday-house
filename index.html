@@ -68,6 +68,14 @@ button{font:inherit;color:inherit}
 #hitm::before,#hitm::after{content:"";position:absolute;left:50%;top:0;width:2px;height:100%;background:#fff;transform:rotate(45deg)}#hitm::after{transform:rotate(-45deg)}
 #hurt{position:absolute;inset:0;background:radial-gradient(circle,transparent 45%,rgba(190,20,10,.65));opacity:0}
 #fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s}
+#slp{position:absolute;inset:0;display:none;pointer-events:all;z-index:60;overflow:hidden}
+#slp .lid{position:absolute;left:-50%;width:200%;height:62%;background:#050608;transition:transform .9s cubic-bezier(.6,0,.4,1)}
+#slp .lt{top:0;transform:translateY(-100%);border-radius:0 0 50% 50%/0 0 30% 30%}#slp .lb{bottom:0;transform:translateY(100%);border-radius:50% 50% 0 0/30% 30% 0 0}
+#slp.c .lt,#slp.c .lb{transform:translateY(0)}
+#slp .in{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#cfd8e6;opacity:0;transition:opacity .5s;font-family:inherit}
+#slp.t .in{opacity:1}#slp .clk{font-size:44px;font-weight:700;letter-spacing:2px;font-variant-numeric:tabular-nums}#slp .sub2{font-size:14px;opacity:.7;margin-top:6px}
+#slp .z{position:absolute;color:#9fb7d8;font-weight:700;animation:zf 2.2s linear infinite;opacity:0}
+@keyframes zf{0%{opacity:0;transform:translate(0,0) scale(.6)}20%{opacity:1}100%{opacity:0;transform:translate(40px,-90px) scale(1.4)}}
 #noise{position:absolute;left:50%;top:95%;width:220px;grid-template-columns:34px 1fr;transform-origin:center}#noise b{background:#c9c1a6;width:0}
 #ring{position:absolute;inset:0;width:100%;height:100%}
 #fps{position:absolute;right:8px;top:44px;font-size:11px;color:var(--dim)}
@@ -86,7 +94,7 @@ button{font:inherit;color:inherit}
   <div id="ammo"><div class="am1"><span class="ic" id="aic"></span><div><b></b><small></small></div></div><div class="chips" id="chips"></div></div>
   <div id="fps"></div>
   <div id="hurt"></div>
-  <div id="fade"></div>
+  <div id="fade"></div><div id="slp"><div class="lid lt"></div><div class="lid lb"></div><div class="in"><div class="clk" id="slpc">00:00</div><div class="sub2" id="slps">睡覺中…</div><span class="z" style="left:56%;top:40%;font-size:22px">Z</span><span class="z" style="left:59%;top:37%;font-size:28px;animation-delay:.7s">Z</span><span class="z" style="left:62%;top:34%;font-size:34px;animation-delay:1.4s">Z</span></div></div>
 </div>
 
 <style>
@@ -1088,9 +1096,12 @@ function respawn(){dead=false;const H=G.home;const a=homeYaw();P.x=H.x+Math.cos(
   G.zombies=G.zombies.filter(z=>Math.hypot(z.x-H.x,z.z-H.z)>60);PROJ.length=0;G.grace=20;closePanel();msg('你在家附近醒來，遺物留在倒下的地方（指南針紅點）','#e8a33d')}
 function sleep(hrs){hrs=hrs||8;const H=G.home;if(H.mode!=='s'||!insideHome())return msg('要在停好的家裡面才能睡覺','#ff8a70');
   for(const z of G.zombies)if(!z.dead&&(z.st==='combat'||Math.hypot(z.x-H.x,z.z-H.z)<25))return msg('附近有殭屍，睡不著','#ff6a50');
-  $('fade').style.opacity=1;setTimeout(()=>{G.time+=hrs;while(G.time>=24){G.time-=24;G.day++}
+  const ov=$('slp'),ck=$('slpc'),t0=G.time,fmt=t=>{t=((t%24)+24)%24;return String(Math.floor(t)).padStart(2,'0')+':'+String(Math.floor(t%1*60)).padStart(2,'0')};
+  closePanel&&closePanel();paused=true;ov.style.display='block';ck.textContent=fmt(t0);$('slps').textContent='睡 '+hrs+' 小時…';void ov.offsetWidth;ov.classList.add('c');
+  setTimeout(()=>{ov.classList.add('t');const st=performance.now(),D=1400+hrs*120;const tick=()=>{const k=Math.min(1,(performance.now()-st)/D);ck.textContent=fmt(t0+hrs*k*k*(3-2*k));if(k<1)requestAnimationFrame(tick);else setTimeout(done,350)};requestAnimationFrame(tick)},950);
+  const done=()=>{G.time+=hrs;while(G.time>=24){G.time-=24;G.day++}
     P.food=Math.max(0,P.food-hrs*2.2);P.water=Math.max(0,P.water-hrs*3);P.en=Math.min(100,P.en+hrs*15);P.hp=Math.min(100,P.hp+hrs*6);P.health=Math.min(100,P.health+hrs*1.5*(hasMod('窗戶')?1.5:1));
-    if(hasMod('集水器'))addTo(H.chest,'瓶裝水',Math.floor(hrs/4));G.zombies=[];PROJ.length=0;G.grace=15;save();renderPanel();msg('睡了 '+hrs+' 小時','#9fdc7a');$('fade').style.opacity=0},650)}
+    if(hasMod('集水器'))addTo(H.chest,'瓶裝水',Math.floor(hrs/4));G.zombies=[];PROJ.length=0;G.grace=15;save();msg('睡了 '+hrs+' 小時','#9fdc7a');ov.classList.remove('t');setTimeout(()=>{ov.classList.remove('c');setTimeout(()=>{ov.style.display='none';paused=false},950)},400)}}
 
 /* ================= 第一人稱模型 ================= */
 const VMI={'手槍':{ry:.05,mz:-.2,gz:-.15,mg:-.02},'衝鋒槍':{ry:.06,mz:-.42,gz:-.33,mg:-.15},'突擊步槍':{ry:.065,mz:-.68,gz:-.45,mg:-.18},'霰彈槍':{ry:.045,mz:-.7,gz:-.42,mg:-.25},'機關槍':{ry:.08,mz:-.85,gz:-.5,mg:-.18},'狙擊槍':{ry:.04,mz:-.95,gz:-.5,mg:-.15}};
@@ -1423,7 +1434,11 @@ function detailHTML(e){if(!e)return statsHTML();const d=IT[e.id];let h=`<h3 styl
     for(const s of ['sight','muzzle','mag','grip','side']){const cur=e.d.att[s];h+=`<div class="card">${SLOTN[s]}：<b>${cur||'—'}</b> ${cur?`<button class="b" data-a="detach" data-s="${s}">卸下</button>`:''}`;
       const okl=Object.keys(IT).filter(a=>IT[a].t==='att'&&IT[a].slot===s&&attOK(e.id,a));if(!okl.length){h+=' <span class="sub">這把槍不能裝</span></div>';continue}h+=`<div class="sub">可裝：${okl.join('、')}</div>`;
       const av=[...new Set(P.inv.filter(x=>IT[x.id].t==='att'&&IT[x.id].slot===s&&attOK(e.id,x.id)).map(x=>x.id))];for(const n of av)h+=` <button class="b" data-a="attach" data-s="${s}" data-n="${n}">裝上 ${n}</button>`;h+='</div>'}}
+  if(d.t==='gun'||d.t==='att'){const sc=scrapOf(e);h+=`<div class="card"><b>處理</b><div class="row">${d.t==='gun'&&!isPistol(e.id)&&e.d.mag>0?`<button class="b" data-a="unload">拿出子彈（${e.d.mag} 發 ${WD[e.id].ammo}）</button>`:''}<button class="b red" data-a="scrap">分解 → ${Object.entries(sc).map(([k,v])=>k+' ×'+v).join('、')}</button></div>${d.t==='gun'?'<p class="sub">分解前會自動拿出子彈、卸下配件。</p>':''}</div>`}
   h+=`<div class="row"><button class="b red" data-a="drop1">丟棄 1 個</button>${e.n>1?'<button class="b red" data-a="dropall">全部丟棄</button>':''}</div>`;return h}
+function scrapOf(e){const r=scrapRaw(e);for(const k in r)if(!r[k])delete r[k];return r}
+function scrapRaw(e){const d=IT[e.id];if(d.t==='att'){return e.id==='紅點'||e.id==='全息'||e.id==='雷射'?{'電子零件':1,'玻璃':e.id==='雷射'?0:1,'廢鐵':0}:e.id.includes('倍鏡')?{'玻璃':2,'廢鐵':1}:{'廢鐵':e.id==='消音器'?2:1}}
+  const bk=e.d&&e.d.dur<=0?.5:1;return {'廢鐵':Math.max(1,Math.round(d.w*1.8*bk)),'火藥':Math.max(0,Math.round(d.w*.4*bk))}}
 function renderPanel(){const t=PS.type;let h='';const op=panel.querySelector('.pc'),st=op&&PS._t===t?op.scrollTop:0,dt=panel.querySelector('details'),dop=dt&&dt.open,cs=[...panel.querySelectorAll('.cols>div')].map(x=>x.scrollTop);PS._t=t;
   if(t==='inv'){const e=P.inv[PS.sel];const gs=['head','body','feet','back'].map(s=>{const g=gearItem(s);return GSLOT[s]+'：'+(g?g.id:'—')}).join('　');h=`<div class="pb"><div class="ph"><h2>背包</h2><span class="sub">${gs}　護甲 ${Math.round(armorPct()*100)}%</span><span class="sub">${invW().toFixed(1)} / ${maxW()} 公斤${invW()>HEAVYW?'（超重，移動耗能）':''}</span><button class="b" data-a="close">關閉</button></div>
     <div class="pc"><div class="cols"><div>${listHTML(P.inv,'sel',PS.sel)}</div><div>${detailHTML(e)}</div></div></div></div>`}
@@ -1502,6 +1517,10 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'use':{const e=P.inv[PS.sel];if(e){useItem(e);if(!P.inv.includes(e))PS.sel=-1}break}
   case 'eq':{const e=P.inv[PS.sel];if(e){P.eq=e.u;reloadT=0;ADS=false;sfx('ui')}break}
   case 'attach':{const e=P.inv[PS.sel],s=b.dataset.s,n=b.dataset.n;if(e&&attOK(e.id,n)&&takeFrom(P.inv,n,1)){if(e.d.att[s])addTo(P.inv,e.d.att[s],1);e.d.att[s]=n;if(s==='mag'){}PS.sel=P.inv.indexOf(e);sfx('reload',0,.4)}break}
+  case 'unload':{const e=P.inv[PS.sel];if(e&&e.d&&e.d.mag>0&&!isPistol(e.id)){const n=e.d.mag;e.d.mag=0;addTo(P.inv,WD[e.id].ammo,n);PS.sel=P.inv.indexOf(e);sfx('click');msg('拿出 '+n+' 發 '+WD[e.id].ammo,'#9fdc7a')}break}
+  case 'scrap':{const e=P.inv[PS.sel];if(!e)break;const d=IT[e.id];if(d.t==='gun'&&e.d){if(e.d.mag>0&&!isPistol(e.id))addTo(P.inv,WD[e.id].ammo,e.d.mag);for(const s in e.d.att)if(e.d.att[s])addTo(P.inv,e.d.att[s],1)}
+    const sc=scrapOf(e);if(uniq(e.id))P.inv.splice(P.inv.indexOf(e),1);else takeFrom(P.inv,e.id,1);for(const k of ['eq','w1','w2','w3'])if(P[k]===e.u)P[k]=null;
+    for(const [k,v] of Object.entries(sc))give(k,v);PS.sel=-1;sfx('chop');msg('分解了 '+e.id+'：'+Object.entries(sc).map(([k,v])=>k+' ×'+v).join('、'),'#9fdc7a');break}
   case 'detach':{const e=P.inv[PS.sel],s=b.dataset.s;if(e&&e.d.att[s]){addTo(P.inv,e.d.att[s],1);e.d.att[s]=null;delete e.d.att[s];if(e.d.mag>magCap(e)){addTo(P.inv,WD[e.id].ammo,e.d.mag-magCap(e));e.d.mag=magCap(e)}PS.sel=P.inv.indexOf(e)}break}
   case 'drop1':case 'dropall':{const e=P.inv[PS.sel];if(!e)break;const n=a==='drop1'?1:e.n;const bag=dropBag();if(uniq(e.id)){P.inv.splice(PS.sel,1);if(e.u===P.eq)P.eq=null;bag.items.push(e)}else{takeFrom(P.inv,e.id,n);addTo(bag.items,e.id,n)}if(!P.inv[PS.sel]||P.inv[PS.sel]!==e)PS.sel=-1;break}
   case 'take':moveItem(PS.src||G.home.chest,P.inv,i,0,true);break;
@@ -1673,11 +1692,11 @@ function showStart(){orient();$('start').style.display='flex';$('hud').style.dis
   let conf=false;$('bn').onclick=()=>{if(has&&!conf){conf=true;$('bn').textContent='確定？舊存檔會被覆蓋';return}newGame();startGame();tipsStart();save()}}
 $('hud').style.zIndex=6;tl.style.zIndex=5;
 showStart();requestAnimationFrame(frame);
-window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome};
+window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,sleep,IT,isPistol,updHomeBoxes,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome};
 })();
 </script>
 <script>
-(()=>{const V='38';const si=document.getElementById('sinfo');
+(()=>{const V='39';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
