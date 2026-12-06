@@ -766,8 +766,9 @@ const RECIPES=[
 ];
 const hasMod=m=>G.home.mods.includes(m);
 const chestCap=()=>100+(hasMod('額外箱子')?80:0)+(G.home.lv||0)*40;
-function homeWeight(){let w=200+(G.home.lv||0)*90;for(const m of G.home.mods)w+=MODS[m].w;return w+arrW(G.home.chest)}
-function homeMaxSp(){return clamp(4.6-homeWeight()/180,1.3,3.8)}
+const DOORW={s:15,b:35,o:0};
+function homeWeight(){let w=200+(G.home.lv||0)*90;for(const m of G.home.mods)w+=MODS[m].w;w+=DOORW[G.home.door||'']||0;w+=DOORW[G.home.door2||'']||0;return w+arrW(G.home.chest)}
+function homeMaxSp(){return clamp(4.1-homeWeight()/450,2.3,3.8)}
 let homeGeo=null,homeParts=[];
 function buildHome(){
   const H=G.home;const parts=[];const S=(b,c,s)=>parts.push({b,c,s});
@@ -775,11 +776,16 @@ function buildHome(){
   const lv=H.lv||0,Z1=3+lv*2.4;
   S([-1.7,0,-3,1.7,.5,Z1],fc,1);
   const wz=[-2];for(let z=2;z<=Z1-.8;z+=2.4)wz.push(z);for(const z of wz)for(const x of [-1.75,1.75]){const big=hasMod('輪子升級');const r=big?.55:.4;S([x-.2,0,z-r,x+.2,r*2,z+r],[.1,.1,.1,10],0)}
-  S([-1.7,.5,-3,-1.4,2.9,Z1],wc,1);S([-1.4,.5,-3,1.7,2.9,-2.7],wc,1);S([-1.4,.5,Z1-.3,1.7,2.9,Z1],wc,1);
-  S([1.4,.5,-2.7,1.7,2.9,-.6],wc,1);S([1.4,.5,.6,1.7,2.9,Z1-.3],wc,1);S([1.4,2.4,-.6,1.7,2.9,.6],wc,1);
+  S([-1.7,.5,-3,-1.4,2.9,Z1],wc,1);S([-1.4,.5,-3,1.7,2.9,-2.7],wc,1);if(H.door2&&lv>=2){const bw=H.door2==='b'?1.2:.6;S([-1.4,.5,Z1-.3,-bw,2.9,Z1],wc,1);S([bw,.5,Z1-.3,1.7,2.9,Z1],wc,1);S([-bw,2.4,Z1-.3,bw,2.9,Z1],wc,1);S([-bw,0,Z1,bw,.25,Z1+.6],fc,1);
+    if(H.door2==='s'){if(H.d2Open)S([.6,.5,Z1-1.45,.68,2.38,Z1-.3],[.36,.26,.17,4],0);else S([-.6,.5,Z1-.22,.6,2.38,Z1-.08],[.36,.26,.17,4],1)}
+    if(H.door2==='b'){if(H.d2Open)S([-1.2,2.3,Z1-.28,1.2,2.4,Z1-.02],[.42,.43,.45,10],0);else S([-1.2,.5,Z1-.22,1.2,2.4,Z1-.1],[.42,.43,.45,10],1)}}
+  else S([-1.4,.5,Z1-.3,1.7,2.9,Z1],wc,1);
+  const fw=H.door==='b'?1.2:.6,dcl=[.36,.26,.17,4],gcl=[.42,.43,.45,10];S([1.4,.5,-2.7,1.7,2.9,-fw],wc,1);S([1.4,.5,fw,1.7,2.9,Z1-.3],wc,1);S([1.4,2.4,-fw,1.7,2.9,fw],wc,1);
+  if(H.door==='s'){if(H.dOpen)S([.25,.5,-.68,1.4,2.38,-.6],dcl,0);else{S([1.48,.5,-.6,1.62,2.38,.6],dcl,1);S([1.38,1.4,.35,1.48,1.5,.45],[.8,.7,.3,10],0)}}
+  if(H.door==='b'){if(H.dOpen)S([1.42,2.3,-1.2,1.68,2.4,1.2],gcl,0);else{S([1.5,.5,-1.2,1.62,2.4,1.2],gcl,1);for(let y=.8;y<2.4;y+=.35)S([1.62,y,-1.2,1.65,y+.03,1.2],[.32,.33,.35,10],0)}}
   S([-1.8,2.9,-3.1,1.8,3.15,Z1+.1],[.42,.26,.2,12],1);
   for(let k=0;k<lv;k++){const z=3+k*2.4+1.2;S([-1.68,1.3,z-.6,-1.62,2.2,z+.6],[.3,.4,.45,11],0)}
-  S([1.7,0,-.6,2.3,.25,.6],fc,1);
+  S([1.7,0,-fw,2.3,.25,fw],fc,1);
   S([-1.35,.5,-2.65,-.45,.95,-.65],[.55,.6,.7,14],1);S([-1.35,.95,-2.65,-.45,1.1,-2.2],[.9,.9,.92,14],0);
   S([.5,.5,-2.65,1.35,1.15,-2.1],[.6,.45,.25,4],1);
   if(hasMod('額外箱子'))S([.5,.5,2.1,1.35,1.15,2.65],[.55,.4,.22,4],1);
@@ -789,7 +795,7 @@ function buildHome(){
   if(hasMod('車頭')){S([-1.6,0,-5.4,1.6,.45,-3],[.15,.15,.16,10],1);S([-1.55,.45,-5.3,1.55,1.4,-3.05],[.55,.18,.14,10],1);S([-1.45,1.4,-4.4,1.45,2.3,-3.1],[.5,.16,.12,10],1);S([-1.4,1.45,-4.45,1.4,2.2,-4.38],[.25,.32,.38,11],0);S([-1.5,.5,-5.42,-1,.8,-5.38],[1,.95,.7,0],0);S([1,.5,-5.42,1.5,.8,-5.38],[1,.95,.7,0],0);for(const x of [-1.65,1.65])S([x-.2,0,-4.9,x+.2,.9,-4.1],[.1,.1,.1,10],0)}
   if(hasMod('自動砲塔')){S([-.5,3.15,-.5,.5,3.6,.5],[.3,.32,.3,10],0);S([-.25,3.6,-.25,.25,3.9,.25],[.25,.26,.25,10],0)}
   if(hasMod('集水器'))S([-1.2,3.15,1.4,-.2,4,2.4],[.25,.45,.7,10],0);
-  if(hasMod('窗戶')){S([-1.75,1.3,-.2,-1.68,2.2,1.6],[.3,.4,.45,11],0);S([-1,1.3,Z1-.02,.8,2.2,Z1+.05],[.3,.4,.45,11],0)}
+  if(hasMod('窗戶')){S([-1.75,1.3,-.2,-1.68,2.2,1.6],[.3,.4,.45,11],0);if(!(H.door2&&lv>=2))S([-1,1.3,Z1-.02,.8,2.2,Z1+.05],[.3,.4,.45,11],0)}
   homeParts=parts;const g=new Geo();for(const p of parts)g.box(...p.b,p.c);if(homeGeo)homeGeo.del();homeGeo=g.up();updHomeBoxes()}
 function updHomeBoxes(){homeBoxes=[];const H=G.home;if(H.mode!=='s')return;const q=((H.q%4)+4)%4;
   for(const p of homeParts){if(!p.s)continue;const [a,b,c,d,e,f]=p.b;let xs=[a,d],zs=[c,f];let X=[],Z=[];
@@ -912,7 +918,7 @@ function hurt(d,fx,fz,fall){const m=1.4-.8*P.health/100;
 let pumpT=0,boltT=0,lastHurt=9,hurtFx=0,enDelay=0,stepAcc=0,LIGHT=false,ADS=false,adsT=0,fireCd=0,reloadT=0,trigLatch=false,meleeT=0;
 const eyeH=()=>P.crouch?1.0:1.62;const pH=()=>P.crouch?1.15:1.75;
 const In={mx:0,mz:0,run:false,fire:false,jump:false,joyMag:0,keys:{}};
-let sprinting=false,inWater=false;
+let sprOut=0,sprinting=false,inWater=false;
 function fwd3(){const cp=Math.cos(P.pitch);return [-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp]}
 let VAULT=null,PICKO=null;
 function findVault(){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const h1=raycast(P.x,P.y+.5,P.z,fx,0,fz,1.4);if(!h1.b||h1.b.home)return null;const b=h1.b;const top=b.y1-P.y;if(top<.35||top>1.6)return null;
@@ -927,9 +933,9 @@ function updPlayer(dt){
   const wt=invW();inWater=isWater(cellAt(P.x,P.z));
   const wantRun=In.runJ||kk.ShiftLeft||kk.ShiftRight;
   if(wantRun&&ADS&&iz>.3){ADS=false;$$on('ads',false)}
-  sprinting=wantRun&&iz>.3&&P.en>1&&!P.crouch&&!ADS&&L>.2;
+  sprinting=wantRun&&iz>.3&&P.en>1&&!P.crouch&&!ADS&&L>.2&&!In.fire;if(sprinting)sprOut=.25;else sprOut-=dt;
   let sp=P.crouch?1.7:sprinting?6:3.5;if(ADS)sp*=.6;if(wt>HEAVYW)sp*=1-clamp((wt-HEAVYW)/45,0,.4);if(P.en<=0)sp=Math.min(sp,2.6);if(inWater)sp*=.55;
-  const drv=driving();if(drv)sp=(sprinting?9.5:5.5)*clamp(700/homeWeight(),.55,1);else if(G.home.mode==='m')sp=Math.min(sp,homeMaxSp());
+  const drv=driving();if(drv)sp=(sprinting?9.5:5.5)*clamp(1100/homeWeight(),.8,1);else if(G.home.mode==='m')sp=Math.min(sp,homeMaxSp());
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=Math.cos(P.yaw),rz=-Math.sin(P.yaw);
   const tvx=(fx*iz+rx*ix)*sp,tvz=(fz*iz+rz*ix)*sp;const k=Math.min(1,dt*(P.og?11:3));P.vx=lerp(P.vx,tvx,k);P.vz=lerp(P.vz,tvz,k);
   if(In.jump){In.jump=false;if(P.og&&!P.crouch&&P.en>2){P.vy=6.6;P.og=false;P.en-=2*m;enDelay=1}}
@@ -945,7 +951,7 @@ function updPlayer(dt){
   const H=G.home;
   if(H.mode==='m'){const dx=P.x-H.x,dz=P.z-H.z,d=Math.hypot(dx,dz);const R=5.5;
     if(d>R){const pull=d-R;if(drv){H.x+=dx/d*pull;H.z+=dz/d*pull;H.fuel=Math.max(0,H.fuel-pull*.025*(sprinting?1.4:1));engT+=pull;if(engT>4){engT=0;sfxAt('engine',H.x,H.z,40);makeNoise(H.x,H.z,sprinting?34:26,1)}if(H.fuel<=0)msg('汽油用完了，回到用拖的','#e8a33d')}
-    else if(P.en>0){const per=.006*homeWeight()/homeMaxSp()*(hasMod('輪子升級')?.6:1)*(hasMod('車頭')?1.15:1);H.x+=dx/d*pull;H.z+=dz/d*pull;P.en-=pull*per*m;enDelay=1;homeCreak+=pull;if(homeCreak>3){homeCreak=0;sfxAt('creak',H.x,H.z,20);makeNoise(H.x,H.z,24,1)}}
+    else if(P.en>0){const per=.0045*homeWeight()/homeMaxSp()*(hasMod('輪子升級')?.6:1)*(hasMod('車頭')?1.15:1);H.x+=dx/d*pull;H.z+=dz/d*pull;P.en-=pull*per*m;enDelay=1;homeCreak+=pull;if(homeCreak>3){homeCreak=0;sfxAt('creak',H.x,H.z,20);makeNoise(H.x,H.z,24,1)}}
       else{P.x=H.x+dx/d*R;P.z=H.z+dz/d*R;if(!tiredMsg){msg('能量耗盡，拖不動家了','#e8a33d');tiredMsg=1}}}
     else tiredMsg=0;
     const ty=Math.atan2(dx,dz);let dy=ty-H.yaw;while(dy>Math.PI)dy-=TAU;while(dy<-Math.PI)dy+=TAU;if(d>.5)H.yaw+=dy*Math.min(1,dt*3)}
@@ -988,7 +994,7 @@ function tryFire(dt){
   if(!In.fire){trigLatch=false;return}
   if(ACT&&ACT.cancelable!==false){ACT=null;msg('動作中斷')}
   if(!e||IT[e.id].t!=='gun'){if(meleeT<=0){meleeT=e&&e.id==='斧頭'?(durOf(e)>0?.55:1.25):.45;melee(e)}return}
-  const w=WD[e.id];if(reloadT>0)return;
+  const w=WD[e.id];if(reloadT>0||sprOut>0)return;
   if(!w.auto&&trigLatch)return;if(fireCd>0)return;
   if(durOf(e)<=0&&e.u!==P.w2){if(!trigLatch){trigLatch=true;sfx('click');msg('這把槍壞了（耐久 0），到家裡工作台修理','#ff8a70')}return}
   if(e.d.mag<=0){trigLatch=true;sfx('click');startReload();return}
@@ -1054,6 +1060,9 @@ function scanInteract(){const opts=[];const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3()
     PICKO=best?{x:best.x,y:best.y,z:best.z,n:best.it.id+(best.it.n>1?' ×'+best.it.n:'')}:null;
     if(best){const o=best,ch=bch;opts.unshift({l:'撿起 '+icoT(o.it.id)+o.it.id+(o.it.n>1?' ×'+o.it.n:''),f:()=>pickGround(ch,o)})}}
   for(const b of G.bags)if(Math.hypot(b.x-P.x,b.z-P.z)<2.2&&Math.abs(b.y-P.y)<2){opts.push({l:'查看 '+b.name,f:()=>openBagUI(b)});break}
+  {const H=G.home;if(H.mode==='s'){const [lx,lz]=homeLocal(P.x,P.z);const Z1=homeZ1();
+    if(H.door&&Math.abs(lx-1.55)<1.6&&Math.abs(lz)<(H.door==='b'?1.8:1.2))opts.push({l:H.dOpen?'關門':'開門',f:()=>{H.dOpen=!H.dOpen;buildHome();sfx('creak')}});
+    else if(H.door2&&H.door2!=='o'&&(H.lv||0)>=2&&Math.abs(lz-Z1+.15)<1.6&&Math.abs(lx)<(H.door2==='b'?1.8:1.2))opts.push({l:H.d2Open?'關門':'開門',f:()=>{H.d2Open=!H.d2Open;buildHome();sfx('creak')}})}}
   if(nearHome())opts.push({l:'家'+(G.home.mode==='m'?'（移動中）':''),f:openHome});
   const fx=P.x+f[0]*1.4,fz=P.z+f[2]*1.4;const t0=cellAt(P.x,P.z),t1=cellAt(fx,fz);const wt=isWater(t0)?t0:isWater(t1)?t1:-1;
   if(wt>=0){const sea=wt===C_SEA;
@@ -1433,7 +1442,13 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子',
   else if(tab==='箱子'){c=`<div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放進箱子</div>${listHTML(P.inv,'put',-1)}</div><div><h3>箱子 ${arrW(H.chest).toFixed(1)}/${chestCap()}kg</h3><div class="sub">點一下拿出來</div>${listHTML(H.chest,'take',-1)}</div></div>`}
   else if(tab==='建造'){c='<p class="sub">'+(insideHome()?'材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。':'<b style="color:#ff8a70">要進到家裡面才能建造設施；擴建要在家外面。</b>')+'</p>';
     {const lv=H.lv||0,cost={'木材':10+lv*6,'廢鐵':6+lv*4};const ok=lv<3&&Object.entries(cost).every(([k,v])=>avail(k)>=v);
-     c+=`<div class="card"><b>擴建房屋</b>　<span class="sub">目前 ${lv} / 3 級，每級 +2.4 公尺長、+90 公斤、箱子 +40 公斤、多 2 個設施空位</span><div>${lv>=3?'<span class="sub">已經最大了</span>':Object.entries(cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　')}</div>${H.pendExp?'<div class="sub" style="color:#e8a33d">等待中：離家遠一點就會完成並扣材料</div><div class="row"><button class="b red" data-a="cancelexp">取消擴建</button></div>':lv<3?`<div class="row"><button class="b acc" data-a="expand"${ok?'':' disabled'}>擴建</button></div>`:''}</div>`}
+     c+=`<div class="card"><b>擴建房屋</b>　<span class="sub">目前 ${lv} / 3 級，每級 +2.4 公尺長、+90 公斤、箱子 +40 公斤、多 2 個設施空位</span><div>${lv>=3?'<span class="sub">已經最大了</span>':Object.entries(cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　')}</div>${H.pendExp?'<div class="sub" style="color:#e8a33d">等待中：離家遠一點就會完成並扣材料</div><div class="row"><button class="b red" data-a="cancelexp">取消擴建</button></div>':`<div class="row">${lv<3?`<button class="b acc" data-a="expand"${ok?'':' disabled'}>擴建</button>`:''}${lv>0?'<button class="b" data-a="shrink">縮小</button>':''}</div>`}${H.pendExp===-1?'':''}</div>`;
+     c=c.replace('等待中：離家遠一點就會完成並扣材料',H.pendExp===-1?'等待中：離家遠一點就會縮小（退回一半材料）':'等待中：離家遠一點就會完成並扣材料').replace('取消擴建',H.pendExp===-1?'取消縮小':'取消擴建');}
+    {const dc={s:{'木材':4},b:{'木材':8,'廢鐵':4},o:{'木材':2}},cs=t=>Object.entries(dc[t]).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k}${v}</span>`).join(' '),nm={'':'沒裝門',o:'只開門口',s:'小門',b:'大門'};
+     const btn=(slot,t,cur)=>t===cur?`<button class="b acc" disabled>${nm[t]}</button>`:`<button class="b" data-a="door" data-s="${slot}" data-t="${t}">${t?nm[t]+' '+cs(t):'拆掉門'}</button>`;
+     c+=`<div class="card"><b>家的門</b>　<span class="sub">小門：一人寬，能關起來擋殭屍的酸液。大門：兩倍寬，像車庫門。門在家裡面看「開門／關門」按鈕。</span>
+     <div class="sub">前門口：${nm[H.door||'']}</div><div class="row">${btn(1,'',H.door||'')}${btn(1,'s',H.door||'')}${btn(1,'b',H.door||'')}</div>
+     ${(H.lv||0)>=2?`<div class="sub">後門口（第 2 級以上才能開）：${nm[H.door2||'']}</div><div class="row">${btn(2,'',H.door2||'')}${btn(2,'o',H.door2||'')}${btn(2,'s',H.door2||'')}${btn(2,'b',H.door2||'')}</div>`:'<div class="sub">家擴建到第 2 級後，可以在後面多開一個門口</div>'}</div>`}
     for(const n in MODS){const m=MODS[n],b=hasMod(n);const cost=Object.entries(m.cost).map(([k,v])=>`<span style="color:${avail(k)>=v?'#9fdc7a':'#ff8a70'}">${k} ${avail(k)}/${v}</span>`).join('　');
       const ok=!b&&(!m.need||hasMod(m.need))&&Object.entries(m.cost).every(([k,v])=>avail(k)>=v);c+=`<div class="card"><b>${n}</b>${m.need&&!hasMod(m.need)?`　<span class="sub">（要先建造${m.need}）</span>`:''}　<span class="sub">+${m.w} 公斤</span><div>${m.d}</div><div>${b?'<span class="sub">已建造</span>':cost}</div>${b?'':`<div class="row"><button class="b acc" data-a="build" data-n="${n}"${ok?'':' disabled'}>建造</button></div>`}</div>`}}
   else{c='<p class="sub">'+(insideHome()?'':'<b style="color:#ff8a70">要進到家裡面才能製作。</b>')+'需要先建造對應設施。材料從背包和箱子一起扣，成品放進背包（太重就放箱子）。</p>';
@@ -1502,7 +1517,14 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'sleep':sleep(+b.dataset.h);return;
   case 'drive':{const H=G.home;H.drive=H.drive===false;msg(H.drive?((H.fuel||0)>0?'改成開車':'改成開車（但沒有汽油，還是只能用拖的）'):'改成用拖的');break}
   case 'fuel':{const H=G.home;let n=0;while((H.fuel||0)<=30&&(countIn(P.inv,'汽油')+countIn(H.chest,'汽油'))>0){if(!takeFrom(P.inv,'汽油',1))takeFrom(H.chest,'汽油',1);H.fuel=(H.fuel||0)+10;n++}if(n){sfx('splash');msg('加了 '+n+' 桶汽油','#9fdc7a')}break}
-  case 'cancelexp':{G.home.pendExp=0;msg('已取消擴建');break}
+  case 'cancelexp':{const sh=G.home.pendExp===-1;G.home.pendExp=0;msg(sh?'已取消縮小':'已取消擴建');break}
+  case 'shrink':{const H=G.home,lv=H.lv||0;if(lv<=0||H.pendExp)break;if(!outsideHome()){msg('要在家外面才能縮小','#ff8a70');break}
+    const fac=H.mods.filter(m=>['爐灶','熔爐','工作台','蒸餾器'].includes(m)).length;if(fac>4+(lv-1)*2){msg('設施太多，縮小後放不下','#ff8a70');break}
+    H.pendExp=-1;sfx('ui');msg('離家遠一點就會縮小（退回一半材料）','#e8a33d');break}
+  case 'door':{const H=G.home,sl=b.dataset.s,t=b.dataset.t,dc={s:{'木材':4},b:{'木材':8,'廢鐵':4},o:{'木材':2}};
+    if(t){if(!Object.entries(dc[t]).every(([k,v])=>countIn(P.inv,k)+countIn(H.chest,k)>=v)){msg('材料不夠','#ff8a70');break}for(const [k,v] of Object.entries(dc[t])){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(H.chest,k,v-fi)}}
+    if(sl==='1'){H.door=t;H.dOpen=false}else{H.door2=t;H.d2Open=false}
+    if(insideHome()&&t==='b'){}buildHome();sfx('chop');msg(t?'門裝好了':'門拆掉了','#9fdc7a');break}
   case 'expand':{const H=G.home,lv=H.lv||0;if(lv>=3||H.pendExp)break;if(!outsideHome()){msg('要在家外面才能擴建','#ff8a70');break}H.pendExp=1;sfx('ui');msg('離家遠一點就會完成擴建（完成時才扣材料）','#e8a33d');break}
   case 'build':{if(!insideHome()){msg('要在家裡面才能建造','#ff8a70');break}const n=b.dataset.n,m=MODS[n];if(!Object.entries(m.cost).every(([k,v])=>countIn(P.inv,k)+countIn(G.home.chest,k)>=v))break;for(const [k,v] of Object.entries(m.cost)){const fromInv=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fromInv);takeFrom(G.home.chest,k,v-fromInv)}
     G.home.mods.push(n);buildHome();sfx('chop');msg('建造完成：'+n,'#9fdc7a');break}
@@ -1630,7 +1652,8 @@ function update(dt){
   adsT=clamp(adsT+(ADS?dt*7:-dt*7),0,1);
   updPlayer(dt);if(dead)return;tryFire(dt);updReload(dt);updAction(dt);
   spawnZombies(dt);updZombies(dt);updProj(dt);updTurret(dt);
-  {const H=G.home;if(H.pendExp&&outsideHome(3)){H.pendExp=0;const lv=H.lv||0,cost={'木材':10+lv*6,'廢鐵':6+lv*4};if(!Object.entries(cost).every(([k,v])=>countIn(P.inv,k)+countIn(H.chest,k)>=v)){msg('材料不夠，擴建取消','#ff8a70');return}for(const [k,v] of Object.entries(cost)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(H.chest,k,v-fi)}H.lv=lv+1;buildHome();sfx('crash');msg('家擴建完成（第 '+H.lv+' 級）','#9fdc7a')}}
+  {const H=G.home;if(H.pendExp===-1&&outsideHome(3)){H.pendExp=0;const lv=(H.lv||1)-1;const cap=100+(hasMod('額外箱子')?80:0)+lv*40;if(arrW(H.chest)>cap){msg('箱子東西太多，縮小取消','#ff8a70');return}H.lv=lv;if(lv<2){H.door2='';H.d2Open=false}const ref={'木材':Math.floor((10+lv*6)/2),'廢鐵':Math.floor((6+lv*4)/2)};for(const [k,v] of Object.entries(ref))addTo(H.chest,k,v);buildHome();sfx('crash');msg('家縮小了（第 '+lv+' 級），退回 木材'+ref['木材']+'、廢鐵'+ref['廢鐵']+' 到箱子','#9fdc7a');return}
+  if(H.pendExp>0&&outsideHome(3)){H.pendExp=0;const lv=H.lv||0,cost={'木材':10+lv*6,'廢鐵':6+lv*4};if(!Object.entries(cost).every(([k,v])=>countIn(P.inv,k)+countIn(H.chest,k)>=v)){msg('材料不夠，擴建取消','#ff8a70');return}for(const [k,v] of Object.entries(cost)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeFrom(H.chest,k,v-fi)}H.lv=lv+1;buildHome();sfx('crash');msg('家擴建完成（第 '+H.lv+' 級）','#9fdc7a')}}
   const H=G.home;if(hasMod('集水器')&&H.mode==='s'){H.wc+=dt;if(H.wc>150){H.wc=0;if(countIn(H.chest,'瓶裝水')<6)addTo(H.chest,'瓶裝水',1)}}
   if(LIGHT&&countIn(P.inv,'手電筒')<=0){LIGHT=false;$$on('light',false)}
   scanT-=dt;if(scanT<=0){scanT=.15;scanInteract()}
@@ -1653,7 +1676,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='35';const si=document.getElementById('sinfo');
+(()=>{const V='36';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
