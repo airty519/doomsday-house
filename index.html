@@ -36,7 +36,7 @@ button{font:inherit;color:inherit}
 <style>
 #hud{position:fixed;inset:0;pointer-events:none;display:none;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
 #stats{position:absolute;left:12%;top:17%;width:200px;display:grid;gap:3px;transform-origin:center;padding:4px}
-#hud.edit #stats,#hud.edit #ammo,#hud.edit #prompt{pointer-events:auto;outline:2px dashed rgba(236,230,212,.6);outline-offset:2px}#hud.edit .sel{outline-color:var(--acc)!important}
+#hud.edit #stats,#hud.edit #ammo,#hud.edit #prompt,#hud.edit #noise{pointer-events:auto;outline:2px dashed rgba(236,230,212,.6);outline-offset:2px}#hud.edit .sel{outline-color:var(--acc)!important}
 .st{display:grid;grid-template-columns:34px 1fr 30px;align-items:center;gap:5px;font-size:12px;text-shadow:0 1px 2px #000}
 .st i{height:7px;background:rgba(0,0,0,.5);border-radius:4px;overflow:hidden;display:block;border:1px solid rgba(255,255,255,.12)}
 .st i b{display:block;height:100%;width:50%;border-radius:4px}
@@ -68,7 +68,7 @@ button{font:inherit;color:inherit}
 #hitm::before,#hitm::after{content:"";position:absolute;left:50%;top:0;width:2px;height:100%;background:#fff;transform:rotate(45deg)}#hitm::after{transform:rotate(-45deg)}
 #hurt{position:absolute;inset:0;background:radial-gradient(circle,transparent 45%,rgba(190,20,10,.65));opacity:0}
 #fade{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .6s}
-#noise i{grid-column:2/4}#noise b{background:#c9c1a6;width:0}
+#noise{position:absolute;left:50%;top:95%;width:220px;grid-template-columns:34px 1fr;transform-origin:center}#noise b{background:#c9c1a6;width:0}
 #ring{position:absolute;inset:0;width:100%;height:100%}
 #fps{position:absolute;right:8px;top:44px;font-size:11px;color:var(--dim)}
 </style>
@@ -81,6 +81,7 @@ button{font:inherit;color:inherit}
   <div id="xh"></div><div id="rdot"></div><div id="holo"></div><div id="hitm"></div>
   <div id="actbar"><span></span><i><b></b></i></div>
   <div id="prompt"></div>
+  <div id="noise" class="st"><span>噪音</span><i><b></b></i></div>
   <div id="ilabel" style="position:absolute;transform:translate(-50%,-100%);background:rgba(0,0,0,.6);color:#f3e7cc;font-size:13px;padding:3px 8px;border-radius:6px;white-space:nowrap;display:none;border:1px solid rgba(232,163,61,.6)"></div>
   <div id="ammo"><div class="am1"><span class="ic" id="aic"></span><div><b></b><small></small></div></div><div class="chips" id="chips"></div></div>
   <div id="fps"></div>
@@ -174,7 +175,7 @@ window.addEventListener('error',e=>{const el=$('err');el.style.display='block';e
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 /* ================= 設定 ================= */
-const DEF_LAYOUT={joy:{x:13,y:70,s:150},fire:{x:88,y:60,s:88},ads:{x:76,y:74,s:62},jump:{x:93,y:84,s:56},crouch:{x:83,y:90,s:52},run:{off:118,s:60},fire2:{x:31,y:42,s:74},stats:{x:12,y:17,s:100},prompt:{x:50,y:62,s:100},ammo:{x:80,y:10,s:100},reload:{x:67,y:85,s:52},inv:{x:56,y:89,s:50},light:{x:46,y:89,s:46},menu:{x:96,y:9,s:44}};
+const DEF_LAYOUT={joy:{x:13,y:70,s:150},fire:{x:88,y:60,s:88},ads:{x:76,y:74,s:62},jump:{x:93,y:84,s:56},crouch:{x:83,y:90,s:52},run:{off:118,s:60},fire2:{x:31,y:42,s:74},stats:{x:12,y:17,s:100},prompt:{x:50,y:62,s:100},noise:{x:50,y:95,s:100},ammo:{x:80,y:10,s:100},reload:{x:67,y:85,s:52},inv:{x:56,y:89,s:50},light:{x:46,y:89,s:46},menu:{x:96,y:9,s:44}};
 const DEF_SET={sens:1,adsSens:.8,alpha:.85,vol:.8,scale:0,view:2,fov:75,touch:'auto',autoRun:true,showFps:false,forceLand:true,shadow:true,layout:null};
 let SET=Object.assign({},DEF_SET);
 try{Object.assign(SET,JSON.parse(LS.get('mx_set')||'{}'))}catch(e){}
@@ -1074,11 +1075,11 @@ function die(){if(dead)return;dead=true;sfx('hurt');
   openPanel('death')}
 function respawn(){dead=false;const H=G.home;const a=homeYaw();P.x=H.x+Math.cos(a)*3.2;P.z=H.z-Math.sin(a)*3.2;P.y=0;P.vy=0;P.hp=70;P.en=60;P.food=Math.max(P.food,40);P.water=Math.max(P.water,40);P.health=Math.max(P.health,50);
   G.zombies=G.zombies.filter(z=>Math.hypot(z.x-H.x,z.z-H.z)>60);PROJ.length=0;G.grace=20;closePanel();msg('你在家附近醒來，遺物留在倒下的地方（指南針紅點）','#e8a33d')}
-function sleep(){const H=G.home;if(H.mode!=='s'){openPanel('home','家');return msg('家要先停下（靜）才能睡覺')}
+function sleep(hrs){hrs=hrs||8;const H=G.home;if(H.mode!=='s'||!insideHome())return msg('要在停好的家裡面才能睡覺','#ff8a70');
   for(const z of G.zombies)if(!z.dead&&(z.st==='combat'||Math.hypot(z.x-H.x,z.z-H.z)<25))return msg('附近有殭屍，睡不著','#ff6a50');
-  const hrs=8;$('fade').style.opacity=1;setTimeout(()=>{G.time+=hrs;while(G.time>=24){G.time-=24;G.day++}
-    P.food=Math.max(0,P.food-hrs*2.2);P.water=Math.max(0,P.water-hrs*3);P.en=100;P.hp=Math.min(100,P.hp+hrs*6);P.health=Math.min(100,P.health+hrs*1.2+(hasMod('窗戶')?6:0));
-    if(hasMod('集水器'))addTo(H.chest,'瓶裝水',2);G.zombies=[];PROJ.length=0;G.grace=15;save();renderPanel();msg('睡了 8 小時，精神飽滿','#9fdc7a');$('fade').style.opacity=0},650)}
+  $('fade').style.opacity=1;setTimeout(()=>{G.time+=hrs;while(G.time>=24){G.time-=24;G.day++}
+    P.food=Math.max(0,P.food-hrs*2.2);P.water=Math.max(0,P.water-hrs*3);P.en=Math.min(100,P.en+hrs*15);P.hp=Math.min(100,P.hp+hrs*6);P.health=Math.min(100,P.health+hrs*1.5*(hasMod('窗戶')?1.5:1));
+    if(hasMod('集水器'))addTo(H.chest,'瓶裝水',Math.floor(hrs/4));G.zombies=[];PROJ.length=0;G.grace=15;save();renderPanel();msg('睡了 '+hrs+' 小時','#9fdc7a');$('fade').style.opacity=0},650)}
 
 /* ================= 第一人稱模型 ================= */
 const VMI={'手槍':{ry:.05,mz:-.2,gz:-.15,mg:-.02},'衝鋒槍':{ry:.06,mz:-.42,gz:-.33,mg:-.15},'突擊步槍':{ry:.065,mz:-.68,gz:-.45,mg:-.18},'霰彈槍':{ry:.045,mz:-.7,gz:-.42,mg:-.25},'機關槍':{ry:.08,mz:-.85,gz:-.5,mg:-.18},'狙擊槍':{ry:.04,mz:-.95,gz:-.5,mg:-.15}};
@@ -1313,7 +1314,7 @@ function drawZ(z){if(Math.abs(z.x-P.x)>100||Math.abs(z.z-P.z)>100)return;const T
     _z.set(tb);T(_z,sd*.34*w,.6*h,0);RX(_z,z.st==='combat'?-.35-(z.atk>0?.9:0):-.15-sw*sd*.35);RZ(_z,sd*.08);T(_z,0,-.66*h,0);SC(_z,.11,.12,.13);draw(CUBE,_z,sk,ZEM)}}
 /* ================= HUD ================= */
 const STN=[['體力','hp','#d9534a'],['能量','en','#e8c23d'],['飽食','food','#d9893d'],['水分','water','#4aa3d9'],['健康','health','#6cc05a']];
-$('stats').innerHTML=STN.map(s=>`<div class="st"><span>${s[0]}</span><i><b id="sb_${s[1]}" style="background:${s[2]}"></b></i><span id="sv_${s[1]}"></span></div>`).join('')+'<div class="st"><span>護甲</span><i><b id="sb_armor" style="background:#a9b4bf"></b></i><span id="sv_armor"></span></div><div class="st" id="noise"><span>噪音</span><i><b></b></i></div>';
+$('stats').innerHTML=STN.map(s=>`<div class="st"><span>${s[0]}</span><i><b id="sb_${s[1]}" style="background:${s[2]}"></b></i><span id="sv_${s[1]}"></span></div>`).join('')+'<div class="st"><span>護甲</span><i><b id="sb_armor" style="background:#a9b4bf"></b></i><span id="sv_armor"></span></div>';
 let xhS=1,lastChips='',lastIco=null,hudT=0,fpsN=0,fpsT=0;
 function hud(dt){hurtFx=Math.max(0,hurtFx-dt*1.6);hitT-=dt;
   $('hurt').style.opacity=Math.max(hurtFx,P.hp<25?.35+.25*Math.sin(performance.now()/250):0);
@@ -1425,7 +1426,8 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子',
   let c='';const avail=id=>countIn(P.inv,id)+countIn(H.chest,id);
   if(tab==='家'){const per=.006*homeWeight()/homeMaxSp()*(hasMod('輪子升級')?.6:1);
     c=`<div class="kv"><span>模式</span><b>${H.mode==='s'?'靜（停放）':'動（拖行中）'}</b><span>家的重量</span><b>${homeWeight().toFixed(0)} 公斤</b><span>拖行速度上限</span><b>${homeMaxSp().toFixed(1)} 公尺/秒</b><span>拖行耗能</span><b>每公尺 ${per.toFixed(2)} 能量</b><span>箱子</span><b>${arrW(H.chest).toFixed(1)} / ${chestCap()} 公斤</b>${hasMod('車頭')?`<span>汽油</span><b>${(H.fuel||0).toFixed(1)} / 40 公升${(H.fuel||0)>0&&H.drive!==false?'（動模式時走路跑步＝開車）':''}</b>`:''}<span>設施</span><b>${H.mods.length?H.mods.join('、'):'只有床和箱子'}</b></div>
-    <div class="row"><button class="b acc" data-a="mode">${H.mode==='s'?'切換成「動」：拖著家走':'切換成「靜」：在這裡停下'}</button>${hasMod('車頭')?`<button class="b${H.drive!==false?' acc':''}" data-a="drive">${H.drive!==false?'移動方式：開車（點切換成拖）':'移動方式：用拖的（點切換成開車）'}</button>`:''}${hasMod('車頭')?`<button class="b" data-a="fuel"${avail('汽油')>0&&(H.fuel||0)<39.9?'':' disabled'}>加汽油（有 ${avail('汽油')} 桶）</button>`:''}${H.mode==='s'?'<button class="b" data-a="rot">轉向 90°</button><button class="b" data-a="sleep">上床睡 8 小時</button>':''}</div>
+    ${(()=>{const ins=insideHome(),out=outsideHome();const dis=(c,why)=>c?'':` disabled title="${why}"`;return `<div class="row"><button class="b acc" data-a="mode"${dis(out,'')}>${H.mode==='s'?'切換成「動」：拖著家走':'切換成「靜」：在這裡停下'}${out?'':'（要在屋外）'}</button><button class="b" data-a="rot"${dis(out&&H.mode==='s','')}>轉向 90°${out?'':'（要在屋外）'}</button></div><div class="row">${[8,5,2].map(h=>`<button class="b" data-a="sleep" data-h="${h}"${dis(ins&&H.mode==='s','')}>睡 ${h} 小時</button>`).join('')}${ins?'':'<span class="sub">（要在停好的家裡面才能睡）</span>'}</div>`})()}
+    <div class="row">${hasMod('車頭')?`<button class="b${H.drive!==false?' acc':''}" data-a="drive">${H.drive!==false?'移動方式：開車（點切換成拖）':'移動方式：用拖的（點切換成開車）'}</button>`:''}${hasMod('車頭')?`<button class="b" data-a="fuel"${avail('汽油')>0&&(H.fuel||0)<39.9?'':' disabled'}>加汽油（有 ${avail('汽油')} 桶）</button>`:''}</div>
     <p class="sub">「動」模式：走遠就會用繩子拖著家前進，越重越慢、越耗能量，也會發出很大的聲音。「靜」模式才能睡覺、集水。</p>`}
   else if(tab==='箱子'){c=`<div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放進箱子</div>${listHTML(P.inv,'put',-1)}</div><div><h3>箱子 ${arrW(H.chest).toFixed(1)}/${chestCap()}kg</h3><div class="sub">點一下拿出來</div>${listHTML(H.chest,'take',-1)}</div></div>`}
   else if(tab==='建造'){c='<p class="sub">'+(insideHome()?'材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。':'<b style="color:#ff8a70">要進到家裡面才能建造設施；擴建要在家外面。</b>')+'</p>';
@@ -1496,7 +1498,7 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'mode':{const H=G.home;if(!outsideHome()){msg('要在家外面才能切換動／靜','#ff8a70');break}if(H.mode==='s'){H.mode='m';H.yaw=H.q*Math.PI/2;updHomeBoxes();msg('家進入「動」模式：走開就會拖著家走','#e8a33d')}
     else{H.mode='s';H.q=((Math.round(H.yaw/(Math.PI/2))%4)+4)%4;updHomeBoxes();msg('家停下了（靜）')}break}
   case 'rot':{const H=G.home;if(Math.hypot(P.x-H.x,P.z-H.z)<3.8){msg('先走到家外面再轉向');break}H.q=(H.q+1)%4;updHomeBoxes();break}
-  case 'sleep':sleep();return;
+  case 'sleep':sleep(+b.dataset.h);return;
   case 'drive':{const H=G.home;H.drive=H.drive===false;msg(H.drive?((H.fuel||0)>0?'改成開車':'改成開車（但沒有汽油，還是只能用拖的）'):'改成用拖的');break}
   case 'fuel':{const H=G.home;let n=0;while((H.fuel||0)<=30&&(countIn(P.inv,'汽油')+countIn(H.chest,'汽油'))>0){if(!takeFrom(P.inv,'汽油',1))takeFrom(H.chest,'汽油',1);H.fuel=(H.fuel||0)+10;n++}if(n){sfx('splash');msg('加了 '+n+' 桶汽油','#9fdc7a')}break}
   case 'cancelexp':{G.home.pendExp=0;msg('已取消擴建');break}
@@ -1539,7 +1541,7 @@ window.addEventListener('pagehide',()=>{if(running)save()});document.addEventLis
 
 /* ================= 輸入 ================= */
 const tl=$('tl');let editMode=false,editSel=null,editDrag=null;const ptrs=new Map();let joyOn=false,runOn=false;
-const HUDED={stats:$('stats'),ammo:$('ammo'),prompt:$('prompt')};
+const HUDED={stats:$('stats'),ammo:$('ammo'),prompt:$('prompt'),noise:$('noise')};
 function runPos(){const J=SET.layout.joy,R=SET.layout.run;return {x:J.x/100*VW(),y:J.y/100*VH()-R.off,r:R.s/2}}
 function applyLayout(){orient();
   for(const el of tl.querySelectorAll('.tb')){const k=el.dataset.k,L=SET.layout[k];if(!L)continue;el.style.width=el.style.height=L.s+'px';el.style.fontSize=Math.max(11,L.s*.24)+'px';el.style.opacity=SET.alpha;
@@ -1564,7 +1566,7 @@ function updJoy(p,e){const q=PT(e);const rp=runPos();const on=Math.hypot(q.x-rp.
 function layoutPrompt(){const el=$('prompt'),L=SET.layout.prompt;if(!L)return;el.style.flexDirection=SET.promptDir==='left'?'row-reverse':'row';const bs=[...el.children];
   const f=bs[0];const cx=f?(f.offsetLeft+f.offsetWidth/2):0;el.style.transformOrigin=cx+'px 19px';el.style.transform=`translate(${-cx}px,-19px) scale(${L.s/100})`;$('eddir').style.display=editSel==='prompt'?'':'none';$('eddir').textContent='排列：往'+(SET.promptDir==='left'?'左':'右')}
 function selectEdit(k){editSel=k;for(const x of tl.querySelectorAll('.tb'))x.classList.toggle('sel',x.dataset.k===k);for(const h in HUDED)HUDED[h].classList.toggle('sel',h===k);
-  const nm={joy:'搖桿',run:'跑（只能上下調整）',stats:'狀態列',ammo:'子彈顯示',prompt:'互動提示'}[k]||(tl.querySelector(`[data-k="${k}"]`)||{}).textContent||k;$('edname').textContent=nm;sldSet($('edsize'),SET.layout[k].s);applyLayout()}
+  const nm={joy:'搖桿',run:'跑（只能上下調整）',stats:'狀態列',ammo:'子彈顯示',prompt:'互動提示',noise:'噪音條'}[k]||(tl.querySelector(`[data-k="${k}"]`)||{}).textContent||k;$('edname').textContent=nm;sldSet($('edsize'),SET.layout[k].s);applyLayout()}
 function editStart(k,e){selectEdit(k);const q=PT(e),L=SET.layout[k];if(k==='run')editDrag={id:e.pointerId,run:true};else editDrag={id:e.pointerId,k,ox:q.x-L.x/100*VW(),oy:q.y-L.y/100*VH()}}
 document.addEventListener('pointermove',e=>{if(!editMode||!editDrag||editDrag.id!==e.pointerId)return;const q=PT(e);
   if(editDrag.run){const J=SET.layout.joy;SET.layout.run.off=clamp(J.y/100*VH()-q.y,J.s/2+SET.layout.run.s/2,VH()*.8)}
@@ -1650,7 +1652,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='30';const si=document.getElementById('sinfo');
+(()=>{const V='31';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
