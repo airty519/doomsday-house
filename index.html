@@ -193,7 +193,7 @@ const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k
 
 /* ================= 設定 ================= */
 const DEF_LAYOUT={joy:{x:13,y:70,s:150},fire:{x:88,y:60,s:88},ads:{x:76,y:74,s:62},jump:{x:93,y:84,s:56},crouch:{x:83,y:90,s:52},run:{off:118,s:60},fire2:{x:31,y:42,s:74},stats:{x:12,y:17,s:100},prompt:{x:50,y:62,s:100},noise:{x:50,y:95,s:100},ammo:{x:80,y:10,s:100},reload:{x:67,y:85,s:52},inv:{x:56,y:89,s:50},light:{x:46,y:89,s:46},menu:{x:96,y:9,s:44}};
-const DEF_SET={sens:1,adsSens:.8,alpha:.85,vol:.8,scale:0,view:2,fov:75,touch:'auto',autoRun:true,showFps:false,forceLand:true,shadow:true,vib:true,adsRunCancel:true,layout:null};
+const DEF_SET={sens:1,adsSens:.8,alpha:.85,vol:.8,scale:0,view:2,fov:75,touch:'auto',autoRun:true,showFps:false,forceLand:true,shadow:true,vib:true,aim:1,adsRunCancel:true,layout:null};
 let SET=Object.assign({},DEF_SET);
 try{Object.assign(SET,JSON.parse(LS.get('mx_set')||'{}'))}catch(e){}
 if(!SET.layout)SET.layout=JSON.parse(JSON.stringify(DEF_LAYOUT));
@@ -1001,7 +1001,14 @@ function findVault(){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const h1=rayc
   const fur=!!(b.c||b.t);const h2=raycast(P.x,b.y1+.35,P.z,fx,0,fz,h1.t+(fur?2.2:.6));let glass=null,d0=h1.t+.4,top2=b.y1;if(h2.b){if(h2.b.gl){glass=h2.b;if(fur){d0=h2.t+.5;top2=Math.max(top2,h2.b.y0)}}else if(!fur)return null}
   for(let d=d0;d<d0+2.6;d+=.2){const x=P.x+fx*d,z=P.z+fz*d;if(!blockedAt(x,z,.33,P.y+.35,1.5)){query(x-.33,z-.33,x+.33,z+.33,QB2);let sup=groundAt(x,z);for(const q of QB2)if(q.y1<=P.y+.3&&q.y1>sup)sup=q.y1;if(sup<P.y-2)return null;return {x,z,y:sup,top:top2,glass}}}return null}
 function startVault(v){if(v.glass){breakGlass(v.glass,false)}VAULT={t:0,dur:.65,sx:P.x,sy:P.y,sz:P.z,ex:v.x,ey:v.y,ez:v.z,top:v.top};makeNoise(P.x,P.z,10,1);sfx('swing',0,.4)}
-function updPlayer(dt){
+function aimAssist(dt){const lv=SET.aim;if(!lv||VAULT||!(In.fire||ADS))return;const e=eqItem();if(!e||IT[e.id].t!=='gun')return;
+  const cone=lv===2?.17:.1,rate=lv===2?7:3.2,ey=P.y+eyeH(),f=fwd3();let best=null,bs=cone;
+  for(const z of G.zombies){if(z.dead)continue;const T=ZT[z.type],ty=z.y+1.25*T.sc[1],dx=z.x-P.x,dy=ty-ey,dz=z.z-P.z,L=Math.hypot(dx,dy,dz);if(L>70||L<1.5)continue;
+    const dot=(dx*f[0]+dy*f[1]+dz*f[2])/L;if(dot<.9)continue;const ang=Math.acos(Math.min(1,dot));if(ang>=bs)continue;
+    const h=raycast(P.x,ey,P.z,dx/L,dy/L,dz/L,L-.5);if(h.b)continue;best={dx,dy,dz,L};bs=ang}
+  if(!best)return;const ty=Math.atan2(-best.dx,-best.dz),tp=Math.asin(best.dy/best.L);let dy2=ty-P.yaw;while(dy2>Math.PI)dy2-=TAU;while(dy2<-Math.PI)dy2+=TAU;
+  const k=Math.min(1,dt*rate);P.yaw+=dy2*k;P.pitch=clamp(P.pitch+(tp-P.pitch)*k*.8,-1.5,1.5)}
+function updPlayer(dt){aimAssist(dt);
   if(VAULT){const V=VAULT;V.t+=dt;const k=Math.min(1,V.t/V.dur),e=k*k*(3-2*k);P.x=lerp(V.sx,V.ex,e);P.z=lerp(V.sz,V.ez,e);P.y=lerp(V.sy,V.ey,e)+Math.sin(k*Math.PI)*Math.max(.3,V.top+.25-Math.max(V.sy,V.ey));P.vy=0;P.vx=P.vz=0;if(k>=1){VAULT=null;P.og=true;sfx('step',0,.6)}return}
   const m=1.4-.8*P.health/100;
   let ix=In.mx,iz=In.mz;const kk=In.keys;if(kk.KeyW)iz+=1;if(kk.KeyS)iz-=1;if(kk.KeyA)ix-=1;if(kk.KeyD)ix+=1;
@@ -1581,7 +1588,7 @@ function setHTML(){const s=SET;const sl=(k,l,mn,mx,st)=>`<div class="srow"><span
   const sel=(k,l,opts)=>`<div class="srow"><span>${l}</span><div class="seg">${opts.map(o=>`<button class="b${String(s[k])===String(o[0])?' on':''}" data-a="opt" data-k="${k}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div><span></span></div>`;
   return `<div class="pb"><div class="ph"><h2>選單</h2><button class="b acc" data-a="close">繼續遊戲</button></div><div class="pc set">
   <div class="row"><button class="b" data-a="inv">背包</button>${nearHome()?'<button class="b" data-a="home">家</button>':''}<button class="b" data-a="edit">調整按鍵位置</button><button class="b" data-a="fs">全螢幕</button></div>
-  <h3>操作</h3>${sl('sens','視角靈敏度',.2,3,.05)}${sl('adsSens','瞄準靈敏度',.2,1.5,.05)}${sl('alpha','按鍵透明度',.15,1,.05)}${sel('vib','手機震動',[['true','開'],['false','關']])}${sel('adsRunCancel','瞄準時跑步取消瞄準',[['true','開'],['false','關']])}
+  <h3>操作</h3>${sl('sens','視角靈敏度',.2,3,.05)}${sl('adsSens','瞄準靈敏度',.2,1.5,.05)}${sl('alpha','按鍵透明度',.15,1,.05)}${sel('aim','輔助瞄準',[[0,'無'],[1,'弱'],[2,'強']])}${sel('vib','手機震動',[['true','開'],['false','關']])}${sel('adsRunCancel','瞄準時跑步取消瞄準',[['true','開'],['false','關']])}
   <h3>畫面與聲音</h3>${sel('scale','畫質',[[0,'自動'],[.5,'低'],[.7,'中'],[1,'高']])}${sel('shadow','陰影',[['true','開'],['false','關']])}${sl('view','可視距離',1,3,1)}${sl('vol','音量',0,1,.05)}
   <details><summary class="sub" style="margin:10px 0;cursor:pointer">進階設定</summary>${sl('fov','視野角度',60,100,1)}${sel('touch','觸控按鍵',[['auto','自動'],['on','開'],['off','關']])}${sel('forceLand','直拿轉橫向',[['true','開'],['false','關']])}${sel('showFps','顯示 FPS',[['false','關'],['true','開']])}</details>
   <h3>存檔</h3><p class="sub">會自動存檔，下次打開按「繼續遊戲」即可。</p>
@@ -1819,11 +1826,11 @@ function showStart(){orient();$('start').style.display='flex';$('hud').style.dis
   let conf=false;$('bn').onclick=()=>{if(has&&!conf){conf=true;$('bn').textContent='確定？舊存檔會被覆蓋';return}newGame();startGame();tipsStart();save()}}
 $('hud').style.zIndex=6;tl.style.zIndex=5;
 showStart();requestAnimationFrame(frame);
-window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,sleep,SET,findVault,startVault,raycast,regenChunk,mkZombie,updZombies,WX,WXT,buildHome,hash,get ACT(){return ACT},IT,isPistol,updHomeBoxes,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome};
+window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,sleep,SET,In,groundAt,findVault,startVault,raycast,regenChunk,mkZombie,updZombies,WX,WXT,buildHome,hash,get ACT(){return ACT},IT,isPistol,updHomeBoxes,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome};
 })();
 </script>
 <script>
-(()=>{const V='48';const si=document.getElementById('sinfo');
+(()=>{const V='49';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
