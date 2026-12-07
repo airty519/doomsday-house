@@ -812,7 +812,7 @@ const RECIPES=[
  {n:'12號 ×6',need:'工作台',in:{'廢鐵':1,'火藥':2},out:[['12號',6]]},{n:'7.62 ×5',need:'工作台',in:{'廢鐵':2,'火藥':2},out:[['7.62',5]]},
  {n:'斧頭',need:'工作台',in:{'木材':2,'廢鐵':1},out:[['斧頭',1]]},{n:'鏟子',need:'工作台',in:{'木材':2,'廢鐵':1},out:[['鏟子',1]]},{n:'釣竿',need:'工作台',in:{'木材':1,'布料':2},out:[['釣竿',1]]},
  {n:'消音器',need:'工作台',in:{'廢鐵':4,'布料':2},out:[['消音器',1]]},{n:'握把',need:'工作台',in:{'木材':1,'廢鐵':1},out:[['握把',1]]},{n:'手電筒',need:'工作台',in:{'電子零件':2,'玻璃':1,'廢鐵':1},out:[['手電筒',1]]},
- {n:'修理所有槍械',need:'工作台',in:{'廢鐵':2,'火藥':1},out:[],fn:'rgun'},{n:'修理所有工具',need:'工作台',in:{'木材':2},out:[],fn:'rtool'},{n:'修理身上的護甲',need:'工作台',in:{'布料':2,'廢鐵':2},out:[],fn:'repair'},{n:'皮外套',need:'工作台',in:{'布料':6},out:[['皮外套',1]]},{n:'工作靴',need:'工作台',in:{'布料':3,'廢鐵':1},out:[['工作靴',1]]},{n:'登山背包',need:'工作台',in:{'布料':8,'廢鐵':1},out:[['登山背包',1]]}
+ {n:'皮外套',need:'工作台',in:{'布料':6},out:[['皮外套',1]]},{n:'工作靴',need:'工作台',in:{'布料':3,'廢鐵':1},out:[['工作靴',1]]},{n:'登山背包',need:'工作台',in:{'布料':8,'廢鐵':1},out:[['登山背包',1]]}
 ];
 const hasMod=m=>!m||G.home.mods.includes(m);
 function contScrap(n){return /車/.test(n)?{'廢鐵':3,'電子零件':1,'布料':1}:/冰/.test(n)?{'廢鐵':3}:/床|沙發|衣/.test(n)?{'布料':3,'木材':1}:/電|收銀|機/.test(n)?{'電子零件':1,'廢鐵':2}:/櫃|桌|架|箱|書/.test(n)?{'木材':2,'廢鐵':1}:{'廢鐵':1,'木材':1}}
@@ -879,6 +879,8 @@ const GMOD={'重型槍管':{d:'傷害 +15%、射程 +15%，後座力稍大、+0.
  '防鏽處理':{d:'耐久上限 +50%',cost:{'布料':2,'火藥':1},f:w=>{}}};
 const GMODMAX=3,GWC={};
 function gw(e){const ms=(e.d&&e.d.gm)||[];if(!ms.length)return WD[e.id];const k=e.id+'|'+ms.join(',');if(GWC[k])return GWC[k];const w=Object.assign({},WD[e.id]);for(const m of ms)GMOD[m].f(w);return GWC[k]=w}
+function repCost(e){const t=IT[e.id].t;return t==='gun'?{'廢鐵':2,'火藥':1}:t==='tool'?{'木材':2}:{'布料':2,'廢鐵':2}}
+function repList(){const L=[];const add=(arr,tag)=>arr.forEach((e,idx)=>{const D=IT[e.id]&&IT[e.id].dur;if(D&&e.d&&e.d.dur!=null&&e.d.dur<maxDur(e)-.01&&(IT[e.id].t==='gun'||IT[e.id].t==='tool'||IT[e.id].def))L.push({e,tag,idx})});add(P.inv,'背包');chestArrs().forEach((a,k)=>add(a,'箱子'+(k+1)));return L}
 function maxDur(e){return IT[e.id].dur*((e.d&&e.d.gm&&e.d.gm.includes('防鏽處理'))?1.5:1)}
 function eqW(){const e=eqItem();return e&&IT[e.id].t==='gun'?gw(e):null}
 function magCap(e){const w=gw(e);return e.d.att.mag?Math.round(w.mag*1.5):w.mag}
@@ -1584,6 +1586,9 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子',
   else{c='<p class="sub">'+(insideHome()?'':'<b style="color:#ff8a70">要進到家裡面才能製作。</b>')+'材料從背包和箱子一起扣，成品放進背包（太重就放箱子）。</p>';
     const groups=['','工作台','爐灶','熔爐','蒸餾器'],gn={'':'徒手','工作台':'工作台','爐灶':'爐灶','熔爐':'熔爐','蒸餾器':'蒸餾器'};const flt=PS.cf===undefined?'all':PS.cf;
     c+='<div class="row tabs2">'+['all',...groups].map(g=>`<button class="b sm${flt===g?' acc':''}" data-a="cfilt" data-g="${g}">${g==='all'?'全部':gn[g]}${g&&g!=='all'&&!hasMod(g)?' 🔒':''}</button>`).join('')+'</div>';
+    if(hasMod('工作台')&&(flt==='all'||flt==='工作台')){const L=repList();c+=`<h3 class="sh">修理　<span class="sub">一次修一件，修好 +60% 耐久</span></h3>`;
+      if(!L.length)c+='<div class="sub">沒有需要修理的東西</div>';else{c+='<div class="gd">';L.forEach((it,i)=>{const C=repCost(it.e),ok=Object.entries(C).every(([k,v])=>avail(k)>=v),pc=Math.round(it.e.d.dur/maxDur(it.e)*100);
+        c+=`<div class="ck${ok?'':' dim'}"><div class="ct"><span class="ic">${icoT(it.e.id)||'🔧'}</span><b>${it.e.id}</b><span class="w">${it.tag}　耐久 ${pc}%</span></div><div class="cf"><div class="cps">${Object.entries(C).map(([k,v])=>chip(k,v)).join('')}</div><span class="bb"><button class="b acc sm" data-a="rep1" data-i="${i}"${ok?'':' disabled'}>${ok?'修理':'缺材料'}</button></span></div></div>`});c+='</div>'}}
     const lockN=[];
     for(const g of groups){if(flt!=='all'&&flt!==g)continue;const rs=RECIPES.map((r,i)=>[r,i]).filter(([r])=>r.need===g);if(!rs.length)continue;
       if(!hasMod(g)){lockN.push(`<b>${gn[g]}</b>：${rs.map(([r])=>r.n).join('、')}`);continue}
@@ -1660,6 +1665,9 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'takeall':{const src=PS.src;for(let k=src.length-1;k>=0;k--){const before=src.length;moveItem(src,P.inv,k,0,true)}break}
   case 'tab':PS.tab=b.dataset.n;break;
   case 'cb':PS.cb=+b.dataset.n;break;
+  case 'rep1':{if(!insideHome()){msg('要在家裡面才能修理','#ff8a70');break}const it=repList()[i];if(!it)break;const C=repCost(it.e);
+    if(!Object.entries(C).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)){msg('材料不夠','#ff8a70');break}for(const [k,v] of Object.entries(C)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}
+    it.e.d.dur=Math.min(maxDur(it.e),it.e.d.dur+IT[it.e.id].dur*.6);sfx('ui');msg('修好了：'+it.e.id,'#9fdc7a');break}
   case 'cnew':{const H=G.home;if(!insideHome()){msg('要在家裡面才能建造','#ff8a70');break}if(chestN()>=chestMax()){msg('家還不夠大','#ff8a70');break}
     if(!Object.entries(CTNEW).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)){msg('材料不夠','#ff8a70');break}for(const [k,v] of Object.entries(CTNEW)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}
     ctFix();H.chests=H.chests||[];H.chests.push([]);H.ct.push(0);buildHome();sfx('chop');msg('新增了箱子'+chestN(),'#9fdc7a');break}
@@ -1856,7 +1864,7 @@ window.__dbg={chestArr,cntH,takeH,chestN,get G(){return G},get P(){return P},chu
 })();
 </script>
 <script>
-(()=>{const V='53';const si=document.getElementById('sinfo');
+(()=>{const V='54';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
