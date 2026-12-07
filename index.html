@@ -950,7 +950,7 @@ function updZombies(dt){
   for(let i=G.zombies.length-1;i>=0;i--){const z=G.zombies[i];
     if(z.dead){z.dt+=dt;if(z.dt>10)G.zombies.splice(i,1);continue}
     const T=ZT[z.type],dx=P.x-z.x,dz=P.z-z.z,d=Math.hypot(dx,dz)||.01;
-    if(d>120&&z.st!=='combat'){G.zombies.splice(i,1);continue}
+    if(d>150&&z.st!=='combat'){G.zombies.splice(i,1);continue}
     if(z.fl>0)z.fl-=dt;if(z.atk>0)z.atk-=dt;if(z.stag>0)z.stag-=dt;if(z.hurtT>0)z.hurtT-=dt;if(z.cvT>0)z.cvT-=dt;
     z.pt-=dt;if(z.pt<=0){z.pt=.25+Math.random()*.15;z.see=d<90&&canSee(z,d)}
     if(z.see){if(z.st!=='combat'){z.st='combat';z.cd=Math.max(z.cd,1);sfxAt('groan',z.x,z.z,55,'#e8a33d');z.gt=3+Math.random()*3;for(const o of G.zombies)if(o!==z&&!o.dead&&o.st!=='combat'&&Math.hypot(o.x-z.x,o.z-z.z)<32){o.st='inv';o.tx=P.x+(Math.random()-.5)*10;o.tz=P.z+(Math.random()-.5)*10}}z.lx=P.x;z.lz=P.z;z.lost=0}
@@ -1882,7 +1882,7 @@ window.__dbg={chestArr,cntH,takeH,chestN,get G(){return G},get P(){return P},chu
 })();
 </script>
 <script>
-(()=>{const V='59';const si=document.getElementById('sinfo');
+(()=>{const V='60';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
