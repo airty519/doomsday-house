@@ -33,6 +33,7 @@ button{font:inherit;color:inherit}
 .ck .cd{font-size:11.5px;color:#a7b09c;line-height:1.35}.ck .cf{display:flex;align-items:center;gap:6px;margin-top:auto}.ck .cps{display:flex;flex-wrap:wrap;gap:3px;flex:1;align-items:flex-start;align-content:flex-start}.ck>.cps{flex:0 0 auto}
 .ck .bb{display:flex;gap:4px}.chip{font-size:11.5px;background:#263021;border:1px solid #3b4733;border-radius:10px;padding:1px 7px;color:#9fdc7a;white-space:nowrap}.chip b{font-weight:700}
 .chip.no{color:#ff8a70;background:#2e1f1b;border-color:#55302a}.ck.done{opacity:.55}.ck.done .ok{color:#9fdc7a;font-size:12px}.ck.lock{opacity:.6;border-style:dashed}.ck.dim{border-color:#2c3327}
+.lp{animation:lpf .6s linear forwards}@keyframes lpf{from{box-shadow:inset 0 0 0 0 rgba(232,163,61,.0)}to{box-shadow:inset 0 0 0 40px rgba(232,163,61,.35)}}
 .tabs2{flex-wrap:wrap;gap:4px}.gbar{height:6px;background:#263021;border-radius:3px;overflow:hidden}.gbar i{display:block;height:100%;background:#7cc25a}
 .b:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 </style>
@@ -345,7 +346,7 @@ const IT={
  '蘋果':{t:'food',w:.2,food:8,water:6},'番茄':{t:'food',w:.15,food:9,water:8},'馬鈴薯':{t:'food',w:.25,food:8,health:-1},'烤馬鈴薯':{t:'food',w:.2,food:30},'生魚':{t:'food',w:.6,food:14,health:-8},'烤魚':{t:'food',w:.5,food:38,health:2},
  '瓶裝水':{t:'drink',w:.6,water:38,ret:'空瓶'},'汽水':{t:'drink',w:.4,water:24,en:6},'髒水':{t:'drink',w:.6,water:28,health:-10,ret:'空瓶'},'海水':{t:'drink',w:.6,water:-8,health:-6,ret:'空瓶'},
  '繃帶':{t:'med',w:.05,hp:20},'急救包':{t:'med',w:.4,hp:50,health:8},'抗生素':{t:'med',w:.05,health:28},'維他命':{t:'med',w:.05,health:10},'止痛藥':{t:'med',w:.05,hp:12,en:12},
- '空瓶':{t:'mat',w:.1},'番茄種子':{t:'mat',w:.01},'馬鈴薯種子':{t:'mat',w:.01},'汽油':{t:'mat',w:4},'木材':{t:'mat',w:1.5},'沙子':{t:'mat',w:1.2},'玻璃':{t:'mat',w:.8},'廢鐵':{t:'mat',w:1},'布料':{t:'mat',w:.2},'火藥':{t:'mat',w:.1},'電子零件':{t:'mat',w:.2},
+ '空瓶':{t:'mat',w:.1},'番茄種子':{t:'mat',w:.01},'馬鈴薯種子':{t:'mat',w:.01},'汽油':{t:'mat',w:4},'木材':{t:'mat',w:1.2},'沙子':{t:'mat',w:1.2},'玻璃':{t:'mat',w:.8},'廢鐵':{t:'mat',w:1},'布料':{t:'mat',w:.2},'火藥':{t:'mat',w:.1},'電子零件':{t:'mat',w:.2},
  '斧頭':{t:'tool',w:2,dur:200,d:'砍樹快很多，也能近戰、砍牆'},'鏟子':{t:'tool',w:2,dur:150,d:'挖沙子快很多'},'釣竿':{t:'tool',w:.8,dur:40,d:'在湖邊或海邊釣魚'},'手電筒':{t:'tool',w:.3,d:'放在背包就能用「手電」開關'},
  '9mm':{t:'ammo',w:.012},'5.56':{t:'ammo',w:.012},'12號':{t:'ammo',w:.045},'7.62':{t:'ammo',w:.025},
  '紅點':{t:'att',slot:'sight',w:.2,zoom:1.45},'全息':{t:'att',slot:'sight',w:.25,zoom:1.6},'4倍鏡':{t:'att',slot:'sight',w:.4,zoom:4},'8倍鏡':{t:'att',slot:'sight',w:.5,zoom:8},
@@ -1516,7 +1517,7 @@ function renderPanel(){const t=PS.type;let h='';const op=panel.querySelector('.p
   if(t==='inv'){const e=P.inv[PS.sel];const gs=['head','body','feet','back'].map(s=>{const g=gearItem(s);return GSLOT[s]+'：'+(g?g.id:'—')}).join('　');h=`<div class="pb"><div class="ph"><h2>背包</h2><span class="sub">${gs}　護甲 ${Math.round(armorPct()*100)}%</span><span class="sub">${invW().toFixed(1)} / ${maxW()} 公斤${invW()>HEAVYW?'（超重，移動耗能）':''}</span><button class="b" data-a="close">關閉</button></div>
     <div class="pc"><div class="cols"><div>${listHTML(P.inv,'sel',PS.sel)}</div><div>${detailHTML(e)}</div></div></div></div>`}
   else if(t==='loot'){const src=PS.src;const cap=PS.cap;h=`<div class="pb"><div class="ph"><h2>${esc(PS.title)}</h2><button class="b acc" data-a="takeall">全部拿取</button><button class="b" data-a="${PS.back?'back':'close'}">${PS.back?'返回':'關閉'}</button></div>
-    <div class="pc"><div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放進去</div>${listHTML(P.inv,'put',-1)}</div><div><h3>${esc(PS.title)}${cap?' '+arrW(src).toFixed(1)+'/'+cap+'kg':''}</h3><div class="sub">點一下拿起來</div>${listHTML(src,'take',-1)}</div></div></div></div>`}
+    <div class="pc"><div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放 1 個，按住放全部</div>${listHTML(P.inv,'put',-1)}</div><div><h3>${esc(PS.title)}${cap?' '+arrW(src).toFixed(1)+'/'+cap+'kg':''}</h3><div class="sub">點一下拿 1 個，按住拿全部</div>${listHTML(src,'take',-1)}</div></div></div></div>`}
   else if(t==='home')h=homeHTML();
   else if(t==='set')h=setHTML();
   else if(t==='death')h=`<div class="pb" style="height:auto;margin-top:10vh;max-width:520px"><div class="ph"><h2>你倒下了</h2></div><div class="pc"><p>撐到了第 ${G.day} 天，擊倒 ${G.kills} 隻殭屍。</p><p class="sub">身上的東西留在倒下的地方，指南針上的紅色標記會帶你回去。</p><div class="row"><button class="b acc" data-a="respawn">在家醒來</button></div></div></div>`;
@@ -1528,7 +1529,7 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子',
     ${(()=>{const ins=insideHome(),out=outsideHome();const dis=(c,why)=>c?'':` disabled title="${why}"`;return `<div class="row"><button class="b acc" data-a="mode"${dis(out,'')}>${H.mode==='s'?'切換成「動」：拖著家走':'切換成「靜」：在這裡停下'}${out?'':'（要在屋外）'}</button><button class="b" data-a="rot"${dis(out&&H.mode==='s','')}>轉向 90°${out?'':'（要在屋外）'}</button></div><div class="row">${[8,5,2].map(h=>`<button class="b" data-a="sleep" data-h="${h}"${dis(ins&&H.mode==='s','')}>睡 ${h} 小時</button>`).join('')}${ins?'':'<span class="sub">（要在停好的家裡面才能睡）</span>'}</div>`})()}
     <div class="row">${hasMod('車頭')?`<button class="b${H.drive!==false?' acc':''}" data-a="drive">${H.drive!==false?'移動方式：開車（點切換成拖）':'移動方式：用拖的（點切換成開車）'}</button>`:''}${hasMod('車頭')?`<button class="b" data-a="fuel"${avail('汽油')>0&&(H.fuel||0)<39.9?'':' disabled'}>加汽油（有 ${avail('汽油')} 桶）</button>`:''}</div>
     <p class="sub">「動」模式：走遠就會用繩子拖著家前進，越重越慢、越耗能量，也會發出很大的聲音。「靜」模式才能睡覺、集水。</p>`}
-  else if(tab==='箱子'){c=`<div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放進箱子</div>${listHTML(P.inv,'put',-1)}</div><div><h3>箱子 ${arrW(H.chest).toFixed(1)}/${chestCap()}kg</h3><div class="sub">點一下拿出來</div>${listHTML(H.chest,'take',-1)}</div></div>`}
+  else if(tab==='箱子'){c=`<div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放 1 個，按住放全部</div>${listHTML(P.inv,'put',-1)}</div><div><h3>箱子 ${arrW(H.chest).toFixed(1)}/${chestCap()}kg</h3><div class="sub">點一下拿 1 個，按住拿全部</div>${listHTML(H.chest,'take',-1)}</div></div>`}
   else if(tab==='建造'){c='<p class="sub">'+(insideHome()?'材料會從背包和家的箱子一起扣。每個設施都會增加家的重量。':'<b style="color:#ff8a70">要進到家裡面才能建造設施；家擴大要在家外面。</b>')+'</p>';
     {const lv=H.lv||0,cost={'木材':10+lv*6,'廢鐵':3+lv*5};const ok=lv<3&&Object.entries(cost).every(([k,v])=>avail(k)>=v);
      c+=`<h3 class="sh">家</h3><div class="gd"><div class="ck"><div class="ct"><span class="ic">🏠</span><b>家擴大</b><span class="w">${lv} / 3 級</span></div><div class="cd">每級 +2.4 公尺長、+90 公斤、箱子 +40 公斤、多 2 個設施空位</div><div class="cps">${lv>=3?'<span class="sub">已經最大了</span>':Object.entries(cost).map(([k,v])=>chip(k,v)).join('')}</div>${H.pendExp?'<div class="sub" style="color:#e8a33d">等待中：離家遠一點就會完成並扣材料</div><div class="row"><button class="b red" data-a="cancelexp">取消家擴大</button></div>':`<div class="row">${lv<3?`<button class="b acc sm" data-a="expand"${ok?'':' disabled'}>家擴大</button>`:''}${lv>0?'<button class="b sm" data-a="shrink">家縮小</button>':''}</div>`}</div>`;
@@ -1596,9 +1597,15 @@ panel.addEventListener('pointerup',e=>{if(SCR&&SCR.id===e.pointerId){if(SCR.mv>1
 panel.addEventListener('pointercancel',e=>{SCR=null},true);
 panel.addEventListener('click',e=>{if(performance.now()-scrEnd<400){e.stopPropagation();e.preventDefault()}},true);
 function useItem(e){const d=IT[e.id];for(const k of ['food','water','hp','en','health'])if(d[k])P[k]=clamp(P[k]+d[k],0,100);takeFrom(P.inv,e.id,1);if(d.ret)addTo(P.inv,d.ret,1);sfx('eat');msg('使用 '+e.id+'：'+effText(e.id))}
-function moveItem(from,to,i,cap,toInv){const e=from[i];if(!e)return;const unit=IT[e.id].w;let n=e.n;
-  const room=toInv?maxW()-invW():cap?cap-arrW(to):1e9;if(uniq(e.id)){if(itemW(e)>room+.001)return msg('放不下了','#ff8a70')}else{n=Math.min(e.n,Math.floor((room+.0001)/unit));if(n<=0)return msg('放不下了','#ff8a70')}
+function moveItem(from,to,i,cap,toInv,one){const e=from[i];if(!e)return;const unit=IT[e.id].w;let n=one?1:e.n;
+  const room=toInv?maxW()-invW():cap?cap-arrW(to):1e9;if(uniq(e.id)){if(itemW(e)>room+.001)return msg('放不下了','#ff8a70')}else{n=Math.min(n,Math.floor((room+.0001)/unit));if(n<=0)return msg('放不下了','#ff8a70')}
   if(uniq(e.id)){from.splice(i,1);if(e.u===P.eq)P.eq=null;to.push(e)}else{takeFrom(from,e.id,n);addTo(to,e.id,n)}sfx('ui',0,.4)}
+{let lpT=null,lpB=null,lpDone=0;const clr=()=>{clearTimeout(lpT);lpT=null;if(lpB)lpB.classList.remove('lp');lpB=null};
+  panel.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-a=take],[data-a=put]');if(!b)return;clr();lpB=b;b.classList.add('lp');const sy=ev.clientY,sx=ev.clientX;b._p=[sx,sy];
+    lpT=setTimeout(()=>{const bb=lpB;clr();if(!bb)return;bb._all=true;lpDone=performance.now();bb.click();bb._all=false;if(navigator.vibrate)navigator.vibrate(25)},600)});
+  panel.addEventListener('pointermove',ev=>{if(lpB&&lpB._p&&Math.hypot(ev.clientX-lpB._p[0],ev.clientY-lpB._p[1])>10)clr()});
+  for(const t of ['pointerup','pointercancel','pointerleave'])panel.addEventListener(t,()=>clr());
+  panel.addEventListener('click',ev=>{const b=ev.target.closest('[data-a=take],[data-a=put]');if(b&&!b._all&&performance.now()-lpDone<500){ev.stopPropagation();ev.preventDefault()}},true)}
 panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;initAudio();
   switch(a){
   case 'close':closePanel();break;
@@ -1613,8 +1620,8 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
     for(const [k,v] of Object.entries(sc))give(k,v);PS.sel=-1;sfx('chop');msg('分解了 '+e.id+'：'+Object.entries(sc).map(([k,v])=>k+' ×'+v).join('、'),'#9fdc7a');break}
   case 'detach':{const e=P.inv[PS.sel],s=b.dataset.s;if(e&&e.d.att[s]){addTo(P.inv,e.d.att[s],1);e.d.att[s]=null;delete e.d.att[s];if(e.d.mag>magCap(e)){addTo(P.inv,WD[e.id].ammo,e.d.mag-magCap(e));e.d.mag=magCap(e)}PS.sel=P.inv.indexOf(e)}break}
   case 'drop1':case 'dropall':{const e=P.inv[PS.sel];if(!e)break;const n=a==='drop1'?1:e.n;const bag=dropBag();if(uniq(e.id)){P.inv.splice(PS.sel,1);if(e.u===P.eq)P.eq=null;bag.items.push(e)}else{takeFrom(P.inv,e.id,n);addTo(bag.items,e.id,n)}if(!P.inv[PS.sel]||P.inv[PS.sel]!==e)PS.sel=-1;break}
-  case 'take':moveItem(PS.src||G.home.chest,P.inv,i,0,true);break;
-  case 'put':{const to=PS.src||G.home.chest;moveItem(P.inv,to,i,PS.type==='home'?chestCap():PS.cap||0,false);break}
+  case 'take':moveItem(PS.src||G.home.chest,P.inv,i,0,true,!b._all);break;
+  case 'put':{const to=PS.src||G.home.chest;moveItem(P.inv,to,i,PS.type==='home'?chestCap():PS.cap||0,false,!b._all);break}
   case 'takeall':{const src=PS.src;for(let k=src.length-1;k>=0;k--){const before=src.length;moveItem(src,P.inv,k,0,true)}break}
   case 'tab':PS.tab=b.dataset.n;break;
   case 'wear':{const e=P.inv[PS.sel];if(e){const sl=IT[e.id].slot;P.gear=P.gear||{};if(P.gear[sl]===e.u)delete P.gear[sl];else P.gear[sl]=e.u;sfx('ui')}break}
@@ -1803,7 +1810,7 @@ window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,
 })();
 </script>
 <script>
-(()=>{const V='43';const si=document.getElementById('sinfo');
+(()=>{const V='44';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
