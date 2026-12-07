@@ -998,8 +998,8 @@ let sprOut=0,sprinting=false,inWater=false;
 function fwd3(){const cp=Math.cos(P.pitch);return [-Math.sin(P.yaw)*cp,Math.sin(P.pitch),-Math.cos(P.yaw)*cp]}
 let VAULT=null,PICKO=null;
 function findVault(){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const h1=raycast(P.x,P.y+.5,P.z,fx,0,fz,1.4);if(!h1.b||h1.b.home)return null;const b=h1.b;const top=b.y1-P.y;if(top<.35||top>1.6)return null;
-  const h2=raycast(P.x,b.y1+.35,P.z,fx,0,fz,h1.t+.6);let glass=null,lim=h1.t+3;if(h2.b){if(h2.b.gl){if(b.c||b.t){lim=Math.max(h1.t,h2.t-.45)}else glass=h2.b}else return null}
-  for(let d=h1.t+.4;d<lim;d+=.2){const x=P.x+fx*d,z=P.z+fz*d;if(!blockedAt(x,z,.33,P.y+.35,1.5)){query(x-.33,z-.33,x+.33,z+.33,QB2);let sup=groundAt(x,z);for(const q of QB2)if(q.y1<=P.y+.3&&q.y1>sup)sup=q.y1;if(sup<P.y-2)return null;return {x,z,y:sup,top:b.y1,glass}}}return null}
+  const fur=!!(b.c||b.t);const h2=raycast(P.x,b.y1+.35,P.z,fx,0,fz,h1.t+(fur?2.2:.6));let glass=null,d0=h1.t+.4,top2=b.y1;if(h2.b){if(h2.b.gl){glass=h2.b;if(fur){d0=h2.t+.5;top2=Math.max(top2,h2.b.y0)}}else if(!fur)return null}
+  for(let d=d0;d<d0+2.6;d+=.2){const x=P.x+fx*d,z=P.z+fz*d;if(!blockedAt(x,z,.33,P.y+.35,1.5)){query(x-.33,z-.33,x+.33,z+.33,QB2);let sup=groundAt(x,z);for(const q of QB2)if(q.y1<=P.y+.3&&q.y1>sup)sup=q.y1;if(sup<P.y-2)return null;return {x,z,y:sup,top:top2,glass}}}return null}
 function startVault(v){if(v.glass){breakGlass(v.glass,false)}VAULT={t:0,dur:.65,sx:P.x,sy:P.y,sz:P.z,ex:v.x,ey:v.y,ez:v.z,top:v.top};makeNoise(P.x,P.z,10,1);sfx('swing',0,.4)}
 function updPlayer(dt){
   if(VAULT){const V=VAULT;V.t+=dt;const k=Math.min(1,V.t/V.dur),e=k*k*(3-2*k);P.x=lerp(V.sx,V.ex,e);P.z=lerp(V.sz,V.ez,e);P.y=lerp(V.sy,V.ey,e)+Math.sin(k*Math.PI)*Math.max(.3,V.top+.25-Math.max(V.sy,V.ey));P.vy=0;P.vx=P.vz=0;if(k>=1){VAULT=null;P.og=true;sfx('step',0,.6)}return}
@@ -1819,11 +1819,11 @@ function showStart(){orient();$('start').style.display='flex';$('hud').style.dis
   let conf=false;$('bn').onclick=()=>{if(has&&!conf){conf=true;$('bn').textContent='確定？舊存檔會被覆蓋';return}newGame();startGame();tipsStart();save()}}
 $('hud').style.zIndex=6;tl.style.zIndex=5;
 showStart();requestAnimationFrame(frame);
-window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,sleep,SET,regenChunk,mkZombie,updZombies,WX,WXT,buildHome,hash,get ACT(){return ACT},IT,isPistol,updHomeBoxes,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome};
+window.__dbg={get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,sleep,SET,findVault,startVault,raycast,regenChunk,mkZombie,updZombies,WX,WXT,buildHome,hash,get ACT(){return ACT},IT,isPistol,updHomeBoxes,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome};
 })();
 </script>
 <script>
-(()=>{const V='47';const si=document.getElementById('sinfo');
+(()=>{const V='48';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
