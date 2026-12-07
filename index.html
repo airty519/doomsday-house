@@ -423,9 +423,9 @@ function countIn(arr,id){let c=0;for(const e of arr)if(e.id===id)c+=e.n;return c
 function takeFrom(arr,id,n){for(let i=arr.length-1;i>=0&&n>0;i--){const e=arr[i];if(e.id!==id)continue;const k=Math.min(n,e.n);e.n-=k;n-=k;if(e.n<=0)arr.splice(i,1)}return n<=0}
 function itemW(e){let w=IT[e.id].w*e.n;if(e.d&&e.d.gm&&typeof GMOD!=='undefined')for(const m of e.d.gm){const G2=GMOD[m];if(G2.wm)w*=G2.wm;if(G2.wt)w+=G2.wt}if(e.d&&e.d.att)for(const s in e.d.att){const a=e.d.att[s];if(a)w+=IT[a].w}return w}
 function arrW(arr){let w=0;for(const e of arr)w+=itemW(e);return w}
-const HEAVYW=25;
+const HEAVYW=35;
 function gearItem(s){const u=P&&P.gear&&P.gear[s];return u?P.inv.find(e=>e.u===u)||null:null}
-function maxW(){const b=gearItem('back');return 45+(b?IT[b.id].cap:0)}
+function maxW(){const b=gearItem('back');return 50+(b?IT[b.id].cap:0)}
 
 /* ================= 地形 / 世界生成 ================= */
 const CH=48,CELL=4,NC=12,FH=3.2,WT=.3;
@@ -1639,7 +1639,7 @@ panel.addEventListener('click',e=>{if(performance.now()-scrEnd<400){e.stopPropag
 function useItem(e){const d=IT[e.id];for(const k of ['food','water','hp','en','health'])if(d[k])P[k]=clamp(P[k]+d[k],0,100);takeFrom(P.inv,e.id,1);if(d.ret)addTo(P.inv,d.ret,1);sfx('eat');msg('使用 '+e.id+'：'+effText(e.id))}
 function moveItem(from,to,i,cap,toInv,one){const e=from[i];if(!e)return;const unit=IT[e.id].w;let n=one?1:e.n;
   const room=toInv?maxW()-invW():cap?cap-arrW(to):1e9;if(uniq(e.id)){if(itemW(e)>room+.001)return msg('放不下了','#ff8a70')}else{n=Math.min(n,Math.floor((room+.0001)/unit));if(n<=0)return msg('放不下了','#ff8a70')}
-  if(uniq(e.id)){from.splice(i,1);if(e.u===P.eq)P.eq=null;to.push(e)}else{takeFrom(from,e.id,n);addTo(to,e.id,n)}sfx('ui',0,.4)}
+  if(uniq(e.id)){from.splice(i,1);if(e.u===P.eq)P.eq=null;if(from===P.inv&&e.u!=null){let off=0;for(const k of ['w1','w2','w3'])if(P[k]===e.u){P[k]=null;off=1}for(const s in (P.gear||{}))if(P.gear[s]===e.u){delete P.gear[s];off=1}if(off)msg('已經脫下：'+e.id,'#9fdc7a')}to.push(e)}else{takeFrom(from,e.id,n);addTo(to,e.id,n)}sfx('ui',0,.4)}
 {let lpT=null,lpB=null,lpDone=0;const clr=()=>{clearTimeout(lpT);lpT=null;if(lpB)lpB.classList.remove('lp');lpB=null};
   panel.addEventListener('pointerdown',ev=>{const b=ev.target.closest('[data-a=take],[data-a=put]');if(!b)return;clr();lpB=b;b.classList.add('lp');const sy=ev.clientY,sx=ev.clientX;b._p=[sx,sy];
     lpT=setTimeout(()=>{const bb=lpB;clr();if(!bb)return;bb._all=true;lpDone=performance.now();bb.click();bb._all=false;vib(25)},600)});
@@ -1864,7 +1864,7 @@ window.__dbg={chestArr,cntH,takeH,chestN,get G(){return G},get P(){return P},chu
 })();
 </script>
 <script>
-(()=>{const V='55';const si=document.getElementById('sinfo');
+(()=>{const V='56';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
