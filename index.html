@@ -936,10 +936,10 @@ function zSpawnTarget(){const b=chunkBiome(Math.floor(P.x/CH),Math.floor(P.z/CH)
 let spawnT=0;
 function spawnZombies(dt){spawnT-=dt;if(spawnT>0)return;spawnT=3;if(G.grace>0)return;
   let alive=0;for(const z of G.zombies)if(!z.dead)alive++;if(alive>=zSpawnTarget())return;
-  for(let at=0;at<10;at++){const a=Math.random()*TAU,d=58+Math.random()*27;const x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
+  for(let at=0;at<10;at++){const a=Math.random()*TAU,d=62+Math.random()*28;const x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
     const ch=chunks.get(ckey(Math.floor(x/CH),Math.floor(z/CH)));if(!ch)continue;const t=cellAt(x,z);if(isWater(t))continue;
     let inB=false;for(const f of ch.foot)if(x>f.x0-1&&x<f.x1+1&&z>f.z0-1&&z<f.z1+1)inB=true;if(inB)continue;
-    if(blockedAt(x,z,.4,0,1.8))continue;if(Math.hypot(x-G.home.x,z-G.home.z)<55)continue;
+    if(blockedAt(x,z,.4,0,1.8))continue;if(Math.hypot(x-G.home.x,z-G.home.z)<100)continue;
     const r=Math.random();G.zombies.push(mkZombie(x,z,pickW(nearMil()?ZMIL:ZMIX,Math.random)));return}}
 const ZMIL=[['s',40],['n',20],['sp',20],['g',10],['f',10]];function nearMil(){for(const ch of chunks.values())if(ch.mil&&Math.hypot(ch.mil.x-P.x,ch.mil.z-P.z)<70)return true;return false}
 function zLos(x,z,y){const sy=y+1.6,ey=P.y+eyeH(),dx=P.x-x,dy=ey-sy,dz=P.z-z,L=Math.hypot(dx,dy,dz)||.01;return !raycast(x,sy,z,dx/L,dy/L,dz/L,L-.3,true).b}
@@ -1882,7 +1882,7 @@ window.__dbg={chestArr,cntH,takeH,chestN,get G(){return G},get P(){return P},chu
 })();
 </script>
 <script>
-(()=>{const V='58';const si=document.getElementById('sinfo');
+(()=>{const V='59';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
