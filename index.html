@@ -1593,7 +1593,7 @@ function chip(k,v){const h=countIn(P.inv,k)+cntH(k),ok=h>=v;return `<span class=
 function scrapOf(e){const r=scrapRaw(e);for(const k in r)if(!r[k])delete r[k];return r}
 function scrapRaw(e){const d=IT[e.id];if(d.t==='att'){return e.id==='紅點'||e.id==='全息'||e.id==='雷射'?{'電子零件':1,'玻璃':e.id==='雷射'?0:1,'廢鐵':0}:e.id.includes('倍鏡')?{'玻璃':2,'廢鐵':1}:{'廢鐵':e.id==='消音器'?2:1}}
   const bk=e.d&&e.d.dur<=0?.5:1;return {'廢鐵':Math.max(1,Math.round(d.w*1.8*bk)),'火藥':Math.max(0,Math.round(d.w*.4*bk))}}
-function renderPanel(){const t=PS.type;let h='';const op=panel.querySelector('.pc'),st=op&&PS._t===t?op.scrollTop:0,dt=panel.querySelector('details'),dop=dt&&dt.open,cs=[...panel.querySelectorAll('.cols>div')].map(x=>x.scrollTop);PS._t=t;
+function renderPanel(){const t=PS.type;let h='';const op=panel.querySelector('.pc'),st=op&&PS._t===t?op.scrollTop:0,dt=panel.querySelector('details'),dop=dt&&dt.open,cs=[...panel.querySelectorAll('.cols>div,.cols3>div')].map(x=>x.scrollTop);PS._t=t;
   if(t==='inv'){const e=P.inv[PS.sel];h=`<div class="pb"><div class="ph"><h2>背包</h2><span class="sub">${invW().toFixed(1)} / ${maxW()} 公斤${invW()>HEAVYW?'（超重，移動耗能）':''}</span><button class="b" data-a="close">關閉</button></div>
     <div class="pc"><div class="cols3"><div>${listHTML(P.inv,'sel',PS.sel)}</div><div>${e?detailHTML(e):'<p class="sub">點左邊的物品，這裡會顯示它的資訊和可以做的事。</p>'}</div><div>${bagSide()}</div></div></div></div>`}
   else if(t==='loot'){const src=PS.src;const cap=PS.cap;h=`<div class="pb"><div class="ph"><h2>${esc(PS.title)}</h2><button class="b acc" data-a="takeall">全部拿取</button><button class="b" data-a="${PS.back?'back':'close'}">${PS.back?'返回':'關閉'}</button></div>
@@ -1601,7 +1601,7 @@ function renderPanel(){const t=PS.type;let h='';const op=panel.querySelector('.p
   else if(t==='home')h=homeHTML();
   else if(t==='set')h=setHTML();
   else if(t==='death')h=`<div class="pb" style="height:auto;margin-top:10vh;max-width:520px"><div class="ph"><h2>你倒下了</h2></div><div class="pc"><p>撐到了第 ${G.day} 天，擊倒 ${G.kills} 隻殭屍。</p><p class="sub">身上的東西留在倒下的地方，指南針上的紅色標記會帶你回去。</p><div class="row"><button class="b acc" data-a="respawn">在家醒來</button></div></div></div>`;
-  panel.innerHTML=h;const np=panel.querySelector('.pc');if(np)np.scrollTop=st;const nd=panel.querySelector('details');if(nd&&dop)nd.open=true;panel.querySelectorAll('.cols>div').forEach((x,i)=>{if(cs[i])x.scrollTop=cs[i]});if(np)np.scrollTop=st}
+  panel.innerHTML=h;const np=panel.querySelector('.pc');if(np)np.scrollTop=st;const nd=panel.querySelector('details');if(nd&&dop)nd.open=true;panel.querySelectorAll('.cols>div,.cols3>div').forEach((x,i)=>{if(cs[i])x.scrollTop=cs[i]});if(np)np.scrollTop=st}
 function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','箱子','建造','製作'].map(n=>`<button class="b${n===tab?' on':''}" data-a="tab" data-n="${n}">${n}</button>`).join('');
   let c='';const avail=id=>countIn(P.inv,id)+cntH(id);
   if(tab==='家'){const per=.0045*homeWeight()/homeMaxSp()*(hasMod('輪子升級')?.6:1);
@@ -1925,7 +1925,7 @@ window.__dbg={chestArr,cntH,takeH,chestN,get G(){return G},get P(){return P},chu
 })();
 </script>
 <script>
-(()=>{const V='63';const si=document.getElementById('sinfo');
+(()=>{const V='64';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
