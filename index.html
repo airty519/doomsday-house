@@ -1675,12 +1675,13 @@ const CHANGELOG=[
  {v:'58~60',d:'12/7',t:['下雨改成世界裡真的在下，屋頂底下不會淋到','殭屍在離你 62 公尺以上、離家 100 公尺以上才會生成，血量 +30%，離你超過 150 公尺才消失','建築裡的貨架有時會擺在房間中間']}
 ];
 const LOGV=CHANGELOG[0].v;
-function logHTML(){return `<div class="pb"><div class="ph"><h2>更新資訊</h2><button class="b acc" data-a="close">關閉</button></div><div class="pc">${CHANGELOG.map(c=>`<h3 class="sh">版本 ${c.v}　<span class="sub">${c.d}</span></h3><ul style="margin:4px 0 10px 18px;line-height:1.6">${c.t.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}<p class="sub">遊戲有問題或想要的功能，直接跟作者說。</p></div></div>`}
-function showLogIfNew(){if(LS.get('mx_seen')!==LOGV){LS.set('mx_seen',LOGV);openPanel('log')}}
+function logHTML(){LS.set('mx_seen',LOGV);return `<div class="pb"><div class="ph"><h2>更新資訊</h2><button class="b acc" data-a="close">關閉</button></div><div class="pc">${CHANGELOG.map(c=>`<h3 class="sh">版本 ${c.v}　<span class="sub">${c.d}</span></h3><ul style="margin:4px 0 10px 18px;line-height:1.6">${c.t.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}<p class="sub">遊戲有問題或想要的功能，直接跟作者說。</p></div></div>`}
+const logNew=()=>LS.get('mx_seen')!==LOGV;
+function hintLogIfNew(){if(logNew()&&LS.get('mx_hint')!==LOGV){LS.set('mx_hint',LOGV);setTimeout(()=>msg('有新版本更新了：到「選單」→「更新資訊」查看','#9fdc7a'),1500)}}
 function setHTML(){const s=SET;const sl=(k,l,mn,mx,st)=>`<div class="srow"><span>${l}</span>${sldHTML(k,mn,mx,st,s[k])}<span id="sv-${k}" class="sv">${FMT[k]?FMT[k](s[k]):s[k]}</span></div>`;
   const sel=(k,l,opts)=>`<div class="srow"><span>${l}</span><div class="seg">${opts.map(o=>`<button class="b${String(s[k])===String(o[0])?' on':''}" data-a="opt" data-k="${k}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div><span></span></div>`;
   return `<div class="pb"><div class="ph"><h2>選單</h2><button class="b acc" data-a="close">繼續遊戲</button></div><div class="pc set">
-  <div class="row"><button class="b" data-a="inv">背包</button>${nearHome()?'<button class="b" data-a="home">家</button>':''}<button class="b" data-a="edit">調整按鍵位置</button><button class="b" data-a="fs">全螢幕</button><button class="b" data-a="log">更新資訊</button></div>
+  <div class="row"><button class="b" data-a="inv">背包</button>${nearHome()?'<button class="b" data-a="home">家</button>':''}<button class="b" data-a="edit">調整按鍵位置</button><button class="b" data-a="fs">全螢幕</button><button class="b" data-a="log">更新資訊${logNew()?' <span style="color:#9fdc7a">● 新</span>':''}</button></div>
   <h3>操作</h3>${sl('sens','視角靈敏度',.2,3,.05)}${sl('adsSens','瞄準靈敏度',.2,1.5,.05)}${sl('alpha','按鍵透明度',.15,1,.05)}${sel('aim','輔助瞄準',[[0,'無'],[1,'弱'],[2,'強']])}${sel('vib','手機震動',[['true','開'],['false','關']])}${sel('adsRunCancel','瞄準時跑步取消瞄準',[['true','開'],['false','關']])}
   <h3>畫面與聲音</h3>${sel('scale','畫質',[[0,'自動'],[.5,'低'],[.7,'中'],[1,'高']])}${sel('shadow','陰影',[['true','開'],['false','關']])}${sl('bright','亮度',.6,3.2,.05)}${sel('outdoor','戶外模式（強光下用）',[['true','開'],['false','關']])}${sl('view','可視距離',1,3,1)}${sl('vol','音量',0,1,.05)}
   <details><summary class="sub" style="margin:10px 0;cursor:pointer">進階設定</summary>${sl('fov','視野角度',60,100,1)}${sel('touch','觸控按鍵',[['auto','自動'],['on','開'],['off','關']])}${sel('forceLand','直拿轉橫向',[['true','開'],['false','關']])}${sel('showFps','顯示 FPS',[['false','關'],['true','開']])}</details>
@@ -1936,10 +1937,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(
   if(!paused&&!dead)update(dt);
   render(dt);hud(dt)}
 function startGame(){initAudio();if(AC&&AC.state==='suspended')AC.resume();if(touchOn())goFS();$('start').style.display='none';$('hud').style.display='block';running=true;paused=false;dead=false;preload();last=performance.now();applyLayout();
-  for(const k of ['ads','run','crouch','light'])$$on(k,false);In.run=false;ADS=false;optKey='';if(P.hp<=0||P.health<=0){dead=true;openPanel('death')}else showLogIfNew()}
+  for(const k of ['ads','run','crouch','light'])$$on(k,false);In.run=false;ADS=false;optKey='';if(P.hp<=0||P.health<=0){dead=true;openPanel('death')}else hintLogIfNew()}
 function showStart(){orient();$('start').style.display='flex';$('hud').style.display='none';applyLayout();const has=!!LS.get('mx_save');let info='';
   if(has){try{const o=JSON.parse(LS.get('mx_save'));info=`存檔：第 ${o.day} 天 · ${String(Math.floor(o.time)).padStart(2,'0')}:${String(Math.floor((o.time%1)*60)).padStart(2,'0')} · 擊倒 ${o.kills} 隻`}catch(e){}}
-  $('sbtns').innerHTML=(has?'<button class="b acc" id="bc">繼續遊戲</button>':'')+`<button class="b${has?'':' acc'}" id="bn">新遊戲</button><button class="b" id="blog">更新資訊</button>`;$('blog').onclick=()=>{panel.style.zIndex=30;openPanel('log')};$('sinfo').textContent=info;
+  $('sbtns').innerHTML=(has?'<button class="b acc" id="bc">繼續遊戲</button>':'')+`<button class="b${has?'':' acc'}" id="bn">新遊戲</button><button class="b" id="blog">更新資訊${logNew()?' <span style="color:#9fdc7a">● 新</span>':''}</button>`;$('blog').onclick=()=>{panel.style.zIndex=30;openPanel('log')};$('sinfo').textContent=info;
   if(has)$('bc').onclick=()=>{try{loadSave(LS.get('mx_save'));startGame()}catch(e){$('sinfo').textContent='存檔讀取失敗，請開新遊戲'}};
   let conf=false;$('bn').onclick=()=>{if(has&&!conf){conf=true;$('bn').textContent='確定？舊存檔會被覆蓋';return}newGame();startGame();tipsStart();save()}}
 $('hud').style.zIndex=6;tl.style.zIndex=5;
