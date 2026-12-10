@@ -1542,7 +1542,7 @@ let paused=false,PS={};const cbI=()=>Math.min(PS.cb||0,chestN()-1);const panel=$
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let panelOpenT=0;
 function openPanel(type,tab,extra){panelOpenT=performance.now();PS=Object.assign({type,tab,sel:-1},extra||{});paused=true;In.fire=false;In.mx=In.mz=0;In.joyMag=0;resetJoy();if(document.pointerLockElement)document.exitPointerLock();renderPanel();panel.style.display='block'}
-function closePanel(){panel.style.display='none';paused=false;PS={};save()}
+function closePanel(){panel.style.zIndex='';panel.style.display='none';paused=false;PS={};save()}
 function effText(id){const d=IT[id],a=[];const n={food:'飽食',water:'水分',hp:'體力',en:'能量',health:'健康'};for(const k in n)if(d[k])a.push(n[k]+(d[k]>0?' +':' ')+d[k]);return a.join('，')}
 function homePend(){const H=G.home,p=H.pend;if(!p||!outsideHome(3))return;H.pend=null;const lv=H.lv||0,l2=H.lv2||0;
   const pay=C=>{if(!Object.entries(C).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)){msg('材料不夠，已取消','#ff8a70');return false}for(const [k,v] of Object.entries(C)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}return true};
@@ -1609,6 +1609,7 @@ function renderPanel(){const t=PS.type;let h='';const op=panel.querySelector('.p
     <div class="pc"><div class="cols"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3><div class="sub">點一下放 1 個，按住放全部</div>${listHTML(P.inv,'put',-1)}</div><div><h3>${esc(PS.title)}${cap?' '+arrW(src).toFixed(1)+'/'+cap+'kg':''}</h3><div class="sub">點一下拿 1 個，按住拿全部</div>${listHTML(src,'take',-1)}</div></div></div></div>`}
   else if(t==='home')h=homeHTML();
   else if(t==='set')h=setHTML();
+  else if(t==='log')h=logHTML();
   else if(t==='death')h=`<div class="pb" style="height:auto;margin-top:10vh;max-width:520px"><div class="ph"><h2>你倒下了</h2></div><div class="pc"><p>撐到了第 ${G.day} 天，擊倒 ${G.kills} 隻殭屍。</p><p class="sub">身上的東西留在倒下的地方，指南針上的紅色標記會帶你回去。</p><div class="row"><button class="b acc" data-a="respawn">在家醒來</button></div></div></div>`;
   panel.innerHTML=h;const np=panel.querySelector('.pc');if(np)np.scrollTop=st;const nd=panel.querySelector('details');if(nd&&dop)nd.open=true;panel.querySelectorAll('.cols>div,.cols3>div').forEach((x,i)=>{if(cs[i])x.scrollTop=cs[i]});if(np)np.scrollTop=st}
 function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','背包','箱子','建造','製作'].map(n=>`<button class="b${n===tab?' on':''}" data-a="tab" data-n="${n}">${n}</button>`).join('');
@@ -1666,10 +1667,20 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','背包',
   return `<div class="pb"><div class="ph"><h2>家</h2><div class="tabs">${tabs}</div><button class="b" data-a="close">關閉</button></div><div class="pc">${c}</div></div>`}
 const FMT={sens:v=>(+v).toFixed(2),adsSens:v=>(+v).toFixed(2),alpha:v=>Math.round(v*100)+'%',vol:v=>Math.round(v*100)+'%',view:v=>['','近','中','遠'][v],fov:v=>v+'°'};
 function sldHTML(k,mn,mx,st,v){const p=clamp((v-mn)/(mx-mn)*100,0,100);return `<div class="sld" data-k="${k}" data-min="${mn}" data-max="${mx}" data-step="${st}"><i><b style="width:${p}%"></b><u style="left:${p}%"></u></i></div>`}
+const CHANGELOG=[
+ {v:'65',d:'12/10',t:['自動砲塔改用專用的「砲塔彈」，在工作台製作，一次 300 發（2 個砲塔彈匣，每匣 150 發）','彈藥製作量增加，約 2 個彈匣：9mm 34、5.56 60、12號 14、7.62 40','動模式拖行「家越重越慢」的幅度降低','水的重量減輕（每瓶約 0.5 公斤）','家的視窗新增「背包」分頁；人在家裡面點背包，會打開家視窗並停在背包分頁','翻越優化：窗戶前有低矮的東西也能翻；從室內翻出去會對準窗戶；互動欄的「搜索」排在「越過」前面','全息、紅點瞄準具改得更精緻']},
+ {v:'64',d:'12/8',t:['箱子裡移動物品後，清單不會跳回最上面']},
+ {v:'63',d:'12/8',t:['家擴大改成往前方延伸，後端固定','背包與箱子介面改成三欄：左邊物品、中間資訊、右邊狀態或箱子']},
+ {v:'61~62',d:'12/7',t:['家可以蓋二樓，一樓、二樓各自最高 5 級，二樓等級不能比一樓高','家擴大、縮小、蓋二樓、移除二樓：在家裡面也能按，走到室外離家外牆 3 公尺外才會完成','家頁面新增「上到二樓／下到一樓」按鈕','箱子分成箱子1~8，家越大箱子越多；可以升級成小箱、中箱、大箱，也能拆掉','修理改成一次修一件；背包容量 50 公斤、超重 35 公斤']},
+ {v:'58~60',d:'12/7',t:['下雨改成世界裡真的在下，屋頂底下不會淋到','殭屍在離你 62 公尺以上、離家 100 公尺以上才會生成，血量 +30%，離你超過 150 公尺才消失','建築裡的貨架有時會擺在房間中間']}
+];
+const LOGV=CHANGELOG[0].v;
+function logHTML(){return `<div class="pb"><div class="ph"><h2>更新資訊</h2><button class="b acc" data-a="close">關閉</button></div><div class="pc">${CHANGELOG.map(c=>`<h3 class="sh">版本 ${c.v}　<span class="sub">${c.d}</span></h3><ul style="margin:4px 0 10px 18px;line-height:1.6">${c.t.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`).join('')}<p class="sub">遊戲有問題或想要的功能，直接跟作者說。</p></div></div>`}
+function showLogIfNew(){if(LS.get('mx_seen')!==LOGV){LS.set('mx_seen',LOGV);openPanel('log')}}
 function setHTML(){const s=SET;const sl=(k,l,mn,mx,st)=>`<div class="srow"><span>${l}</span>${sldHTML(k,mn,mx,st,s[k])}<span id="sv-${k}" class="sv">${FMT[k]?FMT[k](s[k]):s[k]}</span></div>`;
   const sel=(k,l,opts)=>`<div class="srow"><span>${l}</span><div class="seg">${opts.map(o=>`<button class="b${String(s[k])===String(o[0])?' on':''}" data-a="opt" data-k="${k}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div><span></span></div>`;
   return `<div class="pb"><div class="ph"><h2>選單</h2><button class="b acc" data-a="close">繼續遊戲</button></div><div class="pc set">
-  <div class="row"><button class="b" data-a="inv">背包</button>${nearHome()?'<button class="b" data-a="home">家</button>':''}<button class="b" data-a="edit">調整按鍵位置</button><button class="b" data-a="fs">全螢幕</button></div>
+  <div class="row"><button class="b" data-a="inv">背包</button>${nearHome()?'<button class="b" data-a="home">家</button>':''}<button class="b" data-a="edit">調整按鍵位置</button><button class="b" data-a="fs">全螢幕</button><button class="b" data-a="log">更新資訊</button></div>
   <h3>操作</h3>${sl('sens','視角靈敏度',.2,3,.05)}${sl('adsSens','瞄準靈敏度',.2,1.5,.05)}${sl('alpha','按鍵透明度',.15,1,.05)}${sel('aim','輔助瞄準',[[0,'無'],[1,'弱'],[2,'強']])}${sel('vib','手機震動',[['true','開'],['false','關']])}${sel('adsRunCancel','瞄準時跑步取消瞄準',[['true','開'],['false','關']])}
   <h3>畫面與聲音</h3>${sel('scale','畫質',[[0,'自動'],[.5,'低'],[.7,'中'],[1,'高']])}${sel('shadow','陰影',[['true','開'],['false','關']])}${sl('bright','亮度',.6,3.2,.05)}${sel('outdoor','戶外模式（強光下用）',[['true','開'],['false','關']])}${sl('view','可視距離',1,3,1)}${sl('vol','音量',0,1,.05)}
   <details><summary class="sub" style="margin:10px 0;cursor:pointer">進階設定</summary>${sl('fov','視野角度',60,100,1)}${sel('touch','觸控按鍵',[['auto','自動'],['on','開'],['off','關']])}${sel('forceLand','直拿轉橫向',[['true','開'],['false','關']])}${sel('showFps','顯示 FPS',[['false','關'],['true','開']])}</details>
@@ -1711,6 +1722,7 @@ function moveItem(from,to,i,cap,toInv,one){const e=from[i];if(!e)return;if(from=
 panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;const b=ev.target.closest('[data-a]');if(!b)return;const a=b.dataset.a,i=+b.dataset.i;initAudio();
   switch(a){
   case 'close':closePanel();break;
+  case 'log':openPanel('log');break;
   case 'back':openPanel('home','箱子');break;
   case 'sel':PS.sel=i;break;
   case 'use':{const e=P.inv[PS.sel];if(e){useItem(e);if(!P.inv.includes(e))PS.sel=-1}break}
@@ -1924,10 +1936,10 @@ function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(
   if(!paused&&!dead)update(dt);
   render(dt);hud(dt)}
 function startGame(){initAudio();if(AC&&AC.state==='suspended')AC.resume();if(touchOn())goFS();$('start').style.display='none';$('hud').style.display='block';running=true;paused=false;dead=false;preload();last=performance.now();applyLayout();
-  for(const k of ['ads','run','crouch','light'])$$on(k,false);In.run=false;ADS=false;optKey='';if(P.hp<=0||P.health<=0){dead=true;openPanel('death')}}
+  for(const k of ['ads','run','crouch','light'])$$on(k,false);In.run=false;ADS=false;optKey='';if(P.hp<=0||P.health<=0){dead=true;openPanel('death')}else showLogIfNew()}
 function showStart(){orient();$('start').style.display='flex';$('hud').style.display='none';applyLayout();const has=!!LS.get('mx_save');let info='';
   if(has){try{const o=JSON.parse(LS.get('mx_save'));info=`存檔：第 ${o.day} 天 · ${String(Math.floor(o.time)).padStart(2,'0')}:${String(Math.floor((o.time%1)*60)).padStart(2,'0')} · 擊倒 ${o.kills} 隻`}catch(e){}}
-  $('sbtns').innerHTML=(has?'<button class="b acc" id="bc">繼續遊戲</button>':'')+`<button class="b${has?'':' acc'}" id="bn">新遊戲</button>`;$('sinfo').textContent=info;
+  $('sbtns').innerHTML=(has?'<button class="b acc" id="bc">繼續遊戲</button>':'')+`<button class="b${has?'':' acc'}" id="bn">新遊戲</button><button class="b" id="blog">更新資訊</button>`;$('blog').onclick=()=>{panel.style.zIndex=30;openPanel('log')};$('sinfo').textContent=info;
   if(has)$('bc').onclick=()=>{try{loadSave(LS.get('mx_save'));startGame()}catch(e){$('sinfo').textContent='存檔讀取失敗，請開新遊戲'}};
   let conf=false;$('bn').onclick=()=>{if(has&&!conf){conf=true;$('bn').textContent='確定？舊存檔會被覆蓋';return}newGame();startGame();tipsStart();save()}}
 $('hud').style.zIndex=6;tl.style.zIndex=5;
@@ -1936,7 +1948,7 @@ window.__dbg={chestArr,cntH,takeH,chestN,get G(){return G},get P(){return P},chu
 })();
 </script>
 <script>
-(()=>{const V='65';const si=document.getElementById('sinfo');
+(()=>{const V='66';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
   if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
