@@ -10,5 +10,9 @@
 
 - `index.html`：整個遊戲
 - `manifest.webmanifest`：PWA 設定（全螢幕、固定橫向）
-- `sw.js`：離線快取，每次打開會先抓最新版
-- `icon-192.png`、`icon-512.png`：主畫面圖示
+- `sw.js`：離線快取，每次打開會先抓最新版（快取名稱用註冊時帶的 `?v=版本`）
+- `icon-192.png`、`icon-512.png`：主畫面圖示；`icon-maskable-*.png`：有安全邊界的版本（手機桌面裁成圓形也不會切到）
+
+## 改版本號
+
+只要改 `index.html` 最上面的 `const VER`，開始畫面、更新資訊、離線快取都會跟著換。更新資訊寫在 `CHANGELOG` 最上面那一筆。
