@@ -53,7 +53,7 @@ button{font:inherit;color:inherit}
 .st span:last-child{text-align:right;font-variant-numeric:tabular-nums}
 #topc{position:absolute;left:50%;top:6px;transform:translateX(-50%);text-align:center;text-shadow:0 1px 3px #000}
 #comp{display:block;width:280px;height:30px;margin:auto}
-#where{font-size:12px;color:var(--dim)}
+#where{font-size:12px;color:var(--dim)}#goalh{font-size:12px;color:#9fd3ff;white-space:nowrap}
 #msgs{position:absolute;left:12px;top:150px;width:46%;display:flex;flex-direction:column;gap:3px}
 #msgs div{font-size:13px;background:rgba(0,0,0,.45);padding:3px 8px;border-radius:6px;width:fit-content;max-width:100%;animation:fo 5s forwards}
 @keyframes fo{0%,80%{opacity:1}100%{opacity:0}}
@@ -96,7 +96,7 @@ button{font:inherit;color:inherit}
   <canvas id="ring"></canvas>
   <div id="scope"></div>
   <div id="stats"></div>
-  <div id="topc"><canvas id="comp" width="560" height="60"></canvas><div id="clock"></div><div id="where"></div></div>
+  <div id="topc"><canvas id="comp" width="560" height="60"></canvas><div id="clock"></div><div id="where"></div><div id="goalh"></div></div>
   <div id="msgs"></div>
   <div id="xh"></div><div id="rdot"></div><div id="holo"></div><div id="hitm"></div>
   <div id="actbar"><span></span><i><b></b></i></div>
@@ -133,6 +133,7 @@ button{font:inherit;color:inherit}
   <div class="tb" data-k="inv">背包</div>
   <div class="tb" data-k="light">手電</div>
   <div class="tb" data-k="menu">選單</div>
+  <div class="tb" data-k="map">地圖</div>
 </div>
 <div id="edbar"><span id="edgrip">✥ 移動</span><span id="edname">點按鍵選取</span><span>大小</span><div class="sld" id="edsize" data-k="edsize" data-min="34" data-max="200" data-step="2" style="width:110px"><i><b></b><u></u></i></div><button class="b" id="eddir" style="display:none">排列：往右</button><button class="b" id="edreset">重設</button><button class="b acc" id="eddone">完成</button></div>
 
@@ -181,22 +182,24 @@ h3{margin:6px 0;font-size:15px;color:var(--acc)}
   <div class="tag">拖著你的家，在無盡的廢土裡活下去</div>
   <div class="row" id="sbtns"></div>
   <div id="sinfo"></div>
-  <div class="sub" style="margin-top:14px">電腦：WASD 移動、滑鼠視角、左鍵射擊、右鍵瞄準、Shift 跑、C 蹲、空白跳、E 互動、R 換彈、Q 換手、Tab 背包、F 手電、Esc 選單</div>
+  <div class="sub" style="margin-top:14px">電腦：WASD 移動、滑鼠視角、左鍵射擊、右鍵瞄準、Shift 跑、C 蹲、空白跳、E 互動、R 換彈、Q 換手、Tab 背包、F 手電、M 地圖、J 目標、Esc 選單</div>
 </div></div>
-<div id="rot">請將手機轉成橫向</div>
+<div id="rot"><div>請將手機轉成橫向<br><button class="b acc" id="rotfs" style="margin-top:14px">全螢幕並切換橫向</button></div></div>
 <div id="err"></div>
 </div>
 <script>
 (()=>{
 'use strict';
+// 版本號只改這裡：開始畫面、更新資訊、離線快取（sw.js?v=）都跟著它
+const VER='68';window.MX_VER=VER;
 const $=id=>document.getElementById(id);
 const TAU=Math.PI*2,clamp=(v,a,b)=>v<a?a:v>b?b:v,lerp=(a,b,t)=>a+(b-a)*t,rnd=(a,b)=>a+Math.random()*(b-a);
 window.addEventListener('error',e=>{const el=$('err');el.style.display='block';el.textContent+='錯誤：'+e.message+'\n'+(e.filename||'')+':'+e.lineno+'\n'});
 const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v);return true}catch(e){return false}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 
 /* ================= 設定 ================= */
-const DEF_LAYOUT={joy:{x:13,y:70,s:150},fire:{x:88,y:60,s:88},ads:{x:76,y:74,s:62},jump:{x:93,y:84,s:56},crouch:{x:83,y:90,s:52},run:{off:118,s:60},fire2:{x:31,y:42,s:74},stats:{x:12,y:17,s:100},prompt:{x:50,y:62,s:100},noise:{x:50,y:95,s:100},ammo:{x:80,y:10,s:100},reload:{x:67,y:85,s:52},inv:{x:56,y:89,s:50},light:{x:46,y:89,s:46},menu:{x:96,y:9,s:44}};
-const DEF_SET={sens:1,adsSens:.8,alpha:.85,vol:.8,scale:0,view:2,fov:75,touch:'auto',autoRun:true,showFps:false,forceLand:true,shadow:true,bright:1,outdoor:false,vib:true,aim:1,adsRunCancel:true,layout:null};
+const DEF_LAYOUT={joy:{x:13,y:70,s:150},fire:{x:88,y:60,s:88},ads:{x:76,y:74,s:62},jump:{x:93,y:84,s:56},crouch:{x:83,y:90,s:52},run:{off:118,s:60},fire2:{x:31,y:42,s:74},stats:{x:12,y:17,s:100},prompt:{x:50,y:62,s:100},noise:{x:50,y:95,s:100},ammo:{x:80,y:10,s:100},reload:{x:67,y:85,s:52},inv:{x:56,y:89,s:50},light:{x:46,y:89,s:46},menu:{x:96,y:9,s:44},map:{x:96,y:22,s:44}};
+const DEF_SET={sens:1,adsSens:.8,alpha:.85,vol:.8,scale:0,view:2,fov:75,touch:'auto',autoRun:true,showFps:false,forceLand:true,shadow:true,bright:1,outdoor:false,vib:true,aim:1,adsRunCancel:true,eco:false,layout:null};
 let SET=Object.assign({},DEF_SET);
 try{Object.assign(SET,JSON.parse(LS.get('mx_set')||'{}'))}catch(e){}
 if(!SET.layout)SET.layout=JSON.parse(JSON.stringify(DEF_LAYOUT));
@@ -243,12 +246,12 @@ precision mediump float;
 const VS=`attribute vec3 aP;attribute vec3 aN;attribute vec3 aC;attribute float aM;uniform mat4 uPV;uniform mat4 uM;varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vM;
 void main(){vec4 w=uM*vec4(aP,1.0);vW=w.xyz;vN=(uM*vec4(aN,0.0)).xyz;vC=aC;vM=aM;gl_Position=uPV*w;}`;
 const FS=PREC+`varying vec3 vN;varying vec3 vC;varying vec3 vW;varying float vM;
-uniform vec3 uTint;uniform vec3 uEm;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uAmb;uniform vec3 uFog;uniform vec3 uSkyT;uniform vec3 uCam;uniform vec3 uFP;uniform vec3 uFD;uniform vec2 uFogR;uniform float uFl;uniform float uTime;uniform float uShOn;uniform float uShTex;uniform float uAlpha;uniform mat4 uLV;uniform sampler2D uSh;uniform vec4 uHL;
+uniform vec3 uTint;uniform vec3 uEm;uniform vec3 uSun;uniform vec3 uSunC;uniform vec3 uAmb;uniform vec3 uFog;uniform vec3 uSkyT;uniform vec3 uCam;uniform vec3 uFP;uniform vec3 uFD;uniform vec2 uFogR;uniform float uFl;uniform float uTime;uniform float uShOn;uniform float uShTex;uniform float uAlpha;uniform mat4 uLV;uniform sampler2D uSh;uniform vec4 uHL;uniform float uEco;
 `+NOISE+`
 void main(){vec3 n=normalize(vN);vec3 c=vC;float m=vM;
 vec2 uv=abs(n.y)>0.5?vW.xz:(abs(n.x)>0.5?vW.zy:vW.xy);
 float gloss=0.0,spec=0.0,selfLit=0.0;
-if(m>0.5){
+if(m>0.5&&(uEco<0.5||(m>5.5&&m<6.5))){
  if(m<1.5){float a=fbm(uv*0.9),b=vno(uv*0.06);c*=0.74+0.36*a;c=mix(c,c*vec3(1.12,1.04,0.7),b*0.7);c*=0.9+0.16*h21(floor(uv*14.0));}
  else if(m<2.5){c*=0.88+0.14*fbm(uv*2.5);c*=1.0-0.2*smoothstep(1.3,0.0,vW.y)*(1.0-abs(n.y));c*=1.0-0.12*smoothstep(0.55,0.8,vno(uv*vec2(0.6,0.15)+5.0))*(1.0-abs(n.y));}
  else if(m<3.5){vec2 b=uv*vec2(4.0,8.0);b.x+=step(1.0,mod(floor(b.y),2.0))*0.5;vec2 f=fract(b);float mo=max(step(0.93,f.x),step(0.88,f.y));c*=(0.8+0.3*h21(floor(b)))*(1.0-0.4*mo);c*=0.9+0.12*vno(uv*3.0);}
@@ -302,7 +305,7 @@ function mkProg(vs,fs,attrs,unis){const sh=(t,s)=>{const o=gl.createShader(t);gl
   if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));const u={};for(const n of unis)u[n]=gl.getUniformLocation(p,n);return {p,u}}
 let PR=null,SHP=null,SKY=null,CUR=null,U={},SKYB=null,SHM=null;
 if(gl){
-  PR=mkProg(VS,FS,['aP','aN','aC','aM'],['uPV','uM','uTint','uEm','uSun','uSunC','uAmb','uFog','uSkyT','uCam','uFP','uFD','uFogR','uFl','uTime','uShOn','uShTex','uLV','uSh','uAlpha','uHL','uBr']);U=PR.u;
+  PR=mkProg(VS,FS,['aP','aN','aC','aM'],['uPV','uM','uTint','uEm','uSun','uSunC','uAmb','uFog','uSkyT','uCam','uFP','uFD','uFogR','uFl','uTime','uShOn','uShTex','uLV','uSh','uAlpha','uHL','uBr','uEco']);U=PR.u;
   SHP=mkProg(SVS,SFS,['aP'],['uLV','uM']);
   SKY=mkProg(KVS,KFS,['aP'],['uR','uU','uF','uTan','uSunD','uSunCol','uHor','uTop','uTime','uNight','uMoon','uOver','uBr']);
   SKYB=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,SKYB);gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([-1,-1,3,-1,-1,3]),gl.STATIC_DRAW);
@@ -481,7 +484,7 @@ const dk=(c,k)=>[c[0]*k,c[1]*k,c[2]*k,c[3]||0];
 
 // 牆：下段 / 窗戶段（有窗洞、門洞）/ 上段，同一面牆共用一個群組（斧頭砍洞用）
 function glassPane(cx,x0,y0,z0,x1,y1,z1){const id=cx.ch.cx+','+cx.ch.cz+',gl'+(cx.gln++);const pre=cx.r()<.12;if(pre||G.broken[id])return;
-  const gb={id};const b={x0,y0,z0,x1,y1,z1,q:0,gl:gb,m:11};gb.b=b;cx.ch.boxes.push(b);cx.gg.box(x0,y0,z0,x1,y1,z1,[.62,.78,.82,11])}
+  const gb={id};const b={x0,y0,z0,x1,y1,z1,q:0,gl:gb,m:11};gb.b=b;cx.ch.boxes.push(b);cx.ch.panes.push({id,b});cx.gg.box(x0,y0,z0,x1,y1,z1,[.62,.78,.82,11])}
 function wall(cx,ax,a0,a1,c0,c1,y0,y1,door,wins,c,out){const g=cx.ch.cx+','+cx.ch.cz+',w'+(cx.wn++);const WY0=y0+1.0,WY1=y0+2.2;const dm=door?(a0+a1)/2:null;
   const P=(a,b,ya,yb)=>{if(b-a<.02)return;if(ax===0)SB(cx,a,ya,c0,b,yb,c1,c,null,g);else SB(cx,c0,ya,a,c1,yb,b,c,null,g)};
   const band=(ya,yb,gaps)=>{gaps.sort((p,q)=>p[0]-q[0]);let a=a0;for(const gp of gaps){P(a,gp[0],ya,yb);a=Math.max(a,gp[1])}P(a,a1,ya,yb)};
@@ -494,8 +497,10 @@ function wall(cx,ax,a0,a1,c0,c1,y0,y1,door,wins,c,out){const g=cx.ch.cx+','+cx.c
   if(door){const f2=[.3,.25,.2,4];if(ax===0){DB(cx,dm-1,y0,c0-.06,dm-.9,WY1+.1,c1+.06,f2);DB(cx,dm+.9,y0,c0-.06,dm+1,WY1+.1,c1+.06,f2);DB(cx,dm-1,WY1,c0-.06,dm+1,WY1+.1,c1+.06,f2)}
     else{DB(cx,c0-.06,y0,dm-1,c1+.06,WY1+.1,dm-.9,f2);DB(cx,c0-.06,y0,dm+.9,c1+.06,WY1+.1,dm+1,f2);DB(cx,c0-.06,WY1,dm-1,c1+.06,WY1+.1,dm+1,f2)}}}
 
-function building(cx,x0,z0,w,d,floors,kind,door){
-  const r=cx.r,x1=x0+w,z1=z0+d;const FR={x0,z0,x1,z1,name:kind,fl:floors};cx.ch.foot.push(FR);
+// 大樓一層一層蓋（每蓋完一層可以先停一下，換下一幀繼續）
+function building(cx,x0,z0,w,d,floors,kind,door){const it=buildingG(cx,x0,z0,w,d,floors,kind,door);while(!it.next().done);}
+function* buildingG(cx,x0,z0,w,d,floors,kind,door){
+  const r=cx.r,x1=x0+w,z1=z0+d;const FR={x0,z0,x1,z1,name:kind,fl:floors,door};cx.ch.foot.push(FR);
   const pal=BPAL[kind]||[[.7,.66,.6,2]];const wc=pal[Math.floor(r()*pal.length)];
   const res=kind==='公寓'||kind==='民宅'||kind==='小木屋'||kind==='獵人小屋'||kind==='釣魚小屋'||kind==='海邊小屋';
   const fc=res?[.5,.38,.26,4]:[.56,.54,.5,2],rc=[.4,.4,.41,2],stc=[.55,.52,.48,2];
@@ -515,6 +520,7 @@ function building(cx,x0,z0,w,d,floors,kind,door){
       for(let i=0;i<11;i++){const top=base+(i+1)*rise,sc=[.3,.29,.28,16],tc=i%2?[.62,.6,.56,16]:[.74,.72,.68,16],nc=[.9,.7,.15,16];const sb=Math.max(base,top-.35);if(la){SB(cx,sxa,sb,zlo+i*.36,sxa+1.6,top,zlo+(i+1)*.36,sc);DB(cx,sxa+.01,top,zlo+i*.36+.04,sxa+1.59,top+.015,zlo+(i+1)*.36,tc);DB(cx,sxa,top,zlo+i*.36,sxa+1.6,top+.012,zlo+i*.36+.05,nc)}else{SB(cx,sxa+1.6,sb,zhi-(i+1)*.36,hx1,top,zhi-i*.36,sc);DB(cx,sxa+1.61,top,zhi-(i+1)*.36,hx1-.01,top+.015,zhi-i*.36-.04,tc);DB(cx,sxa+1.6,top,zhi-i*.36-.05,hx1,top+.012,zhi-i*.36,nc)}}}
     else SB(cx,x0,sy0,z0,x1,sy1,z1,f===floors-1?rc:fc);
     furnish(cx,kind,f,x0,z0,x1,z1,f===0?.1:f*FH,stairs?{x0:sxa-.2,z0:zlo-1.5,x1:hx2+.4,z1:zhi+1.5}:null,f===0?door:null);
+    if(f<floors-1)yield;
   }
   const top=floors*FH;
   if(floors>1){const pc=dk(wc,.9);SB(cx,x0,top,z0,x1,top+1,z0+.2,pc);SB(cx,x0,top,z1-.2,x1,top+1,z1,pc);SB(cx,x0,top,z0,x0+.2,top+1,z1,pc);SB(cx,x1-.2,top,z0,x1,top+1,z1,pc);
@@ -570,8 +576,9 @@ function car(cx,x,z,alongZ){const r=cx.r;const cols=[[.6,.15,.12],[.2,.3,.5],[.7
   for(const sx of [-1,1])for(const sz of [-1,1]){const wx=x+sx*(hw-.05),wz=z+sz*(hd-.55);if(alongZ)DB(cx,wx-.12,0,wz-.33,wx+.12,.62,wz+.33,tc);else{const wx2=x+sx*(hw-.55),wz2=z+sz*(hd-.05);DB(cx,wx2-.33,0,wz2-.12,wx2+.33,.62,wz2+.12,tc)}}
   if(alongZ){SB(cx,x-hw+.12,1,z-hd+.9,x+hw-.12,1.55,z+hd-1.1,c);DB(cx,x-hw+.1,1.05,z-hd+.85,x+hw-.1,1.5,z+hd-1.05,gl2);DB(cx,x-hw+.15,.6,z-hd-.03,x-hw+.45,.75,z-hd,[1,.95,.7,0]);DB(cx,x+hw-.45,.6,z-hd-.03,x+hw-.15,.75,z-hd,[1,.95,.7,0])}
   else{SB(cx,x-hw+.9,1,z-hd+.12,x+hw-1.1,1.55,z+hd-.12,c);DB(cx,x-hw+.85,1.05,z-hd+.1,x+hw-1.05,1.5,z+hd-.1,gl2)}cx.skip=false}
+// 世界生成版本（G.wgv）2 起：砍倒的樹也佔一個編號，同一塊後面的編號不會往前移；舊存檔照舊算法，避免對錯東西
 function tree(cx,x,z,kind){
-  const id=cx.ch.cx+','+cx.ch.cz+',t'+(cx.tn++);const r=cx.r;const s=.8+r()*.5,o1=r(),o2=r(),o3=r(),o4=r(),lk=.85+r()*.3;if(G.chop[id])return;const tr={id,x,z,hp:100};const bk=[.38,.28,.2,9];
+  const id=cx.ch.cx+','+cx.ch.cz+',t'+(cx.tn++);const r=cx.r;const s=.8+r()*.5,o1=r(),o2=r(),o3=r(),o4=r(),lk=.85+r()*.3;if(G.chop[id]){if((G.wgv||1)>=2)cx.bn++;return}const tr={id,x,z,hp:100};const bk=[.38,.28,.2,9];
   if(kind==='palm'){const b=SB(cx,x-.18,0,z-.18,x+.18,5*s,z+.18,[.5,.4,.28,9],{t:tr});tr.b=b;const lc=[.25,.5,.2,8];const h=5*s;DB(cx,x-2.2,h-.2,z-.3,x+2.2,h+.1,z+.3,lc);DB(cx,x-.3,h-.2,z-2.2,x+.3,h+.1,z+2.2,lc);DB(cx,x-1.4,h,z-1.4,x+1.4,h+.25,z+1.4,lc);DB(cx,x-.5,h,z-.5,x+.5,h+.6,z+.5,lc)}
   else if(kind==='pine'){const th=2.2*s;const b=SB(cx,x-.22,0,z-.22,x+.22,th+.8,z+.22,bk,{t:tr});tr.b=b;const lc=dk([.14,.3,.17,8],lk);
     let y=th*.8;const ws=[1.7,1.35,1,.62,.3];for(let k=0;k<5;k++){const ww=ws[k]*s,hh=1*s,ox=(k%2?o1-.5:o2-.5)*.25;DB(cx,x-ww+ox,y,z-ww-ox,x+ww+ox,y+hh,z+ww-ox,dk(lc,.9+k*.05));y+=hh*.8}}
@@ -595,9 +602,11 @@ function milBase(cx,X0,Z0,r){const ch=cx.ch,a=X0+5,b=Z0+5,e=X0+43,f=Z0+43,fc=[.3
   for(let k=0;k<6;k++){const x=X0+14+r()*20,z=Z0+22+r()*6;if(!canPlace(ch,x,z,x+1.2,z+.7))continue;const ct={id:ch.cx+','+ch.cz+','+(cx.n++),name:'軍用箱',tb:'軍用箱'};const bb=SB(cx,x,0,z,x+1.2,.8,z+.7,gc,{c:ct});ct.b=bb;if(bb)ch.conts.push(ct)}
   for(let k=0;k<5;k++){const x=X0+8+r()*30,z=Z0+8+r()*30;DB(cx,x,0,z,x+2.2,.6,z+.6,sb);DB(cx,x+.2,.6,z+.05,x+2,1,z+.55,sb)}
   if(r()<.7)car(cx,X0+30+r()*6,Z0+26,true)}
-function genChunk(cx0,cz0){
+// 區塊生成拆成好幾步（yield），走進新區塊時可以分散到好幾幀做完
+function genChunk(a,b){const it=genChunkG(a,b);let s=it.next();while(!s.done)s=it.next();return s.value}
+function* genChunkG(cx0,cz0){
   const X0=cx0*CH,Z0=cz0*CH,r=rng(hash(cx0,cz0,G.seed+99)*4294967296);
-  const ch={cx:cx0,cz:cz0,X0,Z0,boxes:[],conts:[],trees:[],gi:[],cells:new Uint8Array(NC*NC),foot:[],biome:chunkBiome(cx0,cz0),grid:[]};
+  const ch={cx:cx0,cz:cz0,X0,Z0,boxes:[],conts:[],trees:[],gi:[],cells:new Uint8Array(NC*NC),foot:[],biome:chunkBiome(cx0,cz0),grid:[],panes:[]};
   const g=new Geo(),cx={ch,g,r,n:0,tn:0,gn:0,bn:0,wn:0,gln:0,gg:new Geo()};
   for(let j=0;j<NC;j++)for(let i=0;i<NC;i++){let t=terr(X0+i*CELL+2,Z0+j*CELL+2);
     if(t===C_LAND||t===C_SHORE){if((ch.biome==='city'||ch.biome==='capital')&&(i<2||j<2))t=C_ROAD;else if(ch.biome==='village'&&(i===5||i===6))t=C_DIRT}
@@ -613,14 +622,15 @@ function genChunk(cx0,cz0){
     sw(X0,Z0,X0+1.6,Z0+1.6);sw(X0+6.4,Z0+6.4,X0+8,Z0+8);sw(X0+6.4,Z0,X0+8,Z0+1.6);sw(X0,Z0+6.4,X0+1.6,Z0+8);
     const pc=[.25,.25,.27,10];for(const zz of [16,32])if(roadOK(X0+6.4,Z0+zz-1,X0+8,Z0+zz+1)){SB(cx,X0+7.1,.15,Z0+zz-.08,X0+7.27,5.6,Z0+zz+.08,pc);DB(cx,X0+5.6,5.45,Z0+zz-.06,X0+7.2,5.6,Z0+zz+.06,pc);DB(cx,X0+5.5,5.3,Z0+zz-.18,X0+6.1,5.45,Z0+zz+.18,[.95,.92,.8,0])}
     for(const xx of [24,40])if(roadOK(X0+xx-1,Z0+6.4,X0+xx+1,Z0+8)){SB(cx,X0+xx-.08,.15,Z0+7.1,X0+xx+.08,5.6,Z0+7.27,pc);DB(cx,X0+xx-.06,5.45,Z0+5.6,X0+xx+.06,5.6,Z0+7.2,pc);DB(cx,X0+xx-.18,5.3,Z0+5.5,X0+xx+.18,5.45,Z0+6.1,[.95,.92,.8,0])}
+    yield;
     const kinds=cap?[['摩天大樓',22],['公寓',22],['辦公大樓',20],['醫院',6],['商店',8],['藥局',5],['槍店',5],['警局',6],['五金行',4],['停車場',4]]:[['公寓',30],['辦公大樓',14],['商店',12],['超市',7],['藥局',8],['槍店',6],['警局',6],['五金行',8],['停車場',8],['醫院',3]];
-    const mall=r()<(cap?.28:.1);if(mall){const x0=X0+9.5,z0=Z0+9.5,w=37,d=37;if(canPlace(ch,x0,z0,x0+w,z0+d))building(cx,x0,z0,w,d,cap?3:2,'購物中心',['s','w','n','e'][Math.floor(r()*4)])}
+    const mall=r()<(cap?.28:.1);if(mall){const x0=X0+9.5,z0=Z0+9.5,w=37,d=37;if(canPlace(ch,x0,z0,x0+w,z0+d)){yield* buildingG(cx,x0,z0,w,d,cap?3:2,'購物中心',['s','w','n','e'][Math.floor(r()*4)]);yield}}
     for(let lj=0;lj<2&&!mall;lj++)for(let li=0;li<2;li++){const kind=pickW(kinds,r);const lx=X0+8+li*20,lz=Z0+8+lj*20;
       if(kind==='停車場'){for(let k=0;k<3;k++){const x=lx+3+r()*14,z=lz+4+r()*12;if(canPlace(ch,x-2.3,z-2.3,x+2.3,z+2.3))car(cx,x,z,r()<.5)}continue}
       const w=12+Math.floor(r()*5),d=12+Math.floor(r()*5);const x0=lx+1.5+r()*(17-w),z0=lz+1.5+r()*(17-d);
       if(!canPlace(ch,x0,z0,x0+w,z0+d))continue;
       const fl=kind==='摩天大樓'?7+Math.floor(r()*5):kind==='公寓'?(cap?4+Math.floor(r()*4):2+Math.floor(r()*4)):kind==='辦公大樓'?(cap?5+Math.floor(r()*4):3+Math.floor(r()*3)):kind==='醫院'?3:kind==='警局'?2:cap&&r()<.5?2:1;
-      const door=r()<.5?(li===0?'w':'e'):(lj===0?'s':'n');building(cx,x0,z0,w,d,fl,kind,door);if(kind==='醫院'){ch.sp=ch.sp||[];ch.sp.push({x:x0+w/2,z:z0+d/2,n:'醫院',i:'🏥'})}}
+      const door=r()<.5?(li===0?'w':'e'):(lj===0?'s':'n');yield* buildingG(cx,x0,z0,w,d,fl,kind,door);if(kind==='醫院'){ch.sp=ch.sp||[];ch.sp.push({x:x0+w/2,z:z0+d/2,n:'醫院',i:'🏥'})}yield}
     const nc=Math.floor(r()*4);for(let k=0;k<nc;k++){const alongZ=r()<.5;const x=alongZ?X0+2.7+r()*2.6:X0+11+r()*32,z=alongZ?Z0+11+r()*32:Z0+2.7+r()*2.6;if(!isWater(cellAt2(ch,x,z)))car(cx,x,z,alongZ)}
     const nb=Math.floor(r()*3);for(let k=0;k<nb;k++){const x=X0+6.6+r()*1.0,z=Z0+10+r()*36;if(roadOK(x,z,x+.6,z+.6))SB(cx,x,.15,z,x+.65,1.1,z+.65,[.2,.32,.22,10])}
     outdoorGround(cx,2+Math.floor(r()*4),t=>true);
@@ -628,7 +638,7 @@ function genChunk(cx0,cz0){
     const kinds=[['民宅',45],['穀倉',14],['雜貨店',14],['加油站',9],['診所',8]];const tries=2+Math.floor(r()*3);
     for(let k=0;k<tries;k++){const kind=pickW(kinds,r);const w=kind==='穀倉'?12:8+Math.floor(r()*4),d=kind==='穀倉'?10:8+Math.floor(r()*3);
       for(let at=0;at<8;at++){const left=r()<.5;const x0=left?X0+1+r()*(19-w):X0+29+r()*(18-w),z0=Z0+1+r()*(46-d);
-        if(!canPlace(ch,x0,z0,x0+w,z0+d))continue;const fl=kind==='民宅'&&r()<.4?2:1;building(cx,x0,z0,w,d,fl,kind,left?'e':'w');
+        if(!canPlace(ch,x0,z0,x0+w,z0+d))continue;const fl=kind==='民宅'&&r()<.4?2:1;yield* buildingG(cx,x0,z0,w,d,fl,kind,left?'e':'w');yield;
         if(kind==='加油站'){const px=left?x0+w+.3:x0-6.3;const pc=[.85,.85,.85,10];for(const q of [[0,0],[5.5,0],[0,6],[5.5,6]])SB(cx,px+q[0],0,z0+1+q[1],px+q[0]+.3,3.4,z0+1.3+q[1],pc);DB(cx,px-.3,3.4,z0+.7,px+6.1,3.7,z0+7.6,[.8,.15,.12,10]);SB(cx,px+2.4,0,z0+3.5,px+3.2,1.6,z0+4.1,[.75,.2,.15,10]);for(let q=0;q<3;q++){const bz=z0+d-1-q*.9,bx=left?x0+w+6.6:x0-7.4;if(!canPlace(ch,bx,bz-.4,bx+.7,bz+.4))continue;const ct={id:cx.ch.cx+','+cx.ch.cz+','+(cx.n++),name:'油桶',tb:'油桶'};const bb=SB(cx,bx,0,bz-.35,bx+.7,1,bz+.35,[.75,.2,.15,10],{c:ct});ct.b=bb;if(bb)cx.ch.conts.push(ct)}ch.sp=ch.sp||[];ch.sp.push({x:px+3,z:z0+4,n:'加油站',i:'⛽'})}
         else if(kind==='民宅'&&r()<.6){const fc=[.55,.45,.32,4];const fx=left?x0-1.2:x0+w+1.2;for(let z=z0;z<z0+d;z+=2){SB(cx,fx-.06,0,z-.06,fx+.06,.9,z+.06,fc)}DB(cx,fx-.03,.55,z0,fx+.03,.65,z0+d-2,fc);DB(cx,fx-.03,.25,z0,fx+.03,.35,z0+d-2,fc)}
         break}}
@@ -640,11 +650,12 @@ function genChunk(cx0,cz0){
     outdoorGround(cx,1+Math.floor(r()*3),t=>true);
   }else{
     const fd=vn(cx0/3.3,cz0/3.3,G.seed+6);let sand=0,lake=0;for(const t of ch.cells){if(t===C_SAND)sand++;if(t===C_LAKE)lake++}
-    if(lake<3&&sand<3&&hash(cx0,cz0,G.seed+333)<.045&&!(cx0===0&&cz0===0))milBase(cx,X0,Z0,r);
+    if(lake<3&&sand<3&&hash(cx0,cz0,G.seed+333)<.045&&!(cx0===0&&cz0===0)){milBase(cx,X0,Z0,r);yield}
     else if(r()<.1){const kind=r()<.5?'獵人小屋':'小木屋';for(let at=0;at<6;at++){const x0=X0+2+r()*36,z0=Z0+2+r()*36;if(canPlace(ch,x0,z0,x0+7,z0+7)){building(cx,x0,z0,7,7,1,kind,['s','n','w','e'][Math.floor(r()*4)]);break}}}
     if(lake>6&&r()<.3){for(let at=0;at<8;at++){const x0=X0+2+r()*38,z0=Z0+2+r()*38;if(canPlace(ch,x0,z0,x0+6,z0+6)){building(cx,x0,z0,6,6,1,'釣魚小屋',['s','n','w','e'][Math.floor(r()*4)]);break}}}
     if(sand>10&&r()<.35){for(let at=0;at<8;at++){const x0=X0+2+r()*38,z0=Z0+2+r()*38;if(canPlace(ch,x0,z0,x0+7,z0+6,true)){building(cx,x0,z0,7,6,1,'海邊小屋',['s','n','w','e'][Math.floor(r()*4)]);break}}}
     const nt=Math.floor(6+fd*fd*70);for(let k=0;k<nt;k++){const x=X0+1+r()*46,z=Z0+1+r()*46;okTree(ch,x,z)&&tree(cx,x,z,r()<.6?'pine':'oak')}
+    yield;
     for(let k=0;k<4;k++){const x=X0+1+r()*46,z=Z0+1+r()*46;if(cellAt2(ch,x,z)===C_SAND&&okTree(ch,x,z))tree(cx,x,z,'palm')}
     const nbu=Math.floor(4+fd*14);for(let k=0;k<nbu;k++){const x=X0+1+r()*46,z=Z0+1+r()*46;const t=cellAt2(ch,x,z);if((t===C_LAND||t===C_SHORE)&&okTree(ch,x,z))bush(cx,x,z)}
     const nr=Math.floor(r()*4);for(let k=0;k<nr;k++){const x=X0+2+r()*44,z=Z0+2+r()*44,s=.4+r()*.9;if(okTree(ch,x,z)){const rc=jit([.5,.5,.48,15],r,.2);SB(cx,x-s,0,z-s*.8,x+s,s*.8,z+s*.8,rc);DB(cx,x-s*.6,s*.8,z-s*.5,x+s*.5,s*1.15,z+s*.4,dk(rc,1.05))}}
@@ -652,15 +663,22 @@ function genChunk(cx0,cz0){
     outdoorGround(cx,r()<.5?1:0,t=>t!==C_SAND||r()<.5);
     if(sand>4)outdoorGround(cx,1,t=>t===C_SAND);
   }
+  yield;
+  decorChunk(ch,g);
   for(let k=0;k<36;k++)ch.grid.push([]);
   for(const b of ch.boxes){const i0=clamp(Math.floor((b.x0-X0)/8),0,5),i1=clamp(Math.floor((b.x1-X0)/8),0,5),j0=clamp(Math.floor((b.z0-Z0)/8),0,5),j1=clamp(Math.floor((b.z1-Z0)/8),0,5);
     for(let j=j0;j<=j1;j++)for(let i=i0;i<=i1;i++)ch.grid[j*6+i].push(b)}
-  ch.geo=g.up();ch.glgeo=cx.gg.up();buildGround(ch);ch.ready=true;return ch}
+  yield;ch.geo=g.up();yield ch;ch.glgeo=cx.gg.up();buildGround(ch);ch.ready=true;return ch}
 function okTree(ch,x,z){if(ch.mil&&Math.abs(x-ch.mil.x)<21&&Math.abs(z-ch.mil.z)<21)return false;const t=cellAt2(ch,x,z);if(!(t===C_LAND||t===C_SHORE||t===C_SAND))return false;
   for(const f of ch.foot)if(x>f.x0-2&&x<f.x1+2&&z>f.z0-2&&z<f.z1+2)return false;
   if(G.sx!==undefined&&Math.hypot(x-G.sx,z-G.sz)<11)return false;return true}
 function freeChunk(ch){ch.geo.del();if(ch.ggeo)ch.ggeo.del();if(ch.glgeo)ch.glgeo.del()}
 function regenChunk(cx,cz){const k=ckey(cx,cz),o=chunks.get(k);if(o){freeChunk(o);chunks.delete(k)}chunks.set(k,genChunk(cx,cz))}
+// 同一幀只重建一次（霰彈槍、連續砍）
+const REGENQ=new Set();function queueRegen(cx,cz){REGENQ.add(ckey(cx,cz))}
+function flushRegen(){if(!REGENQ.size)return;for(const k of REGENQ)if(chunks.has(k)){const [a,b]=k.split(',').map(Number);regenChunk(a,b)}REGENQ.clear()}
+function removeBox(ch,b){const i=ch.boxes.indexOf(b);if(i>=0)ch.boxes.splice(i,1);for(const L of ch.grid){const j=L.indexOf(b);if(j>=0)L.splice(j,1)}}
+function rebuildGlass(ch){if(ch.glgeo)ch.glgeo.del();const g=new Geo();for(const p of ch.panes){if(G.broken[p.id])continue;const b=p.b;g.box(b.x0,b.y0,b.z0,b.x1,b.y1,b.z1,[.62,.78,.82,11])}ch.glgeo=g.up()}
 
 /* ================= 碰撞查詢 ================= */
 let QID=1;let homeBoxes=[];
@@ -717,7 +735,6 @@ function updWeather(dt){if(!G.wx)G.wx={k:'clear',t:120};const gm=dt/1.5;G.wx.t-=
     if(k!=='clear'&&k!=='cloudy')msg(WXT[k].i+' 天氣變了：'+WXT[k].n,'#9fc2e8')}
   const T=WXT[G.wx.k],a=Math.min(1,gm/25);for(const c of ['o','f','r'])WX[c]+=(T[c]-WX[c])*a;
   if(RAING){const ind=isIndoor()||insideHome();RAING.gain.value=WX.r*(ind?.18:.42);if(RAINF)RAINF.frequency.value=ind?700:1800}
-  if(WX.r>.05&&G.home.mode==='s'&&hasMod('集水器')){G.rainAcc=(G.rainAcc||0)+gm*WX.r;if(G.rainAcc>=90){G.rainAcc=0;if(arrW(G.home.chest)+.6<=chestCap())addTo(G.home.chest,'瓶裝水',1)}}
   if(G.home.farm&&G.day!==G._fd){G._fd=G.day;buildHome()}}
 function ambient(dt){if(!AC)return;ambT-=dt;const dl=daylight();if(WINDG)WINDG.gain.value=.03+.03*Math.sin(performance.now()/4300)+.02*Math.sin(performance.now()/1700);
 }
@@ -770,9 +787,9 @@ function sfxAt(type,x,z,maxD,col){const d=Math.hypot(x-P.x,z-P.z);if(d>maxD)retu
 
 /* ================= 狀態 ================= */
 let P=null;
-function newGame(){
-  const seed=(Math.random()*2147483647)|0;
-  G={v:3,seed,time:8,day:1,uid:0,chop:{},picked:{},holes:{},broken:{},cont:{},bags:[],zombies:[],kills:0,p:null,home:null,sx:undefined,sz:undefined,tip:0,grace:45};
+function newGame(hard){
+  const seed=(Math.random()*2147483647)|0;resetRun();
+  G={v:3,wgv:2,seed,time:8,day:1,uid:0,chop:{},picked:{},holes:{},broken:{},cont:{},bags:[],zombies:[],kills:0,p:null,home:null,sx:undefined,sz:undefined,tip:0,grace:45,hard:!!hard};
   // 找起點：靠近城市或鄉村的野外陸地
   let best=null;
   for(let rad=0;rad<40&&!best;rad++)for(let cz=-rad;cz<=rad&&!best;cz++)for(let cx=-rad;cx<=rad&&!best;cx++){if(Math.max(Math.abs(cx),Math.abs(cz))!==rad)continue;
@@ -788,12 +805,13 @@ function newGame(){
   addTo(P.inv,'Glock 18',1,{mag:17,att:{},dur:600});addTo(P.inv,'9mm',24);addTo(P.inv,'斧頭',1);addTo(P.inv,'瓶裝水',2);addTo(P.inv,'罐頭',2);addTo(P.inv,'繃帶',2);
   P.eq=P.inv[0].u;P.w1=null;P.w2=P.inv[0].u;P.gear={};
   addTo(G.home.chest,'木材',6);addTo(G.home.chest,'空瓶',2);addTo(G.home.chest,'餅乾',3);addTo(G.home.chest,'布料',2);
-  for(const [k,ch] of chunks){freeChunk(ch)}chunks.clear();buildHome();
+  normG(G);G.sg.next=3;G.home.whp=whpMax();REC.runs++;saveRec();
+  for(const [k,ch] of chunks){freeChunk(ch)}chunks.clear();buildHome();planMain(1);
 }
 
 /* ================= 家 ================= */
 const MODS={'爐灶':{w:35,cost:{'木材':5,'廢鐵':1},d:'烤魚、把髒水煮成乾淨水'},'熔爐':{w:60,cost:{'廢鐵':4,'沙子':4,'木材':3},d:'把沙子燒成玻璃、做空瓶'},
- '工作台':{w:40,cost:{'木材':6},d:'做彈藥、工具、繃帶、配件'},'集水器':{w:20,cost:{'空瓶':2,'木材':3,'布料':2},d:'家靜止時慢慢收集乾淨水到箱子'},
+ '工作台':{w:40,cost:{'木材':6},d:'做彈藥、工具、繃帶、配件'},'集水器':{w:20,cost:{'空瓶':2,'木材':3,'布料':2},d:'家靜止時慢慢收集乾淨水到箱子，下雨時更快（箱子裡最多存 10 瓶）'},
  '蒸餾器':{w:25,cost:{'玻璃':3,'廢鐵':2},d:'把海水變成可以喝的水'},
  '窗戶':{w:15,cost:{'玻璃':4,'木材':2},d:'睡覺時健康恢復更多'},'輪子升級':{w:30,cost:{'廢鐵':8,'木材':4},d:'移動家的能量消耗 -40%'},
  '車頭':{w:120,cost:{'廢鐵':20,'電子零件':4,'木材':6},d:'裝在家的前面。拖行稍微更耗能量，但加了汽油後走路、跑步就是開車：不耗能量、速度更快，改耗汽油'},
@@ -803,7 +821,16 @@ const MODS={'爐灶':{w:35,cost:{'木材':5,'廢鐵':1},d:'烤魚、把髒水煮
  '砲塔消音器':{w:5,need:'自動砲塔',cost:{'廢鐵':4,'布料':3},d:'砲塔槍聲小很多，不容易引來更多殭屍'},
  '探照燈':{w:15,cost:{'廢鐵':4,'電子零件':2,'玻璃':1},d:'晚上家停好時自動亮起，照亮家周圍約 22 公尺，靠近家時更容易看清殭屍'},
  '菜園':{w:45,cost:{'木材':6,'沙子':3},d:'屋頂花圃，可以種 2 格番茄或馬鈴薯。下雨會自動澆水'},
- '大菜園':{w:40,need:'菜園',up:1,cost:{'木材':6,'沙子':4,'布料':2},d:'菜園升級成 4 格'}};
+ '大菜園':{w:40,need:'菜園',up:1,cost:{'木材':6,'沙子':4,'布料':2},d:'菜園升級成 4 格'},
+ '鐵窗':{w:25,cost:{'廢鐵':6},def:1,d:'防禦：家牆耐久 +150，窗戶加上鐵條'},
+ '補強牆板':{w:60,cost:{'木材':10,'廢鐵':6},def:1,d:'防禦：家牆耐久 +250，殭屍打牆的傷害 -25%'},
+ '尖刺圍欄':{w:40,cost:{'木材':8,'廢鐵':4},def:1,d:'防禦：家周圍插滿尖刺，屍潮時來打牆的殭屍每次都會被刺傷'},
+ '捕獸夾陷阱':{w:15,cost:{'廢鐵':5,'火藥':1},def:1,d:'防禦：家停好時，靠近家的殭屍會被夾住、走得很慢'},
+ '發電機':{w:70,cost:{'廢鐵':10,'電子零件':3,'汽油':1},d:'砲塔射速 +30%；「自動收集裝置」要有發電機才會動'},
+ '自動收集裝置':{w:30,need:'發電機',cost:{'電子零件':3,'廢鐵':6,'布料':2},d:'家停好時，每 2 小時自動收集 1 份附近的材料到箱子（森林是木材、城市是廢鐵、海邊是沙子…）'}};
+const DEFMODS=['鐵窗','補強牆板','尖刺圍欄','捕獸夾陷阱'];
+// 家牆耐久：屍潮會打牆，牆打穿了殭屍會弄壞箱子裡的東西
+function whpMax(){const H=G.home;return 300+(H.lv||0)*50+(H.f2?80:0)+(hasMod('鐵窗')?150:0)+(hasMod('補強牆板')?250:0)}
 const CROPS={'番茄':{seed:'番茄種子',h:24,out:3},'馬鈴薯':{seed:'馬鈴薯種子',h:36,out:3}};
 const farmN=()=>hasMod('大菜園')?4:hasMod('菜園')?2:0;const absH=()=>G.day*24+G.time;
 const RECIPES=[
@@ -831,6 +858,15 @@ function chestArrs(){const a=[G.home.chest];for(const c of G.home.chests||[])a.p
 function chestsW(){let w=0;for(const a of chestArrs())w+=arrW(a);return w}
 function cntH(k){let c=0;for(const a of chestArrs())c+=countIn(a,k);return c}
 function takeH(k,n){for(const a of chestArrs()){const c=countIn(a,k);if(c<=0)continue;const t=Math.min(c,n);takeFrom(a,k,t);n-=t;if(n<=0)break}return n<=0}
+// 共用：材料夠不夠／扣材料（先扣背包，再扣家的箱子）
+function haveAll(C){return Object.entries(C).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)}
+function payAll(C){if(!haveAll(C))return false;for(const [k,v] of Object.entries(C)){const fi=Math.min(v,countIn(P.inv,k));if(fi>0)takeFrom(P.inv,k,fi);if(v-fi>0)takeH(k,v-fi)}return true}
+// 共用：東西放進家的箱子，依序找有空位的箱子，全滿才放在家旁邊的袋子
+function homeBag(){const H=G.home,a=homeYaw(),x=H.x-Math.cos(a)*2.8,z=H.z+Math.sin(a)*2.8;let b=G.bags.find(q=>q.name==='家旁的袋子'&&Math.hypot(q.x-x,q.z-z)<4);if(!b){b={id:'b'+(++G.uid),x,y:0,z,items:[],name:'家旁的袋子',t:absH()};G.bags.push(b)}return b}
+function putHome(id,n,d,noBag){if(!(n>0))return 0;const arrs=chestArrs();let left=n;
+  if(uniq(id)){const w=itemW({id,n:1,d});for(let i=0;i<n;i++){let ok=false;for(let k=0;k<arrs.length;k++)if(arrW(arrs[k])+w<=chestCap(k)+.001){addTo(arrs[k],id,1,d);ok=true;break}if(ok)left--}}
+  else{const u=IT[id].w||.001;for(let k=0;k<arrs.length&&left>0;k++){const m=Math.min(left,Math.floor((chestCap(k)-arrW(arrs[k])+.0001)/u));if(m>0){addTo(arrs[k],id,m);left-=m}}}
+  if(left>0&&!noBag){addTo(homeBag().items,id,left,d);msg('家的箱子滿了，'+id+' 放在家旁邊的袋子','#e8a33d');left=0}return left}
 const DOORW={s:15,b:35,o:0};
 function homeWeight(){let w=200+(G.home.lv||0)*90+(G.home.f2?150+(G.home.lv2||0)*70:0);for(const m of G.home.mods)w+=(MODS[m]||{w:0}).w;for(let i=0;i<chestN();i++)w+=CTW[chestTier(i)];w+=DOORW[G.home.door||'']||0;w+=DOORW[G.home.door2||'']||0;return w+chestsW()}
 function homeMaxSp(){return clamp(4.1-homeWeight()/675,2.3,3.8)}
@@ -871,6 +907,12 @@ function buildHome(){
   {const n=farmN(),F=H.farm||[];const pl=[[.4,-2.9,1.6,-1.9],[.4,-1.7,1.6,-.7],[-1.6,-2.9,-.6,-1.9],[-1.6,-1.7,-.6,-.7]];for(let i=0;i<n;i++){const q=pl[i];SRf([q[0],RY0,q[1],q[2],RY0+.25,q[3]],[.4,.28,.18,4],0);SRf([q[0]+.06,RY0+.25,q[1]+.06,q[2]-.06,RY0+.27,q[3]-.06],[.24,.17,.1,9],0);
     const p=F[i];if(p){const C=CROPS[p.c],g=clamp((absH()-p.st)/C.h,0,1),ht=.12+g*.55;for(let k=0;k<3;k++){const cx=q[0]+.2+k*.4;SRf([cx-.08,RY0+.27,q[1]+.3,cx+.08,RY0+.27+ht,q[3]-.3],[.22,.5,.18,8],0);if(g>=1)SRf([cx-.1,RY0+.27+ht*.5,(q[1]+q[3])/2-.1,cx+.1,RY0+.27+ht*.5+.2,(q[1]+q[3])/2+.1],p.c==='番茄'?[.85,.15,.1,8]:[.6,.45,.25,9],0)}}}}
   if(hasMod('窗戶')){S([-1.75,1.3,-.2,-1.68,2.2,1.6],[.3,.4,.45,11],0);if(!(H.door2&&lv>=2))S([-1,1.3,Z1-.02,.8,2.2,Z1+.05],[.3,.4,.45,11],0)}
+  {const bar=[.22,.22,.24,10];if(hasMod('鐵窗')){for(const z of [-.1,.3,.7,1.1,1.5])S([-1.8,1.3,z,-1.76,2.2,z+.05],bar,0);for(let k=0;k<lv;k++){const z=3+k*2.4+1.2;for(const d of [-.4,0,.4])S([-1.72,1.3,z+d-.025,-1.68,2.2,z+d+.025],bar,0)}}
+   if(hasMod('補強牆板')){const pl=[.4,.41,.43,10];S([-1.8,.6,-2.9,-1.72,1.25,Z1-.1],pl,0);S([1.72,.6,-2.9,1.8,1.25,-fw-.05],pl,0);S([1.72,.6,fw+.05,1.8,1.25,Z1-.1],pl,0);S([-1.7,.6,-3.08,1.7,1.25,-3],pl,0)}
+   if(hasMod('尖刺圍欄')){const sc2=[.45,.42,.38,10];for(let z=-3.2;z<=Z1+.2;z+=.6){S([-2.25,0,z-.04,-2.17,.75,z+.04],sc2,0);if(z<-fw-1||z>fw+1)S([2.45,0,z-.04,2.53,.75,z+.04],sc2,0)}if(!hasMod('車頭'))for(let x=-2.2;x<=2.2;x+=.6)S([x-.04,0,-3.45,x+.04,.75,-3.37],sc2,0)}
+   if(hasMod('捕獸夾陷阱')){const tc=[.35,.35,.36,10];for(const [x,z] of [[-3.2,-2],[-3.2,1.5],[3.4,-2.6],[3.4,2.6],[0,-4.4],[-2,Z1+1.2]])S([x-.25,0,z-.25,x+.25,.07,z+.25],tc,0)}
+   if(hasMod('發電機'))SRf([.35,RY0,1.4,1.3,RY0+.8,2.3],[.55,.48,.15,10],0);
+   if(hasMod('自動收集裝置'))SRf([-1.6,RY0,.6,-.9,RY0+.6,1.3],[.35,.4,.45,10],0)}
   homeParts=parts;const g=new Geo();for(const p of parts)g.box(...p.b,p.c);if(homeGeo)homeGeo.del();homeGeo=g.up();updHomeBoxes()}
 function updHomeBoxes(){homeBoxes=[];const H=G.home;if(H.mode!=='s')return;const q=((H.q%4)+4)%4;
   for(const p of homeParts){if(!p.s)continue;const [a,b,c,d,e,f]=p.b;let xs=[a,d],zs=[c,f];let X=[],Z=[];
@@ -897,7 +939,7 @@ function maxDur(e){return IT[e.id].dur*((e.d&&e.d.gm&&e.d.gm.includes('防鏽處
 function eqW(){const e=eqItem();return e&&IT[e.id].t==='gun'?gw(e):null}
 function magCap(e){const w=gw(e);return e.d.att.mag?Math.round(w.mag*1.5):w.mag}
 function sightZoom(e){if(!e||IT[e.id].t!=='gun')return 1.2;const s=e.d.att.sight;return s?IT[s].zoom:1.2}
-function give(id,n,d){if(invW()+IT[id].w*n>maxW()+.001){addTo(G.home.mode&&nearHome()?G.home.chest:dropBag().items,id,n,d);msg('背包太重，'+id+' 放到'+(nearHome()?'家的箱子':'地上的袋子'),'#e8a33d');return false}
+function give(id,n,d){if(invW()+IT[id].w*n>maxW()+.001){const nh=G.home.mode==='s'&&nearHome();if(nh)putHome(id,n,d);else addTo(dropBag().items,id,n,d);msg('背包太重，'+id+' 放到'+(nh?'家的箱子':'地上的袋子'),'#e8a33d');return false}
   addTo(P.inv,id,n,d);return true}
 function dropBag(){let b=G.bags.find(b=>Math.hypot(b.x-P.x,b.z-P.z)<2&&b.name==='袋子');if(!b){b={id:'b'+(++G.uid),x:P.x,y:P.y,z:P.z,items:[],name:'袋子'};G.bags.push(b)}return b}
 function homeLocal(x,z){const H=G.home,a=homeYaw(),c=Math.cos(a),s=Math.sin(a),dx=x-H.x,dz=z-H.z;return [dx*c-dz*s,dx*s+dz*c]}
@@ -920,7 +962,11 @@ const ZT={n:{hp:100,ws:1.1,rs:2.6,pref:15,dmg:9,cd:[2.2,3.4],ps:17,sc:[1,1],nm:'
  s:{hp:70,ws:.9,rs:2.2,pref:40,dmg:5,cd:[3.2,4.8],ps:50,sc:[.8,1.16],nm:'狙擊屍',vis:1.9,range:78,kind:'snipe',skin:[.66,.68,.6]},
  sp:{hp:110,ws:1,rs:2.4,pref:11,dmg:4,cd:[2.4,3.4],ps:16,sc:[1.12,.95],nm:'散射屍',kind:'spray',skin:[.5,.44,.36]},
  g:{hp:150,ws:.8,rs:1.7,pref:20,dmg:6,cd:[4,5.5],ps:0,sc:[1.25,1],nm:'毒彈屍',kind:'lob',range:30,skin:[.4,.6,.28]},
- sc:{hp:60,ws:1.3,rs:3.4,pref:26,dmg:0,cd:[7,9],ps:0,sc:[.8,1.05],nm:'尖叫屍',kind:'scream',skin:[.66,.44,.44]}};
+ sc:{hp:60,ws:1.3,rs:3.4,pref:26,dmg:0,cd:[7,9],ps:0,sc:[.8,1.05],nm:'尖叫屍',kind:'scream',skin:[.66,.44,.44]},
+ b:{hp:700,ws:.95,rs:2,pref:8,dmg:16,cd:[2.6,3.6],ps:15,sc:[1.9,1.4],splash:2.4,nm:'巨屍',skin:[.42,.36,.33]}};
+// 精英殭屍：體型大一點、血多、傷害高；巨屍：很少見的大型殭屍，屍潮時撞牆特別痛
+const ZSC_E={};function zsc(z){const s=ZT[z.type].sc;if(!z.el)return s;return ZSC_E[z.type]||(ZSC_E[z.type]=[s[0]*1.15,s[1]*1.12])}
+const znm=z=>(z.el?'精英':'')+ZT[z.type].nm;
 const ZMIX=[['n',38],['r',15],['f',10],['s',12],['sp',10],['g',9],['sc',6]];
 const ZSKIN=[[.45,.55,.42],[.5,.52,.4],[.55,.5,.45]],ZSH=[[.35,.3,.45],[.5,.2,.18],[.25,.35,.3],[.55,.5,.4],[.3,.3,.32]],ZPA=[[.22,.22,.3],[.35,.3,.22],[.2,.25,.2]];
 for(const k in ZT)ZT[k].hp=Math.round(ZT[k].hp*1.3);
@@ -929,44 +975,54 @@ const PROJ=[];
 function daylight(){const h=G.time;const e=Math.sin((h-6)/24*TAU);return clamp(e*2.5+.35,0,1)}
 function visRange(){let v=lerp(20,38,daylight())*(1-WX.f*.62)*(1-WX.r*.25);if(hasMod('探照燈')&&G.home.mode==='s'&&daylight()<.5&&Math.hypot(P.x-G.home.x,P.z-G.home.z)<24)v=Math.max(v,30);if(P.crouch)v*=.6;if(LIGHT&&daylight()<.5)v=Math.max(v,34);return v}
 function canSee(z,d){if(d>visRange()*(ZT[z.type].vis||1))return false;if(d>10&&z.st!=='combat'){const dx=P.x-z.x,dz=P.z-z.z;const dot=(Math.sin(z.yaw)*dx+Math.cos(z.yaw)*dz)/d;if(dot<.25)return false}
-  const sy=z.y+1.6*ZT[z.type].sc[1],ey=P.y+eyeH();const dx=P.x-z.x,dy=ey-sy,dz=P.z-z.z;const L=Math.hypot(dx,dy,dz);
+  const sy=z.y+1.6*zsc(z)[1],ey=P.y+eyeH();const dx=P.x-z.x,dy=ey-sy,dz=P.z-z.z;const L=Math.hypot(dx,dy,dz);
   const h=raycast(z.x,sy,z.z,dx/L,dy/L,dz/L,L-.3,true);return !h.b}
-function shoot(z,ps,g,dmg,spr,extra){const sx=z.x+Math.sin(z.yaw)*.4,sy=z.y+1.55*ZT[z.type].sc[1],sz=z.z+Math.cos(z.yaw)*.4;const ty=P.y+eyeH()-.4;let tx=P.x,tz=P.z;
+function shoot(z,ps,g,dmg,spr,extra){const sx=z.x+Math.sin(z.yaw)*.4,sy=z.y+1.55*zsc(z)[1],sz=z.z+Math.cos(z.yaw)*.4;const ty=P.y+eyeH()-.4;let tx=P.x,tz=P.z;
   const d=Math.hypot(tx-sx,tz-sz),tt=d/ps;tx+=P.vx*tt*.55;tz+=P.vz*tt*.55;const dx=tx-sx,dy=ty-sy,dz=tz-sz,L=Math.hypot(dx,dy,dz);
   const a=(Math.random()-.5)*spr,b=(Math.random()-.5)*spr;const ux=dx/L,uz=dz/L;
-  PROJ.push(Object.assign({x:sx,y:sy,z:sz,vx:(ux+uz*a)*ps,vy:(dy/L+b)*ps+.5*g*tt,vz:(uz-ux*a)*ps,g,dmg,spl:0,life:5},extra||{}))}
+  PROJ.push(Object.assign({x:sx,y:sy,z:sz,vx:(ux+uz*a)*ps,vy:(dy/L+b)*ps+.5*g*tt,vz:(uz-ux*a)*ps,g,dmg:dmg*(z.el?1.3:1),spl:0,life:5},extra||{}))}
 const PUD=[];
 function zAttack(z){const T=ZT[z.type];z.atk=.5;
   if(T.kind==='snipe'){shoot(z,T.ps,1,T.dmg,.012,{k:'snipe'});sfxAt('snipe',z.x,z.z,95,'#f2e27a');return}
   if(T.kind==='spray'){for(let i=0;i<5;i++)shoot(z,T.ps,5,T.dmg,.22,{});sfxAt('spit',z.x,z.z,60,'#8fd14f');return}
   if(T.kind==='lob'){const sx=z.x,sy=z.y+1.6,sz=z.z;const t=1.35,g=9.8;let tx=P.x+P.vx*t*.6+(Math.random()-.5)*2,tz=P.z+P.vz*t*.6+(Math.random()-.5)*2;const ty=P.y+.2;
-    PROJ.push({x:sx,y:sy,z:sz,vx:(tx-sx)/t,vy:(ty-sy+.5*g*t*t)/t,vz:(tz-sz)/t,g,dmg:T.dmg,spl:0,life:4,k:'lob'});sfxAt('lob',z.x,z.z,50,'#6fbf3a');return}
+    PROJ.push({x:sx,y:sy,z:sz,vx:(tx-sx)/t,vy:(ty-sy+.5*g*t*t)/t,vz:(tz-sz)/t,g,dmg:T.dmg*(z.el?1.3:1),spl:0,life:4,k:'lob'});sfxAt('lob',z.x,z.z,50,'#6fbf3a');return}
   if(T.kind==='scream'){sfxAt('scream',z.x,z.z,90,'#ff7a6a');let n=0;for(const o of G.zombies){if(o===z||o.dead)continue;if(Math.hypot(o.x-z.x,o.z-z.z)<75){o.st='combat';o.lx=P.x+(Math.random()-.5)*6;o.lz=P.z+(Math.random()-.5)*6;o.lost=0;n++}}if(n)msg('尖叫屍叫來了附近的殭屍！','#ff8a70');return}
-  shoot(z,T.ps,5,T.dmg,.05,{spl:T.splash||0,big:z.type==='f'});sfxAt('spit',z.x,z.z,60,'#8fd14f')}
-function zSpawnTarget(){const b=chunkBiome(Math.floor(P.x/CH),Math.floor(P.z/CH));let n=b==='capital'?9:b==='city'?7:b==='village'?5:3;const t=cellAt(P.x,P.z);if(t===C_SEA||t===C_SAND||t===C_LAKE)n=2;if(daylight()<.4)n=Math.round(n*1.4);else n=Math.max(1,Math.round(n*.55));if(nearMil())n+=4;return Math.min(n,13)}
+  shoot(z,T.ps,5,T.dmg,.05,{spl:T.splash||0,big:z.type==='f'||z.type==='b'});sfxAt('spit',z.x,z.z,60,'#8fd14f')}
+function zSpawnTarget(){const b=chunkBiome(Math.floor(P.x/CH),Math.floor(P.z/CH));let n=b==='capital'?9:b==='city'?7:b==='village'?5:3;const t=cellAt(P.x,P.z);if(t===C_SEA||t===C_SAND||t===C_LAKE)n=2;if(daylight()<.4)n=Math.round(n*1.4);else n=Math.max(1,Math.round(n*.55));if(nearMil())n+=4;n+=Math.min(4,G.danger||0);if(G.hard)n=Math.ceil(n*1.3);
+  // 拖著家走時：殭屍照樣會出現，但數量打 6 折（停下來比較安全）
+  if(G.home.mode==='m')n=Math.max(1,Math.round(n*.6));return Math.min(n,16)}
 let spawnT=0;
 function spawnZombies(dt){spawnT-=dt;if(spawnT>0)return;spawnT=3;if(G.grace>0)return;
   let alive=0;for(const z of G.zombies)if(!z.dead)alive++;if(alive>=zSpawnTarget())return;
   for(let at=0;at<10;at++){const a=Math.random()*TAU,d=62+Math.random()*28;const x=P.x+Math.sin(a)*d,z=P.z+Math.cos(a)*d;
     const ch=chunks.get(ckey(Math.floor(x/CH),Math.floor(z/CH)));if(!ch)continue;const t=cellAt(x,z);if(isWater(t))continue;
     let inB=false;for(const f of ch.foot)if(x>f.x0-1&&x<f.x1+1&&z>f.z0-1&&z<f.z1+1)inB=true;if(inB)continue;
-    if(blockedAt(x,z,.4,0,1.8))continue;if(Math.hypot(x-G.home.x,z-G.home.z)<100)continue;
-    const r=Math.random();G.zombies.push(mkZombie(x,z,pickW(nearMil()?ZMIL:ZMIX,Math.random)));return}}
+    if(blockedAt(x,z,.4,0,1.8))continue;if(G.home.mode==='s'&&Math.hypot(x-G.home.x,z-G.home.z)<100)continue;
+    const night=daylight()<.4,dg=G.danger||0;let type=pickW(nearMil()?ZMIL:ZMIX,Math.random);
+    if(night&&dg>=2&&Math.random()<.008*dg&&!G.zombies.some(q=>!q.dead&&q.type==='b'))type='b';
+    const zb=mkZombie(x,z,type);if(type!=='b'&&Math.random()<(night?.05:.015)+.01*dg+(G.hard?.02:0))mkElite(zb);G.zombies.push(zb);return}}
+function mkElite(z){z.el=1;z.hp=Math.round(z.hp*2.2);return z}
 const ZMIL=[['s',40],['n',20],['sp',20],['g',10],['f',10]];function nearMil(){for(const ch of chunks.values())if(ch.mil&&Math.hypot(ch.mil.x-P.x,ch.mil.z-P.z)<70)return true;return false}
 function zLos(x,z,y){const sy=y+1.6,ey=P.y+eyeH(),dx=P.x-x,dy=ey-sy,dz=P.z-z,L=Math.hypot(dx,dy,dz)||.01;return !raycast(x,sy,z,dx/L,dy/L,dz/L,L-.3,true).b}
 function zFindLos(z,pref){let best=null,bs=1e9;for(const r of [5,10,15])for(let k=0;k<8;k++){const a=k*TAU/8+Math.random()*.4,x=z.x+Math.sin(a)*r,zz=z.z+Math.cos(a)*r;if(blockedAt(x,zz,.4,0,1.8))continue;const y=groundAt(x,zz);if(!zLos(x,zz,y))continue;const dp=Math.hypot(P.x-x,P.z-zz),sc=r+Math.abs(dp-pref)*.35;if(sc<bs){bs=sc;best={x,z:zz}}}return best}
 function zFindCover(z){let best=null,bs=1e9;for(const r of [2.5,5,8,11])for(let k=0;k<8;k++){const a=k*TAU/8+Math.random()*.5,x=z.x+Math.sin(a)*r,zz=z.z+Math.cos(a)*r;if(blockedAt(x,zz,.4,0,1.8))continue;const y=groundAt(x,zz);if(zLos(x,zz,y))continue;if(Math.hypot(P.x-x,P.z-zz)<5)continue;if(r<bs){bs=r;best={x,z:zz}}}return best}
 function zStartCover(z,long){const T=ZT[z.type];if(T.kind==='scream')return;const c=zFindCover(z);if(c){z.cover=c;z.cvT=(long?4:1.6)+Math.random()*2;z.shots=0;z.mxs=2+Math.floor(Math.random()*3)}}
-function updZombies(dt){
+function updZombies(dt){const trap=G.home.mode==='s'&&hasMod('捕獸夾陷阱');
   for(let i=G.zombies.length-1;i>=0;i--){const z=G.zombies[i];
     if(z.dead){z.dt+=dt;if(z.dt>10)G.zombies.splice(i,1);continue}
     const T=ZT[z.type],dx=P.x-z.x,dz=P.z-z.z,d=Math.hypot(dx,dz)||.01;
-    if(d>150&&z.st!=='combat'){G.zombies.splice(i,1);continue}
+    if(d>150&&z.st!=='combat'&&!z.sg){G.zombies.splice(i,1);continue}
     if(z.fl>0)z.fl-=dt;if(z.atk>0)z.atk-=dt;if(z.stag>0)z.stag-=dt;if(z.hurtT>0)z.hurtT-=dt;if(z.cvT>0)z.cvT-=dt;
     z.pt-=dt;if(z.pt<=0){z.pt=.25+Math.random()*.15;z.see=d<90&&canSee(z,d)}
     if(z.see){if(z.st!=='combat'){z.st='combat';z.cd=Math.max(z.cd,1);sfxAt('groan',z.x,z.z,55,'#e8a33d');z.gt=3+Math.random()*3;for(const o of G.zombies)if(o!==z&&!o.dead&&o.st!=='combat'&&Math.hypot(o.x-z.x,o.z-z.z)<32){o.st='inv';o.tx=P.x+(Math.random()-.5)*10;o.tz=P.z+(Math.random()-.5)*10}}z.lx=P.x;z.lz=P.z;z.lost=0}
-    let mx=0,mz=0,sp=0;
-    if(z.st==='combat'){
+    let mx=0,mz=0,sp=0,wallHit=false;
+    // 屍潮：沒看到你的殭屍會去打家的牆
+    if(z.sg&&!z.see&&G.home.mode==='s'){const H=G.home,hl=homeLocal(z.x,z.z),cxl=clamp(hl[0],-1.8,1.8),czl=clamp(hl[1],homeZ0(),homeZ1()),dd=Math.hypot(hl[0]-cxl,hl[1]-czl);
+      if(dd<1.25){wallHit=true;z.yaw=Math.atan2(H.x-z.x,H.z-z.z);z.wa=(z.wa||0)-dt;if(z.wa<=0){z.wa=T.cd[0]*.8;z.atk=.5;hitWall(z)}}
+      else if(z.st!=='combat'||z.lost>2){z.st='inv';z.tx=H.x;z.tz=H.z}}
+    if(wallHit){}
+    else if(z.st==='combat'){
       const ux=dx/d,uz=dz/d;
       if(z.cover&&z.cvT>0){const cx=z.cover.x-z.x,cz=z.cover.z-z.z,cd2=Math.hypot(cx,cz);if(cd2>.8){mx=cx/cd2;mz=cz/cd2;sp=T.rs}z.yaw=Math.atan2(dx,dz);z.lost=0;z.cd=Math.max(z.cd,.4)}
       else if(z.see){if(z.cover)z.cover=null;
@@ -981,9 +1037,9 @@ function updZombies(dt){
         const gx=z.seek?z.seek.x:z.lx,gz=z.seek?z.seek.z:z.lz,lx=gx-z.x,lz=gz-z.z,ld=Math.hypot(lx,lz);if(ld>1.2){mx=lx/ld;mz=lz/ld;sp=T.rs*.85;z.yaw=Math.atan2(lx,lz)}else z.seek=null;
         if(z.lost>10||(ld<=1.5&&z.lost>4&&!z.seek)){z.st='wander';z.wt=0;z.seek=null}}}
     else if(z.st==='inv'){const lx=z.tx-z.x,lz=z.tz-z.z,ld=Math.hypot(lx,lz);if(ld>1.5){mx=lx/ld;mz=lz/ld;sp=T.rs*.75;z.yaw=Math.atan2(lx,lz)}else{z.st='wander';z.wt=3}}
-    else{z.wt-=dt;if(z.wt<=0){z.wt=4+Math.random()*6;const a=Math.random()*TAU,rr=Math.random()*12;z.tx=z.x+Math.sin(a)*rr;z.tz=z.z+Math.cos(a)*rr}
+    else{z.wt-=dt;if(z.wt<=0){z.wt=4+Math.random()*6;const a=Math.random()*TAU,rr=Math.random()*12;if(z.gd){z.tx=z.gd.x+Math.sin(a)*rr*.6;z.tz=z.gd.z+Math.cos(a)*rr*.6}else{z.tx=z.x+Math.sin(a)*rr;z.tz=z.z+Math.cos(a)*rr}}
       const lx=z.tx-z.x,lz=z.tz-z.z,ld=Math.hypot(lx,lz);if(ld>1){mx=lx/ld;mz=lz/ld;sp=T.ws*.6;z.yaw=Math.atan2(lx,lz)}}
-    if(isWater(cellAt(z.x,z.z)))sp*=.5;if(z.stag>0)sp*=.15;
+    if(isWater(cellAt(z.x,z.z)))sp*=.5;if(z.stag>0)sp*=.15;if(trap&&Math.abs(z.x-G.home.x)<9&&Math.abs(z.z-G.home.z)<9)sp*=z.type==='b'?.75:.5;
     const ox=z.x,oz=z.z;moveBody(z,mx*sp*dt,mz*sp*dt,dt,.32,1.8,.55);const mv=Math.hypot(z.x-ox,z.z-oz);
     if(sp>0&&mv<sp*dt*.3){z.stuck+=dt;if(z.stuck>.8){z.stuck=0;z.sd=-z.sd;if(z.st==='wander')z.wt=0;else if(z.st==='inv'){z.tx+=(Math.random()-.5)*8;z.tz+=(Math.random()-.5)*8}else if(!z.see){z.lx+=(Math.random()-.5)*8;z.lz+=(Math.random()-.5)*8}}}else z.stuck=0;
     z.anim+=mv*2.6;
@@ -992,7 +1048,7 @@ function updZombies(dt){
   for(let i=0;i<G.zombies.length;i++){const a=G.zombies[i];if(a.dead)continue;for(let j=i+1;j<G.zombies.length;j++){const b=G.zombies[j];if(b.dead)continue;const dx=b.x-a.x,dz=b.z-a.z,d=Math.hypot(dx,dz);if(d<.8&&d>.001){const p=(.8-d)/2;a.x-=dx/d*p;a.z-=dz/d*p;b.x+=dx/d*p;b.z+=dz/d*p}}}
 }
 function updProj(dt){for(let i=PUD.length-1;i>=0;i--){const q=PUD[i];q.t-=dt;if(q.t<=0){PUD.splice(i,1);continue}if(Math.hypot(P.x-q.x,P.z-q.z)<q.r&&P.y<q.y+.6){q.tk-=dt;if(q.tk<=0){q.tk=.6;hurt(2.5,q.x,q.z);if(!G.tipPud){G.tipPud=1;msg('毒液會持續傷害，快離開綠色水窪','#ff8a70')}}}}
-  for(let i=PROJ.length-1;i>=0;i--){const p=PROJ[i];p.life-=dt;if(Math.random()<(p.k==='snipe'?1:.6))PART.push({x:p.x,y:p.y,z:p.z,vx:0,vy:-.3,vz:0,t:p.k==='snipe'?.18:.35,c:p.k==='snipe'?[.95,.85,.4]:[.35,.8,.15],e:1});
+  for(let i=PROJ.length-1;i>=0;i--){const p=PROJ[i];p.life-=dt;if(PART.length<PMAX&&Math.random()<(p.k==='snipe'?1:.6))PART.push({x:p.x,y:p.y,z:p.z,vx:0,vy:-.3,vz:0,t:p.k==='snipe'?.18:.35,c:p.k==='snipe'?[.95,.85,.4]:[.35,.8,.15],e:1});
   const sub=p.k==='snipe'?3:1;let hit=p.life<=0;for(let k=0;k<sub&&!hit;k++){const dd=dt/sub;p.vy-=(p.g===undefined?5:p.g)*dd;p.x+=p.vx*dd;p.y+=p.vy*dd;p.z+=p.vz*dd;
   const h=pH();const hd=Math.hypot(p.x-P.x,p.z-P.z);
   if(!hit&&hd<.45&&p.y>P.y&&p.y<P.y+h+.1){hurt(p.dmg,p.x,p.z);hit=true;p.spl=0}
@@ -1007,7 +1063,7 @@ function updTurret(dt){const H=G.home;if(!hasMod('自動砲塔'))return;turT-=dt
     const h=raycast(tx+dx/L*1.2,ty+dy/L*1.2,tz+dz/L*1.2,dx/L,dy/L,dz/L,L-1.5,true);if(h.b)continue;best=z;bd=d}
   if(!best)return;H.ty=Math.atan2(best.x-tx,best.z-tz);
   if(cntH('砲塔彈')<=0){if(turMsg<=0){turMsg=30;msg('砲塔沒子彈了：在家的箱子放砲塔彈','#e8a33d')}return}
-  takeH('砲塔彈',1);turT=hasMod('雙聯砲管')?.3:.6;
+  takeH('砲塔彈',1);turT=(hasMod('雙聯砲管')?.3:.6)/(hasMod('發電機')?1.3:1);
   const acc=hasMod('砲塔瞄準鏡')?.85:.65;const sy=best.y+1.1,ex=best.x+(Math.random()-.5)*.3,ez=best.z+(Math.random()-.5)*.3;
   if(Math.random()<acc)dmgZombie(best,24,Math.random()<.15,ex,sy,ez);TRAC.push({x0:tx,y0:ty,z0:tz,x1:ex,y1:sy,z1:ez,t:.07});
   const sup=hasMod('砲塔消音器');makeNoise(tx,tz,sup?12:60,0);sfxAt(sup?'sup':'gun',tx,tz,90)}
@@ -1033,7 +1089,7 @@ function findVault(){const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);const h1=rayc
 function startVault(v){if(v.glass){breakGlass(v.glass,false)}VAULT={t:0,dur:.65,sx:P.x,sy:P.y,sz:P.z,ex:v.x,ey:v.y,ez:v.z,top:v.top};makeNoise(P.x,P.z,10,1);sfx('swing',0,.4)}
 function aimAssist(dt){const lv=SET.aim;if(!lv||VAULT||!(In.fire||ADS))return;const e=eqItem();if(!e||IT[e.id].t!=='gun')return;
   const cone=lv===2?.17:.1,rate=lv===2?7:3.2,ey=P.y+eyeH(),f=fwd3();let best=null,bs=cone;
-  for(const z of G.zombies){if(z.dead)continue;const T=ZT[z.type],ty=z.y+1.25*T.sc[1],dx=z.x-P.x,dy=ty-ey,dz=z.z-P.z,L=Math.hypot(dx,dy,dz);if(L>70||L<1.5)continue;
+  for(const z of G.zombies){if(z.dead)continue;const ty=z.y+1.25*zsc(z)[1],dx=z.x-P.x,dy=ty-ey,dz=z.z-P.z,L=Math.hypot(dx,dy,dz);if(L>70||L<1.5)continue;
     const dot=(dx*f[0]+dy*f[1]+dz*f[2])/L;if(dot<.9)continue;const ang=Math.acos(Math.min(1,dot));if(ang>=bs)continue;
     const h=raycast(P.x,ey,P.z,dx/L,dy/L,dz/L,L-.5);if(h.b)continue;best={dx,dy,dz,L};bs=ang}
   if(!best)return;const ty=Math.atan2(-best.dx,-best.dz),tp=Math.asin(best.dy/best.L);let dy2=ty-P.yaw;while(dy2>Math.PI)dy2-=TAU;while(dy2<-Math.PI)dy2+=TAU;
@@ -1092,16 +1148,21 @@ function setCrouch(v){if(!v&&P.crouch&&blockedAt(P.x,P.z,.3,P.y+.05,1.7)){msg('�
 /* ================= 射擊 / 近戰 ================= */
 const TRAC=[],IMP=[];let flashT=0,kick=0,recoilP=0,bloom=0,hitT=0;
 function zHit(ox,oy,oz,dx,dy,dz,maxT){let best=maxT,bz=null,head=false;
-  for(const z of G.zombies){if(z.dead)continue;const sc=ZT[z.type].sc;const ddx=z.x-ox,ddz=z.z-oz;if(ddx*ddx+ddz*ddz>maxT*maxT)continue;
+  for(const z of G.zombies){if(z.dead)continue;const sc=zsc(z);const ddx=z.x-ox,ddz=z.z-oz;if(ddx*ddx+ddz*ddz>maxT*maxT)continue;
     const hb={x0:z.x-.2*sc[0],x1:z.x+.2*sc[0],y0:z.y+1.48*sc[1],y1:z.y+1.86*sc[1],z0:z.z-.2*sc[0],z1:z.z+.2*sc[0]};
     const bb={x0:z.x-.34*sc[0],x1:z.x+.34*sc[0],y0:z.y,y1:z.y+1.48*sc[1],z0:z.z-.34*sc[0],z1:z.z+.34*sc[0]};
     let t=rayBox(ox,oy,oz,dx,dy,dz,hb,best);if(t>=0&&t<best){best=t;bz=z;head=true}
     t=rayBox(ox,oy,oz,dx,dy,dz,bb,best);if(t>=0&&t<best){best=t;bz=z;head=false}}
   return {t:best,z:bz,head}}
-const PART=[];function blood(x,y,z,n){for(let i=0;i<n;i++)PART.push({x,y,z,vx:rnd(-2,2),vy:rnd(0,3),vz:rnd(-2,2),t:rnd(.4,.8),c:null})}
-function dmgZombie(z,d,head,hx,hy,hz){blood(hx!==undefined?hx:z.x,hy!==undefined?hy:z.y+1.2,hz!==undefined?hz:z.z,head?9:5);z.hp-=d*(head?2.2:1);z.fl=.12;z.hurtT=2.5;if(z.st!=='combat'){z.st='combat';z.lx=P.x;z.lz=P.z;z.lost=0}z.stag=Math.min(.45,(z.stag||0)+d/120);hitT=.15;sfx('hit',0,.6);
+const PART=[],PMAX=150;function blood(x,y,z,n){for(let i=0;i<n&&PART.length<PMAX;i++)PART.push({x,y,z,vx:rnd(-2,2),vy:rnd(0,3),vz:rnd(-2,2),t:rnd(.4,.8),c:null})}
+function dmgZombie(z,d,head,hx,hy,hz){blood(hx!==undefined?hx:z.x,hy!==undefined?hy:z.y+1.2,hz!==undefined?hz:z.z,head?9:5);z.hp-=d*(head?2.2:1);z.fl=.12;z.hurtT=2.5;if(z.st!=='combat'){z.st='combat';z.lx=P.x;z.lz=P.z;z.lost=0}z.stag=Math.min(z.type==='b'?.12:.45,(z.stag||0)+d/(z.type==='b'?400:120));hitT=.15;sfx('hit',0,.6);
   if(z.st!=='combat'){z.st='combat';z.lx=P.x;z.lz=P.z;z.cd=Math.min(z.cd,1.2)}
-  if(z.hp<=0){z.dead=true;z.dt=0;G.kills++;sfx('kill',0,.6);if(Math.random()<.22){const r=rng(Math.random()*4e9);const items=rollLoot('屍體',r,1);G.bags.push({id:'b'+(++G.uid),x:z.x,y:z.y,z:z.z,items,name:'屍體上的東西'})}}}
+  if(z.hp<=0)killZombie(z)}
+function killZombie(z){if(z.dead)return;z.dead=true;z.dt=0;G.kills++;REC.kills++;sfx('kill',0,.6);const r=rng(Math.random()*4e9);
+  if(z.el||z.type==='b'){const boss=z.type==='b';const items=rollLoot('精英',r,boss?4:2);if(boss||r()<.35){const g=pickW(RAREGUN,r);addTo(items,g,1,{mag:0,att:{},dur:Math.round(IT[g].dur*(.6+r()*.4))})}
+    G.bags.push({id:'b'+(++G.uid),x:z.x,y:z.y,z:z.z,items,name:boss?'巨屍掉的東西':'精英殭屍掉的東西',t:absH(),tmp:1});G.st.elites++;REC.elites++;if(boss){G.st.boss=(G.st.boss||0)+1;ach('boss')}ach('elite');msg('擊倒了'+znm(z)+'！牠掉了稀有的東西','#f0d070')}
+  else if(r()<.22){const items=rollLoot('屍體',r,1);G.bags.push({id:'b'+(++G.uid),x:z.x,y:z.y,z:z.z,items,name:'屍體上的東西',t:absH(),tmp:1})}
+  if(z.qid)for(const q of G.q.list)if(q.id===z.qid)q.kc=(q.kc||0)+1}
 function tryFire(dt){
   fireCd-=dt;meleeT-=dt;const e=eqItem();
   if(!In.fire){trigLatch=false;return}
@@ -1139,7 +1200,7 @@ function melee(e){const id=e?e.id:null;meleeA=1;sfx('swing',0,.5);const ex=P.x,e
 let meleeA=0,landT=0;const CHP={};
 function inBuilding(){if(P.y>.08)return true;const ch=chunks.get(ckey(Math.floor(P.x/CH),Math.floor(P.z/CH)));if(!ch)return false;for(const f of ch.foot)if(P.x>f.x0&&P.x<f.x1&&P.z>f.z0&&P.z<f.z1)return true;return false}
 function breakable(b){return !b.c&&!b.t&&!b.home&&!b.gl&&!b.dead&&(b.y1-b.y0)>.5&&b.m!==15&&b.gid}
-function dust(x,y,z,col,n){for(let i=0;i<n;i++)PART.push({x,y,z,vx:rnd(-1.5,1.5),vy:rnd(0,2.5),vz:rnd(-1.5,1.5),t:rnd(.3,.7),c:col})}
+function dust(x,y,z,col,n){for(let i=0;i<n&&PART.length<PMAX;i++)PART.push({x,y,z,vx:rnd(-1.5,1.5),vy:rnd(0,2.5),vz:rnd(-1.5,1.5),t:rnd(.3,.7),c:col})}
 function chopWall(b,hx,hz,hy){const m=b.m;const full=m===4?100:m===10?220:m===3?170:136;const key=b.gid+':'+Math.round(hx*1.2)+':'+Math.round(hz*1.2);
   CHP[key]=(CHP[key]===undefined?full:CHP[key])-34;sfx(m===10?'clang':'chop');makeNoise(P.x,P.z,22,1);dust(hx,hy,hz,m===4?[.45,.32,.2]:[.6,.58,.54],5);
   if(CHP[key]>0){if(!G.tipWall){G.tipWall=1;msg('再砍幾下就能把牆砍穿','#cfe6b8')}return}
@@ -1147,12 +1208,12 @@ function chopWall(b,hx,hz,hy){const m=b.m;const full=m===4?100:m===10?220:m===3?
   if(Math.max(lx,lz)<1.8)rect=[b.x0-.02,b.z0-.02,b.x1+.02,b.z1+.02];else if(lx>=lz)rect=[hx-.75,b.z0-.08,hx+.75,b.z1+.08];else rect=[b.x0-.08,hz-.75,b.x1+.08,hz+.75];
   (G.holes[b.gid]=G.holes[b.gid]||[]).push(rect.map(v=>Math.round(v*100)/100));
   if(m===4){give('木材',2);msg('砍出一個洞，+2 木材')}else if(m===10){give('廢鐵',2);msg('砍出一個洞，+2 廢鐵')}else{give('廢鐵',1);msg('砍出一個洞，撿到 1 個廢鐵（鋼筋）')}
-  sfx('crash');makeNoise(P.x,P.z,30,1);const p=b.gid.split(',');regenChunk(+p[0],+p[1])}
+  sfx('crash');makeNoise(P.x,P.z,30,1);const p=b.gid.split(',');queueRegen(+p[0],+p[1])}
 function breakGlass(b,hand){const g=b.gl;if(!g||G.broken[g.id])return;G.broken[g.id]=1;const cx=(b.x0+b.x1)/2,cy=(b.y0+b.y1)/2,cz=(b.z0+b.z1)/2;
   sfxAt('glass',cx,cz,40);makeNoise(cx,cz,26,1);dust(cx,cy,cz,[.75,.85,.9],10);if(hand&&Math.random()<.6){give('玻璃',1);msg('+1 玻璃')}
-  const p=g.id.split(',');regenChunk(+p[0],+p[1])}
+  const p=g.id.split(','),ch=chunks.get(ckey(+p[0],+p[1]));if(ch&&ch.panes){removeBox(ch,b);b.dead=1;rebuildGlass(ch)}else queueRegen(+p[0],+p[1])}
 function chopHit(tr,d){tr.hp-=d;sfx('chop');makeNoise(P.x,P.z,18,1);if(tr.hp<=0)fellTree(tr)}
-function fellTree(tr){G.chop[tr.id]=1;const has=countIn(P.inv,'斧頭')>0;const n=has?4:2;give('木材',n);msg('砍倒一棵樹，+'+n+' 木材');const p=tr.id.split(',');regenChunk(+p[0],+p[1])}
+function fellTree(tr){if(G.chop[tr.id])return;G.chop[tr.id]=1;const has=countIn(P.inv,'斧頭')>0;const n=has?4:2;give('木材',n);msg('砍倒一棵樹，+'+n+' 木材');const p=tr.id.split(',');queueRegen(+p[0],+p[1])}
 
 /* ================= 動作（進度條） ================= */
 let ACT=null;
@@ -1166,7 +1227,7 @@ let OPTS=[],optKey='',scanT=0;
 function scanInteract(){const opts=[];const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3();
   const hit=raycast(ex,ey,ez,f[0],f[1],f[2],2.8);
   if(hit.b&&hit.b.c){const c=hit.b.c,op=!!G.cont[c.id];opts.push({l:(op?'打開 ':'搜索 ')+c.name,f:()=>startAction('搜索 '+c.name,op?.25:1.3,()=>openLoot(c))});
-    if(op&&!G.cont[c.id].length&&!(G.scr||{})[c.id]){const axe=P.inv.find(e=>e.id==='斧頭'&&durOf(e)>0),sc=contScrap(c.name);opts.push({l:'拆解 '+c.name,f:()=>{startAction('拆解 '+c.name,axe?2.5:5,()=>{(G.scr=G.scr||{})[c.id]=1;{const p=c.id.split(',');regenChunk(+p[0],+p[1])}if(axe)wear(axe,1);for(const [k,v] of Object.entries(sc))give(k,v);sfx('clang');msg('拆解 '+c.name+'：'+Object.entries(sc).map(([k,v])=>k+' +'+v).join('、'),'#9fdc7a')},16);if(ACT)ACT.snd='chop'}})}}
+    if(op&&!G.cont[c.id].length&&!(G.scr||{})[c.id]){const axe=P.inv.find(e=>e.id==='斧頭'&&durOf(e)>0),sc=contScrap(c.name);opts.push({l:'拆解 '+c.name,hold:1,f:()=>{startAction('拆解 '+c.name,axe?2.5:5,()=>{(G.scr=G.scr||{})[c.id]=1;{const p=c.id.split(',');queueRegen(+p[0],+p[1])}if(axe)wear(axe,1);for(const [k,v] of Object.entries(sc))give(k,v);sfx('clang');msg('拆解 '+c.name+'：'+Object.entries(sc).map(([k,v])=>k+' +'+v).join('、'),'#9fdc7a')},16);if(ACT)ACT.snd='chop'}})}}
   else if(hit.b&&hit.b.t){const tr=hit.b.t,axe=P.inv.find(e=>e.id==='斧頭');const ax=!!axe,bk=ax&&durOf(axe)<=0;opts.push({l:'砍樹'+(ax?(bk?'（斧頭壞了，較慢）':''):'（徒手很慢）'),f:()=>{startAction('砍樹',ax?(bk?6:3):9,()=>{if(axe)wear(axe,1.5);fellTree(tr)},18);if(ACT)ACT.snd='chop'}})}
   {let best=null,bd=9,bch=null;const fx2=-Math.sin(P.yaw),fz2=-Math.cos(P.yaw);const pcx=Math.floor(P.x/CH),pcz=Math.floor(P.z/CH);
     for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const ch=chunks.get(ckey(pcx+dx,pcz+dz));if(!ch)continue;for(const o of ch.gi){if(G.picked[o.id])continue;const ox=o.x-P.x,oz=o.z-P.z,d=Math.hypot(ox,oz);if(d>2.1||Math.abs(o.y-P.y)>1.3)continue;
@@ -1178,35 +1239,49 @@ function scanInteract(){const opts=[];const ex=P.x,ey=P.y+eyeH(),ez=P.z,f=fwd3()
     if(H.door&&Math.abs(lx-1.55)<1.6&&Math.abs(lz+(H.lv||0)*2.4)<(H.door==='b'?1.8:1.2))opts.push({l:H.dOpen?'關門':'開門',f:()=>{H.dOpen=!H.dOpen;buildHome();sfx('creak')}});
     else if(H.door2&&H.door2!=='o'&&(H.lv||0)>=2&&Math.abs(lz-Z1+.15)<1.6&&Math.abs(lx)<(H.door2==='b'?1.8:1.2))opts.push({l:H.d2Open?'關門':'開門',f:()=>{H.d2Open=!H.d2Open;buildHome();sfx('creak')}})}}
   if(nearHome())opts.push({l:'家'+(G.home.mode==='m'?'（移動中）':''),f:openHome});
+  {const m=G.main;if(m&&m.st===0&&Math.hypot(P.x-m.tx,P.z-m.tz)<3.4)opts.push({l:'修理無線電塔（背包要有 2 個電子零件）',f:()=>{if(countIn(P.inv,'電子零件')<2){msg('需要背包裡有 2 個電子零件','#ff8a70');return}startAction('修理無線電塔',4,()=>{if(G.main===m&&m.st===0&&takeFrom(P.inv,'電子零件',2))towerFixed()},14);if(ACT)ACT.snd='clang'}})}
   const fx=P.x+f[0]*1.4,fz=P.z+f[2]*1.4;const t0=cellAt(P.x,P.z),t1=cellAt(fx,fz);const wt=isWater(t0)?t0:isWater(t1)?t1:-1;
   if(wt>=0){const sea=wt===C_SEA;
     if(countIn(P.inv,'空瓶')>0)opts.push({l:'裝'+(sea?'海水':'湖水'),f:()=>startAction('裝水',1.2,()=>{if(takeFrom(P.inv,'空瓶',1)){give(sea?'海水':'髒水',1);sfx('splash');msg('+1 '+(sea?'海水':'髒水'))}})});
-    if(!sea)opts.push({l:'直接喝湖水',f:()=>startAction('喝水',1.5,()=>{P.water=Math.min(100,P.water+20);P.health-=5;sfx('splash');msg('喝了生水，水分 +20，健康 -5','#e8a33d')})});
+    if(!sea)opts.push({l:'直接喝湖水',hold:1,f:()=>startAction('喝水',1.5,()=>{P.water=Math.min(100,P.water+20);P.health-=5;sfx('splash');msg('喝了生水，水分 +20，健康 -5','#e8a33d')})});
     {const rod=P.inv.find(e=>e.id==='釣竿'&&durOf(e)>0);if(rod)opts.push({l:'釣魚',f:()=>{startAction('釣魚中…',4+Math.random()*6,()=>{wear(rod,.4);if(Math.random()<.68){give('生魚',1);msg('釣到一條魚！','#9fdc7a');sfx('splash')}else msg('魚跑掉了…')},3)}})}}
   else if(t0===C_SAND&&!inBuilding()){const shv=P.inv.find(e=>e.id==='鏟子'&&durOf(e)>0),sh=!!shv;opts.push({l:'挖沙子'+(sh?'':'（徒手慢）'),f:()=>startAction('挖沙子',sh?1:3,()=>{if(shv)wear(shv,.4);give('沙子',sh?2:1);sfx('dig');msg('+'+(sh?2:1)+' 沙子')},8)})}
   if(!VAULT){const v=findVault();if(v){let k=0;while(k<opts.length&&/^(搜索|打開|撿起)/.test(opts[k].l))k++;opts.splice(k,0,{l:'越過',f:()=>startVault(v)})}}
-  OPTS=opts;const key=opts.map(o=>o.l).join('|')+(ACT?'#':'');if(key!==optKey){optKey=key;const el=$('prompt');el.innerHTML='';if(!ACT)opts.slice(0,4).forEach((o,i)=>{const b=document.createElement('button');b.textContent=shortL(o.l);b.title=o.l;b.onpointerdown=ev=>{if(editMode)return;ev.stopPropagation();ev.preventDefault();if(paused||dead)return;initAudio();o.f()};el.appendChild(b)});layoutPrompt()}}
+  opts.sort((a,b)=>oPri(a.l)-oPri(b.l));
+  OPTS=opts;const key=opts.map(o=>o.l).join('|')+(ACT?'#':'');if(key!==optKey&&!PRB){optKey=key;const el=$('prompt');el.innerHTML='';if(!ACT)opts.slice(0,4).forEach((o,i)=>{const b=document.createElement('button');b.textContent=shortL(o.l)+(o.hold?'…':'');b.title=o.l+(o.hold?'（按住）':'');
+    // 手指放開才執行；有代價的動作要按住 0.6 秒
+    b.onpointerdown=ev=>{if(editMode)return;ev.stopPropagation();ev.preventDefault();if(paused||dead)return;initAudio();try{b.setPointerCapture(ev.pointerId)}catch(_){}
+      if(PRB)clearTimeout(PRB.tm);PRB={b,o,id:ev.pointerId};if(o.hold){b.classList.add('lp');PRB.tm=setTimeout(()=>{if(PRB&&PRB.b===b){PRB.done=true;b.classList.remove('lp');vib(25);if(!paused&&!dead)o.f()}},600)}};
+    b.onpointerup=ev=>{if(editMode)return;ev.stopPropagation();const p=PRB;PRB=null;b.classList.remove('lp');if(!p||p.b!==b)return;clearTimeout(p.tm);if(p.done||paused||dead)return;
+      if(o.hold){msg('「'+shortL(o.l)+'」要按住才會執行','#e8a33d');return}const r=b.getBoundingClientRect();if(ev.clientX<r.left-14||ev.clientX>r.right+14||ev.clientY<r.top-14||ev.clientY>r.bottom+14)return;o.f()};
+    b.onpointercancel=()=>{if(PRB&&PRB.b===b){clearTimeout(PRB.tm);PRB=null}b.classList.remove('lp')};
+    el.appendChild(b)});layoutPrompt()}}
+let PRB=null;
+const OPRI=[['撿起',0],['搜索',1],['打開',1],['修理無線電塔',1],['越過',2],['查看',3],['開門',4],['關門',4],['家',5],['砍樹',6],['裝',7],['釣魚',8],['挖沙',9],['直接喝',10],['拆解',11]];
+function oPri(l){for(const [p,v] of OPRI)if(l.startsWith(p))return v;return 6}
 function pickGround(ch,o){if(G.picked[o.id])return;const w=IT[o.it.id].w*o.it.n;if(invW()+w>maxW()+.001)return msg('背包太重，撿不起來','#ff8a70');
   addTo(P.inv,o.it.id,o.it.n,o.it.d?JSON.parse(JSON.stringify(o.it.d)):undefined);G.picked[o.id]=1;buildGround(ch);sfx('ui',0,.5);msg('撿起 '+o.it.id+(o.it.n>1?' ×'+o.it.n:''));optKey=''}
-const SHORT=[['打開','打開'],['搜索','搜索'],['砍樹','砍樹'],['查看','查看'],['家','家'],['裝','裝水'],['直接喝','喝水'],['釣魚','釣魚'],['挖沙','挖沙'],['撿起','撿起'],['越過','越過']];
+const SHORT=[['打開','打開'],['搜索','搜索'],['砍樹','砍樹'],['查看','查看'],['家','家'],['裝','裝水'],['直接喝','喝水'],['釣魚','釣魚'],['挖沙','挖沙'],['撿起','撿起'],['越過','越過'],['修理無線電塔','修塔'],['拆解','拆解']];
 function shortL(l){for(const [p,s] of SHORT)if(l.startsWith(p))return s;return l.slice(0,4)}
-function doUse(){if(ACT)return;if(OPTS[0])OPTS[0].f()}
+function doUse(){if(ACT)return;const o=OPTS.find(q=>!q.hold);if(o)o.f()}
 
 /* ================= 死亡 / 睡覺 ================= */
 let dead=false;
 function die(){if(dead)return;dead=true;sfx('hurt');
-  if(P.inv.length)G.bags.push({id:'b'+(++G.uid),x:P.x,y:P.y,z:P.z,items:P.inv,name:'你的遺物'});P.inv=[];P.eq=null;
+  if(P.inv.length)G.bags.push({id:'b'+(++G.uid),x:P.x,y:P.y,z:P.z,items:P.inv,name:'你的遺物',t:absH()});P.inv=[];P.eq=null;
+  if(G.hard){const H=G.home;H.whp=Math.max(0,(H.whp||0)-whpMax()*.3)}
   openPanel('death')}
 function respawn(){dead=false;const H=G.home;const a=homeYaw();P.x=H.x+Math.cos(a)*3.2;P.z=H.z-Math.sin(a)*3.2;P.y=0;P.vy=0;P.hp=70;P.en=60;P.food=Math.max(P.food,40);P.water=Math.max(P.water,40);P.health=Math.max(P.health,50);
-  G.zombies=G.zombies.filter(z=>Math.hypot(z.x-H.x,z.z-H.z)>60);PROJ.length=0;G.grace=20;closePanel();msg('你在家附近醒來，遺物留在倒下的地方（指南針紅點）','#e8a33d')}
+  if(G.sg.on)endSiege(false);G.zombies=G.zombies.filter(z=>Math.hypot(z.x-H.x,z.z-H.z)>60);PROJ.length=0;G.grace=20;closePanel();msg('你在家附近醒來，遺物留在倒下的地方（指南針紅點）','#e8a33d')}
 function sleep(hrs){hrs=hrs||8;const H=G.home;if(H.mode!=='s'||!insideHome())return msg('要在停好的家裡面才能睡覺','#ff8a70');
+  if(G.sg.on)return msg('屍潮還沒結束，睡不著','#ff6a50');
   for(const z of G.zombies)if(!z.dead&&(z.st==='combat'||Math.hypot(z.x-H.x,z.z-H.z)<25))return msg('附近有殭屍，睡不著','#ff6a50');
   const ov=$('slp'),ck=$('slpc'),t0=G.time,fmt=t=>{t=((t%24)+24)%24;return String(Math.floor(t)).padStart(2,'0')+':'+String(Math.floor(t%1*60)).padStart(2,'0')};
   closePanel&&closePanel();paused=true;ov.style.display='block';ck.textContent=fmt(t0);$('slps').textContent='睡 '+hrs+' 小時…';void ov.offsetWidth;ov.classList.add('c');
   setTimeout(()=>{ov.classList.add('t');const st=performance.now(),D=1400+hrs*120;const tick=()=>{const k=Math.min(1,(performance.now()-st)/D);ck.textContent=fmt(t0+hrs*k*k*(3-2*k));if(k<1)requestAnimationFrame(tick);else setTimeout(done,350)};requestAnimationFrame(tick)},950);
-  const done=()=>{G.time+=hrs;while(G.time>=24){G.time-=24;G.day++}
+  const done=()=>{const a0=absH(),sAbs=G.sg.next*24+22,sgHit=!G.sg.on&&sAbs>=a0&&sAbs<a0+hrs;G.time+=hrs;while(G.time>=24){G.time-=24;G.day++}
     P.food=Math.max(0,P.food-hrs*2.2);P.water=Math.max(0,P.water-hrs*3);P.en=Math.min(100,P.en+hrs*15);P.hp=Math.min(100,P.hp+hrs*6);P.health=Math.min(100,P.health+hrs*1.5*(hasMod('窗戶')?1.5:1));
-    if(hasMod('集水器'))addTo(H.chest,'瓶裝水',Math.floor(hrs/4));G.zombies=[];PROJ.length=0;G.grace=15;save();msg('睡了 '+hrs+' 小時','#9fdc7a');ov.classList.remove('t');setTimeout(()=>{ov.classList.remove('c');setTimeout(()=>{ov.style.display='none';paused=false},950)},400)}}
+    if(hasMod('集水器')){const k=Math.min(Math.floor(hrs/4),Math.max(0,10-cntH('瓶裝水')));if(k>0)putHome('瓶裝水',k,undefined,true)}G.zombies=[];PROJ.length=0;G.grace=15;msg('睡了 '+hrs+' 小時','#9fdc7a');if(sgHit)simulateSiege('睡覺時，');save();ov.classList.remove('t');setTimeout(()=>{ov.classList.remove('c');setTimeout(()=>{ov.style.display='none';paused=false},950)},400)}}
 
 /* ================= 第一人稱模型 ================= */
 const VMI={'手槍':{ry:.05,mz:-.2,gz:-.15,mg:-.02},'衝鋒槍':{ry:.06,mz:-.42,gz:-.33,mg:-.15},'突擊步槍':{ry:.065,mz:-.68,gz:-.45,mg:-.18},'霰彈槍':{ry:.045,mz:-.7,gz:-.42,mg:-.25},'機關槍':{ry:.08,mz:-.85,gz:-.5,mg:-.18},'狙擊槍':{ry:.04,mz:-.95,gz:-.5,mg:-.15}};
@@ -1295,19 +1370,30 @@ function mkGuns(){for(const id in GSPEC){const r=mkGun(id);VG[id]=r.g;VMI[id]=r.
 if(gl){mkVM();mkGuns()}
 
 /* ================= 區塊串流 ================= */
-function streamChunks(){const pcx=Math.floor(P.x/CH),pcz=Math.floor(P.z/CH),R=SET.view;
-  if(!chunks.has(ckey(pcx,pcz)))chunks.set(ckey(pcx,pcz),genChunk(pcx,pcz));
-  let best=null,bd=1e9;
-  for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const k=ckey(pcx+dx,pcz+dz);if(chunks.has(k))continue;const d=dx*dx+dz*dz;if(d<bd){bd=d;best=[pcx+dx,pcz+dz]}}
-  if(best){chunks.set(ckey(best[0],best[1]),genChunk(best[0],best[1]))}
+const viewR=()=>SET.eco?1:SET.view;
+let GEN=null;// 正在分段生成的區塊 {k,cx,cz,it,ch}
+function dropGen(){if(GEN&&GEN.ch&&GEN.ch.geo)freeChunk(GEN.ch);GEN=null}
+function genStep(budget){if(!GEN)return;const t0=performance.now();let s;do{s=GEN.it.next();if(!s.done&&s.value)GEN.ch=s.value}while(!s.done&&performance.now()-t0<budget);
+  if(s.done){if(!chunks.has(GEN.k)){chunks.set(GEN.k,s.value);seeChunk(s.value)}else freeChunk(s.value);GEN=null}}
+function streamChunks(){const pcx=Math.floor(P.x/CH),pcz=Math.floor(P.z/CH),R=viewR();const here=ckey(pcx,pcz);
+  // 腳下那塊一定立刻完成
+  if(!chunks.has(here)){if(GEN&&GEN.k===here)genStep(1e9);else{const c=genChunk(pcx,pcz);chunks.set(here,c);seeChunk(c)}}
+  if(GEN&&Math.max(Math.abs(GEN.cx-pcx),Math.abs(GEN.cz-pcz))>R+1)dropGen();
+  if(!GEN){let best=null,bd=1e9;
+    for(let dz=-R;dz<=R;dz++)for(let dx=-R;dx<=R;dx++){const k=ckey(pcx+dx,pcz+dz);if(chunks.has(k))continue;const d=dx*dx+dz*dz;if(d<bd){bd=d;best=[pcx+dx,pcz+dz]}}
+    if(best)GEN={k:ckey(best[0],best[1]),cx:best[0],cz:best[1],it:genChunkG(best[0],best[1])}}
+  genStep(6);
   for(const [k,ch] of chunks)if(Math.max(Math.abs(ch.cx-pcx),Math.abs(ch.cz-pcz))>R+1){freeChunk(ch);chunks.delete(k)}}
-function preload(){const pcx=Math.floor(P.x/CH),pcz=Math.floor(P.z/CH);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const k=ckey(pcx+dx,pcz+dz);if(!chunks.has(k))chunks.set(k,genChunk(pcx+dx,pcz+dz))}}
+function preload(){dropGen();const pcx=Math.floor(P.x/CH),pcz=Math.floor(P.z/CH);for(let dz=-1;dz<=1;dz++)for(let dx=-1;dx<=1;dx++){const k=ckey(pcx+dx,pcz+dz);if(!chunks.has(k)){const c=genChunk(pcx+dx,pcz+dz);chunks.set(k,c);seeChunk(c)}}}
 
 /* ================= 繪製 ================= */
 const PM=new Float32Array(16),VM=M4(),PV=new Float32Array(16),TM=M4();
 let camH=1.62,lastEqU=null,equipT=1,sprintT=0,bobT=0,swayX=0,swayY=0,lookDX=0,lookDY=0;
-function tint(r,g,b){return new Float32Array([r,g,b])}
-function resize(){const s=SET.scale||(coarse?.72:1);const dpr=Math.min(window.devicePixelRatio||1,2)*s;const w=Math.round(VW()*dpr),h=Math.round(VH()*dpr);
+// 每幀用的顏色從一個小池子輪流拿，不再每次建新的陣列
+const TPOOL=Array.from({length:96},()=>new Float32Array(3));let tpi=0;
+function tint(r,g,b){const a=TPOOL[tpi];tpi=(tpi+1)%96;a[0]=r;a[1]=g;a[2]=b;return a}
+const tintK=(r,g,b)=>new Float32Array([r,g,b]);let shFrame=0,shReady=false;
+function resize(){const s=SET.eco?.5:(SET.scale||(coarse?.72:1));const dpr=Math.min(window.devicePixelRatio||1,2)*s;const w=Math.round(VW()*dpr),h=Math.round(VH()*dpr);
   if(cv.width!==w||cv.height!==h){cv.width=w;cv.height=h}
   const rg=$('ring');if(rg.width!==VW()||rg.height!==VH()){rg.width=VW();rg.height=VH()}}
 const LV=new Float32Array(16),LVV=M4(),LVP=M4();
@@ -1317,7 +1403,7 @@ function lightMat(sun,cx,cy,cz){const z=sun;let up=Math.abs(z[1])>.95?[0,0,1]:[0
   const S=46,res=SHM.res,tx=2*S/res;let lx=cx*x[0]+cy*x[1]+cz*x[2],ly=cx*y[0]+cy*y[1]+cz*y[2],lz=cx*z[0]+cy*z[1]+cz*z[2];lx=Math.round(lx/tx)*tx;ly=Math.round(ly/tx)*tx;
   const V=LVV;V.fill(0);V[0]=x[0];V[4]=x[1];V[8]=x[2];V[1]=y[0];V[5]=y[1];V[9]=y[2];V[2]=z[0];V[6]=z[1];V[10]=z[2];V[15]=1;V[12]=-lx;V[13]=-ly;V[14]=-(lz+120);
   const Pm=LVP;Pm.fill(0);const n=1,f=260;Pm[0]=1/S;Pm[5]=1/S;Pm[10]=-2/(f-n);Pm[14]=-(f+n)/(f-n);Pm[15]=1;mul(Pm,V,LV);return LV}
-const HLP=new Float32Array(4);function effBr(){return Math.min(3.4,SET.bright*(SET.outdoor?1.4:1))}
+const HLP=new Float32Array(4),VIS=[];function effBr(){return Math.min(3.4,SET.bright*(SET.outdoor?1.4:1))}
 function render(dt){resize();
   const dl=daylight(),H=G.home,tm=performance.now()/1000;
   const dusk=clamp(1-Math.abs(dl-.42)*3.4,0,1)*(G.time>12?1:.6);const night=1-dl;
@@ -1337,15 +1423,17 @@ function render(dt){resize();
   const fov=SET.fov/zoom*Math.PI/180,asp=cv.width/cv.height;
   persp(PM,fov,asp,.06,600);
   VM.set(I4);RZ(VM,roll);RX(VM,-pit);RY(VM,-yaw);T(VM,-ex,-ey,-ez);mul(PM,VM,PV);
-  let far=(SET.view+.55)*CH;if(dl<.4)far*=lerp(.55,1,dl/.4);far*=lerp(1,.14,WX.f)*(1-WX.r*.35);
+  let far=(viewR()+.55)*CH;if(dl<.4)far*=lerp(.55,1,dl/.4);far*=lerp(1,.14,WX.f)*(1-WX.r*.35);
   // 陰影
-  const shOn=!!(SET.shadow&&SHM&&!moon&&sunD[1]>.1&&WX.o<.6);
-  if(shOn){const fx0=-Math.sin(P.yaw),fz0=-Math.cos(P.yaw);const L=lightMat(sunD,ex+fx0*20,0,ez+fz0*20);
+  const shOn=!!(SET.shadow&&!SET.eco&&SHM&&!moon&&sunD[1]>.1&&WX.o<.6);
+  // 陰影每 2 幀才重畫一次、範圍縮小（遠處殭屍不畫陰影）
+  if(shOn)shFrame++;else shReady=false;
+  if(shOn&&(!shReady||shFrame%2===0)){shReady=true;const fx0=-Math.sin(P.yaw),fz0=-Math.cos(P.yaw);const L=lightMat(sunD,ex+fx0*20,0,ez+fz0*20);
     gl.bindFramebuffer(gl.FRAMEBUFFER,SHM.fb);gl.viewport(0,0,SHM.res,SHM.res);gl.clear(gl.DEPTH_BUFFER_BIT);use(SHP,1);gl.uniformMatrix4fv(SHP.u.uLV,false,L);
     gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(2.5,6);
-    for(const ch of chunks.values()){if(Math.abs(ch.X0+24-ex)>90||Math.abs(ch.Z0+24-ez)>90)continue;draw(ch.geo,I4);draw(ch.ggeo,I4)}
+    for(const ch of chunks.values()){if(Math.abs(ch.X0+24-ex)>75||Math.abs(ch.Z0+24-ez)>75)continue;draw(ch.geo,I4);draw(ch.ggeo,I4)}
     TM.set(I4);T(TM,H.x,0,H.z);RY(TM,homeYaw());draw(homeGeo,TM);
-    for(const z of G.zombies)if(Math.abs(z.x-ex)<50&&Math.abs(z.z-ez)<50)drawZ(z);
+    for(const z of G.zombies)if(Math.abs(z.x-ex)<35&&Math.abs(z.z-ez)<35)drawZ(z);
     gl.disable(gl.POLYGON_OFFSET_FILL);gl.bindFramebuffer(gl.FRAMEBUFFER,null)}
   gl.viewport(0,0,cv.width,cv.height);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   // 天空
@@ -1355,12 +1443,15 @@ function render(dt){resize();
     gl.depthMask(false);gl.bindBuffer(gl.ARRAY_BUFFER,SKYB);gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthMask(true)}
   use(PR,4);
   gl.uniformMatrix4fv(U.uPV,false,PV);gl.uniform3fv(U.uSun,lit);gl.uniform3fv(U.uSunC,sunC);gl.uniform3fv(U.uAmb,amb);gl.uniform3fv(U.uFog,hor);gl.uniform3fv(U.uSkyT,top);gl.uniform3f(U.uCam,ex,ey,ez);
-  gl.uniform2f(U.uFogR,far*(.3-.28*WX.f),far);{const on=hasMod('探照燈')&&H.mode==='s'&&dl<.45,a=homeYaw(),c=Math.cos(a),s2=Math.sin(a),lx=1.42,lz=-.12;HLP[0]=H.x+lx*c+lz*s2;HLP[1]=4.4+HDY();HLP[2]=H.z-lx*s2+lz*c;HLP[3]=on?clamp((.45-dl)*5,0,1):0;gl.uniform4fv(U.uHL,HLP);gl.uniform1f(U.uBr,effBr())}gl.uniform1f(U.uTime,tm);gl.uniform1f(U.uAlpha,1);
+  gl.uniform2f(U.uFogR,far*(.3-.28*WX.f),far);{const on=hasMod('探照燈')&&H.mode==='s'&&dl<.45,a=homeYaw(),c=Math.cos(a),s2=Math.sin(a),lx=1.42,lz=-.12;HLP[0]=H.x+lx*c+lz*s2;HLP[1]=4.4+HDY();HLP[2]=H.z-lx*s2+lz*c;HLP[3]=on?clamp((.45-dl)*5,0,1):0;gl.uniform4fv(U.uHL,HLP);gl.uniform1f(U.uBr,effBr())}gl.uniform1f(U.uTime,tm);gl.uniform1f(U.uAlpha,1);gl.uniform1f(U.uEco,SET.eco?1:0);
   gl.uniform1f(U.uShOn,shOn?1:0);if(SHM){gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,SHM.tex);gl.uniform1i(U.uSh,1);gl.uniform1f(U.uShTex,1/SHM.res);gl.uniformMatrix4fv(U.uLV,false,LV);gl.activeTexture(gl.TEXTURE0)}
   const f=fwd3();gl.uniform1f(U.uFl,LIGHT?1:0);gl.uniform3f(U.uFP,ex,ey-.1,ez);gl.uniform3f(U.uFD,f[0],f[1],f[2]);
   const fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw);
-  for(const ch of chunks.values()){const cx=ch.X0+24-ex,cz=ch.Z0+24-ez;if(cx*fx+cz*fz<-40&&zoom<1.5)continue;draw(ch.geo,I4);draw(ch.ggeo,I4)}
-  TM.set(I4);T(TM,H.x,0,H.z);RY(TM,homeYaw());draw(homeGeo,TM);
+  // 只畫霧裡看得到、而且在畫面左右範圍內的區塊
+  const hf=Math.atan(Math.tan(fov/2)*asp);VIS.length=0;
+  for(const ch of chunks.values()){const cx=ch.X0+24-ex,cz=ch.Z0+24-ez,d=Math.hypot(cx,cz);if(d-34>far)continue;
+    if(d>40){const a=Math.acos(clamp((cx*fx+cz*fz)/d,-1,1));if(a>hf+Math.asin(Math.min(1,34/d))+.12)continue}VIS.push(ch);draw(ch.geo,I4);draw(ch.ggeo,I4)}
+  TM.set(I4);T(TM,H.x,0,H.z);RY(TM,homeYaw());draw(homeGeo,TM);drawParkOutline();
   if(HLP[3]>0){TM.set(I4);T(TM,HLP[0],4.45+HDY(),HLP[2]);SC(TM,.3,.22,.3);draw(CUBE0,TM,tint(0,0,0),tint(1.6*HLP[3],1.5*HLP[3],1.2*HLP[3]))}
   if(hasMod('自動砲塔')){const tw=hasMod('雙聯砲管');for(const o of tw?[-.09,.09]:[0]){TM.set(I4);T(TM,H.x,3.8+HDY(),H.z);RY(TM,H.ty||0);T(TM,o,0,.55);SC(TM,.08,.08,.9);draw(CUBE0,TM,tint(.12,.12,.13))}if(hasMod('砲塔消音器')){TM.set(I4);T(TM,H.x,3.8+HDY(),H.z);RY(TM,H.ty||0);T(TM,0,0,1.05);SC(TM,tw?.3:.13,.13,.25);draw(CUBE0,TM,tint(.08,.08,.08))}if(hasMod('砲塔瞄準鏡')){TM.set(I4);T(TM,H.x,3.93+HDY(),H.z);RY(TM,H.ty||0);T(TM,0,0,.2);SC(TM,.07,.07,.3);draw(CUBE0,TM,tint(.05,.05,.06))}}
   for(const b of G.bags){if(Math.abs(b.x-ex)>90||Math.abs(b.z-ez)>90)continue;TM.set(I4);T(TM,b.x,b.y+.2,b.z);SC(TM,.6,.4,.5);draw(CUBE,TM,b.name==='你的遺物'?tint(.75,.2,.18):tint(.42,.32,.2))}
@@ -1374,7 +1465,7 @@ function render(dt){resize();
   // 第一人稱
   // 玻璃（半透明）
   gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);gl.depthMask(false);gl.uniform1f(U.uAlpha,.3);
-  for(const ch of chunks.values())draw(ch.glgeo,I4);
+  for(const ch of VIS)draw(ch.glgeo,I4);
   rainDraw(dt,ex,ey,ez,yaw);
   gl.depthMask(true);gl.disable(gl.BLEND);gl.uniform1f(U.uAlpha,1);
   // 第一人稱
@@ -1424,50 +1515,57 @@ function render(dt){resize();
 }
 function isIndoor(){const ch=chunks.get(ckey(Math.floor(P.x/CH),Math.floor(P.z/CH)));if(!ch)return false;for(const f of ch.foot)if(P.x>f.x0&&P.x<f.x1&&P.z>f.z0&&P.z<f.z1)return true;return false}
 const _z=new Float32Array(16);
-const ZEYE=tint(.9,.75,.2),ZEM=tint(.035,.04,.03);
-function drawZ(z){if(Math.abs(z.x-P.x)>100||Math.abs(z.z-P.z)>100)return;const T0=ZT[z.type],w=T0.sc[0],h=T0.sc[1];
-  const base=M4();T(base,z.x,z.y,z.z);RY(base,z.yaw);if(z.dead)RX(base,-Math.min(1,z.dt*2.5)*Math.PI/2);
+const ZEYE=tintK(.9,.75,.2),ZEYE_E=tintK(1.6,.2,.1),ZEM=tintK(.035,.04,.03),ZEM_E=tintK(.13,.02,.02),_zb=M4(),_zt=M4(),_zh=M4();
+function drawZ(z){if(Math.abs(z.x-P.x)>100||Math.abs(z.z-P.z)>100)return;const T0=ZT[z.type],SC0=zsc(z),w=SC0[0],h=SC0[1];
+  const base=_zb;base.set(I4);T(base,z.x,z.y,z.z);RY(base,z.yaw);if(z.dead)RX(base,-Math.min(1,z.dt*2.5)*Math.PI/2);
   const sw=Math.sin(z.anim)*.55*(z.stag>0?.3:1),bob=Math.abs(Math.cos(z.anim))*.04;const fl=z.fl>0;const FL=tint(1,.45,.35);
-  const sk=fl?FL:tint(...(T0.skin||ZSKIN[z.ci%3])),sh=fl?FL:tint(...ZSH[z.ci%5]),pa=fl?FL:tint(...ZPA[z.ci%3]);
-  for(const sd of [-1,1]){_z.set(base);T(_z,sd*.12*w,.82*h,0);RX(_z,sw*sd);T(_z,0,-.41*h,0);SC(_z,.19*w,.82*h,.21);draw(CUBE,_z,pa,ZEM);
-    _z.set(base);T(_z,sd*.12*w,.82*h,0);RX(_z,sw*sd);T(_z,0,-.8*h,.05);SC(_z,.2*w,.08,.3);draw(CUBE,_z,tint(.15,.13,.12),ZEM)}
+  const ZE=z.el||z.type==='b'?ZEM_E:ZEM;const sk=fl?FL:tint(...(T0.skin||ZSKIN[z.ci%3])),sh=fl?FL:tint(...ZSH[z.ci%5]),pa=fl?FL:tint(...ZPA[z.ci%3]);
+  for(const sd of [-1,1]){_z.set(base);T(_z,sd*.12*w,.82*h,0);RX(_z,sw*sd);T(_z,0,-.41*h,0);SC(_z,.19*w,.82*h,.21);draw(CUBE,_z,pa,ZE);
+    _z.set(base);T(_z,sd*.12*w,.82*h,0);RX(_z,sw*sd);T(_z,0,-.8*h,.05);SC(_z,.2*w,.08,.3);draw(CUBE,_z,tint(.15,.13,.12),ZE)}
   const lean=(z.st==='combat'?.12:.3)-(z.stag||0)*1.4;
-  const tb=M4();tb.set(base);T(tb,0,.85*h+bob,0);RX(tb,lean);
-  _z.set(tb);T(_z,0,.32*h,0);SC(_z,.52*w,.66*h,.3*w);draw(CUBE,_z,sh,ZEM);
-  _z.set(tb);T(_z,.08*w,.38*h,.155*w);SC(_z,.18*w,.2*h,.02);draw(CUBE,_z,fl?FL:tint(.32,.04,.03),ZEM);
-  _z.set(tb);T(_z,0,.7*h,.02);SC(_z,.13,.1,.13);draw(CUBE,_z,sk,ZEM);
-  const hd=M4();hd.set(tb);T(hd,0,.86*h,.05);RX(hd,z.atk>0?-.55:.25);RZ(hd,Math.sin(z.anim*.5+z.ci)*.15);
-  _z.set(hd);SC(_z,.3,.32,.3);draw(CUBE,_z,sk,ZEM);
-  _z.set(hd);T(_z,0,.15,-.02);SC(_z,.31,.06,.31);draw(CUBE,_z,tint(.12,.1,.08),ZEM);
-  for(const sd of [-1,1]){_z.set(hd);T(_z,sd*.07,.03,.152);SC(_z,.05,.03,.01);draw(CUBE0,_z,tint(0,0,0),ZEYE)}
+  const tb=_zt;tb.set(base);T(tb,0,.85*h+bob,0);RX(tb,lean);
+  _z.set(tb);T(_z,0,.32*h,0);SC(_z,.52*w,.66*h,.3*w);draw(CUBE,_z,sh,ZE);
+  _z.set(tb);T(_z,.08*w,.38*h,.155*w);SC(_z,.18*w,.2*h,.02);draw(CUBE,_z,fl?FL:tint(.32,.04,.03),ZE);
+  _z.set(tb);T(_z,0,.7*h,.02);SC(_z,.13,.1,.13);draw(CUBE,_z,sk,ZE);
+  const hd=_zh;hd.set(tb);T(hd,0,.86*h,.05);RX(hd,z.atk>0?-.55:.25);RZ(hd,Math.sin(z.anim*.5+z.ci)*.15);
+  _z.set(hd);SC(_z,.3,.32,.3);draw(CUBE,_z,sk,ZE);
+  _z.set(hd);T(_z,0,.15,-.02);SC(_z,.31,.06,.31);draw(CUBE,_z,tint(.12,.1,.08),ZE);
+  for(const sd of [-1,1]){_z.set(hd);T(_z,sd*.07,.03,.152);SC(_z,.05,.03,.01);draw(CUBE0,_z,tint(0,0,0),z.el||z.type==='b'?ZEYE_E:ZEYE)}
   _z.set(hd);T(_z,0,-.1,.152);SC(_z,.12,z.atk>0||z.type==='sc'?.09:.04,.01);draw(CUBE0,_z,tint(.08,.02,.02));
   if(z.atk>0){_z.set(hd);T(_z,0,-.1,.2);SC(_z,.12,.06,.06);draw(CUBE0,_z,tint(0,0,0),tint(.3,.7,.1))}
-  for(const sd of [-1,1]){_z.set(tb);T(_z,sd*.34*w,.6*h,0);RX(_z,z.st==='combat'?-.35-(z.atk>0?.9:0):-.15-sw*sd*.35);RZ(_z,sd*.08);T(_z,0,-.32*h,0);SC(_z,.14,.62*h,.16);draw(CUBE,_z,sd>0?sh:sk,ZEM);
-    _z.set(tb);T(_z,sd*.34*w,.6*h,0);RX(_z,z.st==='combat'?-.35-(z.atk>0?.9:0):-.15-sw*sd*.35);RZ(_z,sd*.08);T(_z,0,-.66*h,0);SC(_z,.11,.12,.13);draw(CUBE,_z,sk,ZEM)}}
+  for(const sd of [-1,1]){_z.set(tb);T(_z,sd*.34*w,.6*h,0);RX(_z,z.st==='combat'?-.35-(z.atk>0?.9:0):-.15-sw*sd*.35);RZ(_z,sd*.08);T(_z,0,-.32*h,0);SC(_z,.14,.62*h,.16);draw(CUBE,_z,sd>0?sh:sk,ZE);
+    _z.set(tb);T(_z,sd*.34*w,.6*h,0);RX(_z,z.st==='combat'?-.35-(z.atk>0?.9:0):-.15-sw*sd*.35);RZ(_z,sd*.08);T(_z,0,-.66*h,0);SC(_z,.11,.12,.13);draw(CUBE,_z,sk,ZE)}}
 /* ================= HUD ================= */
 const STN=[['體力','hp','#d9534a'],['能量','en','#e8c23d'],['飽食','food','#d9893d'],['水分','water','#4aa3d9'],['健康','health','#6cc05a']];
-$('stats').innerHTML=STN.map(s=>`<div class="st"><span>${s[0]}</span><i><b id="sb_${s[1]}" style="background:${s[2]}"></b></i><span id="sv_${s[1]}"></span></div>`).join('')+'<div class="st"><span>護甲</span><i><b id="sb_armor" style="background:#a9b4bf"></b></i><span id="sv_armor"></span></div>';
-let xhS=1,lastChips='',lastIco=null,hudT=0,fpsN=0,fpsT=0;
+$('stats').innerHTML=STN.map(s=>`<div class="st"><span>${s[0]}</span><i><b id="sb_${s[1]}" style="background:${s[2]}"></b></i><span id="sv_${s[1]}"></span></div>`).join('')+'<div class="st"><span>護甲</span><i><b id="sb_armor" style="background:#a9b4bf"></b></i><span id="sv_armor"></span></div>'
+  +'<div class="st" title="白線是超重線"><span>負重</span><i style="position:relative"><b id="sb_wt" style="background:#b8c49a"></b><em style="position:absolute;left:70%;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.85"></em></i><span id="sv_wt"></span></div>';
+let xhGP=-1,xhS=1,lastChips='',lastIco=null,hudT=0,fpsN=0,fpsT=0;
 function hud(dt){hurtFx=Math.max(0,hurtFx-dt*1.6);hitT-=dt;
   $('hurt').style.opacity=Math.max(hurtFx,P.hp<25?.35+.25*Math.sin(performance.now()/250):0);
   $('hitm').style.opacity=hitT>0?1:0;
   const e=eqItem(),gun=e&&IT[e.id].t==='gun';
   const showX=!(gun&&adsT>.5);const xh=$('xh');
-  if(showX&&!sprinting){const w=gun?WD[e.id]:null;const tgt=gun?((ADS?w.ads:w.hip*(e.d.att.side?.6:1))+bloom)*(Math.hypot(P.vx,P.vz)>.5?1.4:1)*(P.crouch?.8:1):.6;xhS=lerp(xhS,tgt,.3);const gp=Math.round(4+xhS*6);xh.style.display='block';
-    xh.innerHTML=`<b style="left:-2px;top:-2px"></b><i style="left:-1px;top:${-gp-9}px;width:2px;height:9px"></i><i style="left:-1px;top:${gp}px;width:2px;height:9px"></i><i style="top:-1px;left:${-gp-9}px;height:2px;width:9px"></i><i style="top:-1px;left:${gp}px;height:2px;width:9px"></i>`}else xh.style.display='none';
+  if(showX&&!sprinting){const w=gun?gw(e):null;const tgt=gun?((ADS?w.ads:w.hip*(e.d.att.side?.6:1))+bloom)*(Math.hypot(P.vx,P.vz)>.5?1.4:1)*(P.crouch?.8:1):.6;xhS=lerp(xhS,tgt,.3);const gp=Math.round(4+xhS*6);xh.style.display='block';
+    // 準心只建立一次，之後只改位置
+    if(xh.children.length!==5){xh.innerHTML='<b style="left:-2px;top:-2px"></b><i></i><i></i><i></i><i></i>';xhGP=-1}
+    if(gp!==xhGP){xhGP=gp;const L=xh.children;L[1].style.cssText=`left:-1px;top:${-gp-9}px;width:2px;height:9px`;L[2].style.cssText=`left:-1px;top:${gp}px;width:2px;height:9px`;L[3].style.cssText=`top:-1px;left:${-gp-9}px;height:2px;width:9px`;L[4].style.cssText=`top:-1px;left:${gp}px;height:2px;width:9px`}}else xh.style.display='none';
   const st=gun&&adsT>.6?e.d.att.sight:null;$('rdot').style.display=st==='紅點'?'block':'none';$('holo').style.display=st==='全息'?'block':'none';
   const ab=$('actbar');if(ACT){ab.style.display='block';ab.firstChild.textContent=ACT.label;ab.querySelector('b').style.width=(ACT.t/ACT.dur*100)+'%'}else ab.style.display='none';
   drawRing(dt);drawPick();drawCompass();
   hudT-=dt;if(hudT>0)return;hudT=.1;
   for(const s of STN){const v=P[s[1]];$('sb_'+s[1]).style.width=v+'%';$('sv_'+s[1]).textContent=Math.round(v)}
   {const ap=Math.round(armorPct()*100);$('sb_armor').style.width=(ap/60*100)+'%';$('sv_armor').textContent=ap+'%'}
+  {const wv=invW(),mw=maxW(),over=wv>heavyW(),b=$('sb_wt');b.style.width=clamp(wv/mw*100,0,100)+'%';b.style.background=over?'#e8892d':'#b8c49a';const s=$('sv_wt');s.textContent=Math.round(wv);s.style.color=over?'#ffae5a':''}
   $('noise').querySelector('b').style.width=clamp(noiseLvl/80*100,0,100)+'%';
   const ck=[P.w1,P.w2,P.w3,P.eq].join(',');if(ck!==lastChips){lastChips=ck;const nm=u=>{if(u==null)return '—';const x=P.inv.find(e=>e.u!=null&&e.u===u);return x?x.id:'—'};$('chips').innerHTML=[[1,'主',P.w1],[2,'副',P.w2],[3,'',P.w3]].map(([n,l,u])=>`<span data-s="${n}" class="${u!=null&&u===P.eq?'on':''}">${l?l+' ':''}${esc(nm(u))}</span>`).join('')}
   const am=$('ammo').querySelector('.am1').lastChild;const ik=e?e.id:'';if(ik!==lastIco){lastIco=ik;$('aic').innerHTML=e?ico(e.id).replace(/^<span class="ic">|<\/span>$/g,''):''}
-  if(gun){const w=WD[e.id];am.firstChild.textContent=(reloadT>0?'換彈中…':e.d.mag+' / '+(isPistol(e.id)?'∞':countIn(P.inv,w.ammo)));am.lastChild.textContent=e.id+(e.d.att.sight?' · '+e.d.att.sight:'')+(e.d.att.muzzle?' · 消音':'')+(e.d.dur!==undefined?' · '+(e.d.dur<=0?'壞了':'耐久'+Math.round(e.d.dur/IT[e.id].dur*100)+'%'):'')}
+  if(gun){const w=WD[e.id];am.firstChild.textContent=(reloadT>0?'換彈中…':e.d.mag+' / '+(isPistol(e.id)?'∞':countIn(P.inv,w.ammo)));am.lastChild.textContent=e.id+(e.d.att.sight?' · '+e.d.att.sight:'')+(e.d.att.muzzle?' · 消音':'')+(e.d.dur!==undefined?' · '+(e.d.dur<=0?'壞了':'耐久'+Math.round(e.d.dur/maxDur(e)*100)+'%'):'')}
   else{am.firstChild.textContent=e?e.id:'徒手';am.lastChild.textContent=(invW().toFixed(1))+' / '+maxW()+' 公斤'}
   const hh=Math.floor(G.time),mm=Math.floor((G.time-hh)*60);$('clock').textContent=`第 ${G.day} 天　${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}　${daylight()<.35?'夜晚':'白天'}　${G.wx?(G.wx.k==='clear'&&daylight()<.35?'🌙':WXT[G.wx.k].i)+' '+WXT[G.wx.k].n:''}`;
   let bn='';const ch=chunks.get(ckey(Math.floor(P.x/CH),Math.floor(P.z/CH)));if(ch)for(const f of ch.foot)if(P.x>f.x0&&P.x<f.x1&&P.z>f.z0&&P.z<f.z1)bn=' · '+f.name;
+  {let t='';const T=mainT();if(T)t=T.i+' '+T.n+'：'+dirTo(T.x,T.z,P.x,P.z)+' '+fmtD(Math.hypot(T.x-P.x,T.z-P.z));const S=G.sg,Hh=G.home;
+   if(S.on)t+='　🧟 屍潮：還有 '+(siegeAlive()+S.n)+' 隻・家牆 '+Math.round(Hh.whp/whpMax()*100)+'%';else if(G.day===S.next&&G.time>=12)t+='　⚠ 今晚 22 點屍潮';else if(S.next-G.day===1&&G.time>=12)t+='　明晚屍潮';
+   $('goalh').textContent=t}
   $('where').textContent=placeName(P.x,P.z)+bn+'　距家 '+Math.round(Math.hypot(G.home.x-P.x,G.home.z-P.z))+' 公尺'+(G.home.mode==='m'?'（拖行中）':'');
   fpsN++;fpsT+=.1;if(SET.showFps&&fpsT>=1){$('fps').textContent=Math.round(fpsN/fpsT*0+fpsReal)+' FPS';fpsN=0;fpsT=0}else if(!SET.showFps)$('fps').textContent=''}
 let fpsReal=0,fpsAcc=0,fpsCnt=0;
@@ -1506,7 +1604,8 @@ function drawCompass(){const c=$('comp'),x=c.getContext('2d'),W=c.width,H=c.heig
   for(let a=0;a<360;a+=15){let d=a-hd;while(d>180)d-=360;while(d<-180)d+=360;if(Math.abs(d)>90)continue;const X=W/2+d*px;
     if(a%90===0){x.fillStyle='#ece6d4';x.fillText(['北','東','南','西'][a/90],X,H/2)}else{x.fillStyle='rgba(236,230,212,.5)';x.fillRect(X-1,H/2-6,2,12)}}
   const mk=(tx,tz,col,lab)=>{let b=Math.atan2(tx-P.x,-(tz-P.z))*180/Math.PI;let d=b-hd;while(d>180)d-=360;while(d<-180)d+=360;d=clamp(d,-88,88);const X=W/2+d*px;x.fillStyle=col;x.beginPath();x.moveTo(X,H-4);x.lineTo(X-9,H-18);x.lineTo(X+9,H-18);x.fill();if(lab){x.font='16px system-ui';x.fillText(lab,X,10);x.font='bold 22px system-ui'}};
-  mk(G.home.x,G.home.z,'#7fd36a','家');for(const ch of chunks.values())if(ch.sp)for(const q of ch.sp){const dd=Math.hypot(q.x-P.x,q.z-P.z);if(dd<220&&dd>12)mk(q.x,q.z,'#e8d26a',q.i)}const rb=G.bags.find(b=>b.name==='你的遺物');if(rb)mk(rb.x,rb.z,'#ff4a3a','遺物');
+  mk(G.home.x,G.home.z,'#7fd36a','家');{const T=mainT();if(T)mk(T.x,T.z,'#6ad3e8',T.i)}for(const f of G.flags)if(Math.hypot(f.x-P.x,f.z-P.z)<600)mk(f.x,f.z,'#ff6a6a','⚑');
+  for(const ch of chunks.values())if(ch.sp)for(const q of ch.sp){const dd=Math.hypot(q.x-P.x,q.z-P.z);if(dd<220&&dd>12)mk(q.x,q.z,'#e8d26a',q.i)}const rb=G.bags.find(b=>b.name==='你的遺物');if(rb)mk(rb.x,rb.z,'#ff4a3a','遺物');
   x.fillStyle='#e8a33d';x.fillRect(W/2-1.5,8,3,H-16)}
 
 /* ================= 圖示 ================= */
@@ -1542,20 +1641,20 @@ let paused=false,PS={};const cbI=()=>Math.min(PS.cb||0,chestN()-1);const panel=$
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 let panelOpenT=0;
 function openPanel(type,tab,extra){panelOpenT=performance.now();PS=Object.assign({type,tab,sel:-1},extra||{});paused=true;In.fire=false;In.mx=In.mz=0;In.joyMag=0;resetJoy();if(document.pointerLockElement)document.exitPointerLock();renderPanel();panel.style.display='block'}
-function closePanel(){panel.style.zIndex='';panel.style.display='none';paused=false;PS={};save()}
+function closePanel(){if(PS.bag&&G&&!PS.bag.items.length)G.bags=G.bags.filter(x=>x!==PS.bag);panel.style.zIndex='';panel.style.display='none';paused=false;PS={};save()}
 function effText(id){const d=IT[id],a=[];const n={food:'飽食',water:'水分',hp:'體力',en:'能量',health:'健康'};for(const k in n)if(d[k])a.push(n[k]+(d[k]>0?' +':' ')+d[k]);return a.join('，')}
 function homePend(){const H=G.home,p=H.pend;if(!p||!outsideHome(3))return;H.pend=null;const lv=H.lv||0,l2=H.lv2||0;
-  const pay=C=>{if(!Object.entries(C).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)){msg('材料不夠，已取消','#ff8a70');return false}for(const [k,v] of Object.entries(C)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}return true};
-  const ref=Cs=>{const r={};for(const C of Cs)for(const [k,v] of Object.entries(C))r[k]=(r[k]||0)+Math.floor(v/2);const t=[];for(const [k,v] of Object.entries(r))if(v>0){addTo(H.chest,k,v);t.push(k+v)}return t.join('、')};
+  const pay=C=>{if(!payAll(C)){msg('材料不夠，已取消','#ff8a70');return false}return true};
+  const ref=Cs=>{const r={};for(const C of Cs)for(const [k,v] of Object.entries(C))r[k]=(r[k]||0)+Math.floor(v/2);const t=[];for(const [k,v] of Object.entries(r))if(v>0){putHome(k,v);t.push(k+v)}return t.join('、')};
   let m='';
-  if(p==='e1'){if(lv>=5||!pay(EXPC(lv)))return;H.lv=lv+1;m='家擴大完成（一樓第 '+H.lv+' 級）'}
+  if(p==='e1'){if(lv>=5)return;if(H.mode==='s'){const c=canPark(H.x,H.z,H.q,lv+1);if(!c.ok){msg('家擴大取消：前面'+c.why,'#ff8a70');return}}if(!pay(EXPC(lv)))return;H.lv=lv+1;m='家擴大完成（一樓第 '+H.lv+' 級）'}
   else if(p==='e2'){if(!H.f2||l2>=lv||!pay(EXPC(l2)))return;H.lv2=l2+1;m='二樓擴大完成（第 '+H.lv2+' 級）'}
-  else if(p==='b2'){if(H.f2||!pay(F2C))return;H.f2=true;H.lv2=0;m='二樓蓋好了：一樓左邊有樓梯'}
+  else if(p==='b2'){if(H.f2||!pay(F2C))return;H.f2=true;H.lv2=0;ach('f2');m='二樓蓋好了：一樓左邊有樓梯'}
   else if(p==='s1'){const nl=lv-1;if(nl<0||(H.f2&&nl<l2)||chestN()>chestMax(nl)){msg('家縮小取消：條件不符','#ff8a70');return}H.lv=nl;if(nl<2){H.door2='';H.d2Open=false}m='家縮小了（一樓第 '+nl+' 級），退回 '+ref([EXPC(nl)])+' 到箱子'}
   else if(p==='s2'){const nl=l2-1;if(!H.f2||nl<0||chestN()>chestMax(lv,nl)){msg('二樓縮小取消：條件不符','#ff8a70');return}H.lv2=nl;m='二樓縮小了（第 '+nl+' 級），退回 '+ref([EXPC(nl)])+' 到箱子'}
   else if(p==='r2'){if(!H.f2||chestN()>chestMax(lv,-1)){msg('移除二樓取消：箱子太多','#ff8a70');return}const Cs=[F2C];for(let j=0;j<l2;j++)Cs.push(EXPC(j));H.f2=false;H.lv2=0;m='二樓拆掉了，退回 '+ref(Cs)+' 到箱子'}
   buildHome();sfx('crash');msg(m,'#9fdc7a')}
-function itemBtn(e,i,act,sel){const nm=e.id+(e.n>1?' ×'+e.n:'')+(e.d&&IT[e.id].t==='gun'?'（'+e.d.mag+'）':'')+(e.u!=null&&e.u===P.w1?' 〔主〕':'')+(e.u!=null&&e.u===P.w2?' 〔副〕':'')+(e.u!=null&&e.u===P.w3?' 〔工具〕':'')+(e.u!=null&&P.gear&&Object.values(P.gear).includes(e.u)?' 〔穿著〕':'')+(e.d&&IT[e.id].dur&&e.d.dur!==undefined?' '+(e.d.dur<=0?'壞了':Math.round(e.d.dur/IT[e.id].dur*100)+'%'):'')+(e.u!=null&&e.u===P.eq?' ✓':'');
+function itemBtn(e,i,act,sel){const nm=e.id+(e.n>1?' ×'+e.n:'')+(e.d&&IT[e.id].t==='gun'?'（'+e.d.mag+'）':'')+(e.u!=null&&e.u===P.w1?' 〔主〕':'')+(e.u!=null&&e.u===P.w2?' 〔副〕':'')+(e.u!=null&&e.u===P.w3?' 〔工具〕':'')+(e.u!=null&&P.gear&&Object.values(P.gear).includes(e.u)?' 〔穿著〕':'')+(e.d&&IT[e.id].dur&&e.d.dur!==undefined?' '+(e.d.dur<=0?'壞了':Math.round(e.d.dur/maxDur(e)*100)+'%'):'')+(e.u!=null&&e.u===P.eq?' ✓':'');
   return `<button class="it${sel?' sel':''}" data-a="${act}" data-i="${i}"><span class="nm">${ico(e.id)}${esc(nm)}</span><small>${itemW(e).toFixed(1)}kg</small></button>`}
 function sortedIdx(arr){return arr.map((e,i)=>i).sort((a,b)=>{const ta=TYPEORD.indexOf(IT[arr[a].id].t),tb=TYPEORD.indexOf(IT[arr[b].id].t);return ta-tb||arr[a].id.localeCompare(arr[b].id)})}
 function listHTML(arr,act,sel){if(!arr.length)return '<div class="sub">（空的）</div>';let h='',lt='';for(const i of sortedIdx(arr)){const t=IT[arr[i].id].t;if(t!==lt){h+=`<div class="sub" style="margin:6px 0 3px">${TYPEN[t]}</div>`;lt=t}h+=itemBtn(arr[i],i,act,i===sel)}return h}
@@ -1610,15 +1709,17 @@ function renderPanel(){const t=PS.type;let h='';const op=panel.querySelector('.p
   else if(t==='home')h=homeHTML();
   else if(t==='set')h=setHTML();
   else if(t==='log')h=logHTML();
-  else if(t==='death')h=`<div class="pb" style="height:auto;margin-top:10vh;max-width:520px"><div class="ph"><h2>你倒下了</h2></div><div class="pc"><p>撐到了第 ${G.day} 天，擊倒 ${G.kills} 隻殭屍。</p><p class="sub">身上的東西留在倒下的地方，指南針上的紅色標記會帶你回去。</p><div class="row"><button class="b acc" data-a="respawn">在家醒來</button></div></div></div>`;
-  panel.innerHTML=h;const np=panel.querySelector('.pc');if(np)np.scrollTop=st;const nd=panel.querySelector('details');if(nd&&dop)nd.open=true;panel.querySelectorAll('.cols>div,.cols3>div').forEach((x,i)=>{if(cs[i])x.scrollTop=cs[i]});if(np)np.scrollTop=st}
+  else if(t==='goal')h=goalHTML();
+  else if(t==='win')h=winHTML();
+  else if(t==='death')h=`<div class="pb" style="height:auto;margin-top:10vh;max-width:520px"><div class="ph"><h2>你倒下了</h2></div><div class="pc"><p>撐到了第 ${G.day} 天，擊倒 ${G.kills} 隻殭屍。</p><p class="sub">身上的東西留在倒下的地方，指南針上的紅色標記會帶你回去。${G.hard?'<b style="color:#ff8a70">困難模式：遺物 1 天（遊戲時間）後會消失，家牆也受損了。</b>':''}</p><div class="row"><button class="b acc" data-a="respawn">在家醒來</button></div></div></div>`;
+  panel.innerHTML=h;const np=panel.querySelector('.pc');if(np)np.scrollTop=st;const nd=panel.querySelector('details');if(nd&&dop)nd.open=true;panel.querySelectorAll('.cols>div,.cols3>div').forEach((x,i)=>{if(cs[i])x.scrollTop=cs[i]});if(np)np.scrollTop=st;if(t==='goal'&&PS.tab==='地圖')drawMap()}
 function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','背包','箱子','建造','製作'].map(n=>`<button class="b${n===tab?' on':''}" data-a="tab" data-n="${n}">${n}</button>`).join('');
   let c='';const avail=id=>countIn(P.inv,id)+cntH(id);
   if(tab==='家'){const per=.0045*homeWeight()/homeMaxSp()*(hasMod('輪子升級')?.6:1);
     c=`<div class="kv"><span>模式</span><b>${H.mode==='s'?'靜（停放）':'動（拖行中）'}</b><span>家的重量</span><b>${homeWeight().toFixed(0)} 公斤</b><span>拖行速度上限</span><b>${homeMaxSp().toFixed(1)} 公尺/秒</b><span>拖行耗能</span><b>每公尺 ${per.toFixed(2)} 能量</b><span>箱子</span><b>${chestN()} 個，共 ${chestsW().toFixed(1)} / ${Array.from({length:chestN()},(_,k)=>chestCap(k)).reduce((a,b)=>a+b,0)} 公斤</b>${hasMod('車頭')?`<span>汽油</span><b>${(H.fuel||0).toFixed(1)} / 40 公升${(H.fuel||0)>0&&H.drive!==false?'（動模式時走路跑步＝開車）':''}</b>`:''}<span>設施</span><b>${H.mods.length?H.mods.join('、'):'只有床和箱子'}</b></div>
     ${(()=>{const ins=insideHome(),out=outsideHome();const dis=(c,why)=>c?'':` disabled title="${why}"`;return `<div class="row"><button class="b acc" data-a="mode"${dis(out,'')}>${H.mode==='s'?'切換成「動」：拖著家走':'切換成「靜」：在這裡停下'}${out?'':'（要在屋外）'}</button><button class="b" data-a="rot"${dis(out&&H.mode==='s','')}>轉向 90°${out?'':'（要在屋外）'}</button></div><div class="row">${[8,5,2].map(h=>`<button class="b" data-a="sleep" data-h="${h}"${dis(ins&&H.mode==='s','')}>睡 ${h} 小時</button>`).join('')}${H.f2&&H.mode==='s'?`<button class="b acc" data-a="floor"${dis(ins,'')}>${P.y>2.5?'下到一樓':'上到二樓'}${ins?'':'（要在家裡面）'}</button>`:''}${ins?'':'<span class="sub">（要在停好的家裡面才能睡）</span>'}</div>`})()}
     <div class="row">${hasMod('車頭')?`<button class="b${H.drive!==false?' acc':''}" data-a="drive">${H.drive!==false?'移動方式：開車（點切換成拖）':'移動方式：用拖的（點切換成開車）'}</button>`:''}${hasMod('車頭')?`<button class="b" data-a="fuel"${avail('汽油')>0&&(H.fuel||0)<39.9?'':' disabled'}>加汽油（有 ${avail('汽油')} 桶）</button>`:''}</div>
-    <p class="sub">「動」模式：走遠就會用繩子拖著家前進，越重越慢、越耗能量，也會發出很大的聲音。「靜」模式才能睡覺、集水。</p>`}
+    ${wallHTML()}<p class="sub">「動」模式：走遠就會用繩子拖著家前進，越重越慢、越耗能量，也會發出很大的聲音。「靜」模式才能睡覺、集水。</p>`}
   else if(tab==='背包'){const e=P.inv[PS.sel];c=`<div class="cbox"><div class="cols3"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg${invW()>heavyW()?'（超重）':''}</h3>${listHTML(P.inv,'sel',PS.sel)}</div><div>${e?detailHTML(e):'<p class="sub">點左邊的物品，這裡會顯示資訊和可以做的事。</p>'}</div><div>${bagSide()}</div></div></div>`}
   else if(tab==='箱子'){const cb=cbI(),CA=chestArr(cb);let cs=PS.cs,se=null;if(cs){se=(cs.s==='b'?P.inv:CA)[cs.i];if(!se||se.id!==cs.id){PS.cs=cs=null;se=null}}
     c=`<div class="cbox"><div class="cols3"><div><h3>背包 ${invW().toFixed(1)}/${maxW()}kg</h3>${rowsHTML(P.inv,'csb','put',cs&&cs.s==='b'?cs.i:-1)}</div><div>${se?peekHTML(se,cs.s):'<p class="sub">點物品看資訊。物品右邊的箭頭：點一下移 1 個，按住移全部。</p><p class="sub">要新增、升級或拆掉箱子，到「建造」分頁的箱子區。</p>'}</div><div><div class="tabs2">${Array.from({length:chestN()},(_,k)=>`<button class="b${k===cb?' acc':''}" data-a="cb" data-n="${k}">箱子${k+1} <small>${arrW(chestArr(k)).toFixed(0)}/${chestCap(k)}</small></button>`).join('')}</div><h3>箱子${cb+1} ${arrW(CA).toFixed(1)}/${chestCap(cb)}kg（${CTN[chestTier(cb)]}）</h3>${rowsHTML(CA,'csc','take',cs&&cs.s==='c'?cs.i:-1)}</div></div></div>`}
@@ -1668,6 +1769,7 @@ function homeHTML(){const H=G.home,tab=PS.tab||'家';const tabs=['家','背包',
 const FMT={sens:v=>(+v).toFixed(2),adsSens:v=>(+v).toFixed(2),alpha:v=>Math.round(v*100)+'%',vol:v=>Math.round(v*100)+'%',view:v=>['','近','中','遠'][v],fov:v=>v+'°'};
 function sldHTML(k,mn,mx,st,v){const p=clamp((v-mn)/(mx-mn)*100,0,100);return `<div class="sld" data-k="${k}" data-min="${mn}" data-max="${mx}" data-step="${st}"><i><b style="width:${p}%"></b><u style="left:${p}%"></u></i></div>`}
 const CHANGELOG=[
+ {v:VER,d:'12/24',t:['新主線：收到求救無線電 → 到城市的無線電塔（指南針 📻）用 2 個電子零件修好 → 把家拖到撤離點（🚁）停好就撤離成功。路上每走 25% 有補給空投，殭屍也會變多。撤離後可以接收下一段訊號','屍潮：每 3 天的晚上 22 點左右，殭屍會圍攻停好的家、打家牆。牆打穿會弄壞箱子裡的東西。撐過有獎勵；人不在家時家會自己擋。到「家」分頁可以修牆','新防禦設施：鐵窗、補強牆板、尖刺圍欄、捕獸夾陷阱；還有發電機（砲塔射速 +30%）和自動收集裝置','特殊地點：醫院、警局、大賣場、加油站、軍事基地裡有保底的物資箱（橘色箱子），但有精英殭屍看守','精英殭屍（紅眼、比較大隻、血多）和很少見的巨屍：打倒會掉稀有配件或稀有槍。晚上和危險等級高時比較常見','小任務：每天會來新任務（帶東西回家、擊倒殭屍、清空某個地點…），完成有彈藥和材料','地圖：右上「地圖」按鈕（電腦按 M），會畫出走過的地方、特殊地點、家、目標；點地圖可以插旗，指南針也會顯示旗子','紀錄與成就：開始畫面和選單都能看，開新遊戲也會保留。新增困難模式（開新遊戲時選）','拖著家走時殭屍也會出現了（數量比較少），停下來比較安全；停家時會檢查有沒有壓到建築、車子、樹或水（地上的框綠色才能停）','存檔：存不進去時會跳紅字提醒；開新遊戲前會自動備份成「上一份存檔」，開始畫面可以讀回來；好幾天沒匯出存檔碼會提醒一次','互動按鈕改成手指放開才執行、順序固定；「直接喝湖水」「拆解」要按住才會做','左上多了負重條（白線是超重線，超重變橘色）；修正防鏽處理後耐久顯示超過 100%、準心大小沒算改裝的問題','切到背景會自動暫停、放開搖桿；不會每點一次螢幕就把全螢幕拉回來（開始畫面和選單有「全螢幕＋橫向」按鈕）','省電模式（選單→畫面與聲音）；畫面最高每秒 60 張；打開選單時 3D 畫面停住不再一直重畫；看不到的地方不畫、陰影減量、血花有上限','打破玻璃不再整塊重算，砍樹、砍牆同一幀只重算一次；走進新區塊時分成好幾幀生成，比較不會頓','殭屍掉的袋子放超過 2 天會自動消失；家的箱子滿了東西會依序放到下一個箱子，全滿才放家旁邊的袋子；集水器下雨時更快','主畫面圖示加了安全邊界，三星桌面不會被切掉']},
  {v:'66~67',d:'12/10',t:['超重改成背包容量的 70% 才開始（原本 35 公斤，背包越大門檻越高）','超重時變慢的幅度、多耗的能量都降低','新增這個「更新資訊」']},
  {v:'65',d:'12/10',t:['自動砲塔改用專用的「砲塔彈」，在工作台製作，一次 300 發（2 個砲塔彈匣，每匣 150 發）','彈藥製作量增加，約 2 個彈匣：9mm 34、5.56 60、12號 14、7.62 40','動模式拖行「家越重越慢」的幅度降低','水的重量減輕（每瓶約 0.5 公斤）','家的視窗新增「背包」分頁；人在家裡面點背包，會打開家視窗並停在背包分頁','翻越優化：窗戶前有低矮的東西也能翻；從室內翻出去會對準窗戶；互動欄的「搜索」排在「越過」前面','全息、紅點瞄準具改得更精緻']},
  {v:'64',d:'12/8',t:['箱子裡移動物品後，清單不會跳回最上面']},
@@ -1682,12 +1784,12 @@ function hintLogIfNew(){if(logNew()&&LS.get('mx_hint')!==LOGV){LS.set('mx_hint',
 function setHTML(){const s=SET;const sl=(k,l,mn,mx,st)=>`<div class="srow"><span>${l}</span>${sldHTML(k,mn,mx,st,s[k])}<span id="sv-${k}" class="sv">${FMT[k]?FMT[k](s[k]):s[k]}</span></div>`;
   const sel=(k,l,opts)=>`<div class="srow"><span>${l}</span><div class="seg">${opts.map(o=>`<button class="b${String(s[k])===String(o[0])?' on':''}" data-a="opt" data-k="${k}" data-v="${o[0]}">${o[1]}</button>`).join('')}</div><span></span></div>`;
   return `<div class="pb"><div class="ph"><h2>選單</h2><button class="b acc" data-a="close">繼續遊戲</button></div><div class="pc set">
-  <div class="row"><button class="b" data-a="inv">背包</button>${nearHome()?'<button class="b" data-a="home">家</button>':''}<button class="b" data-a="edit">調整按鍵位置</button><button class="b" data-a="fs">全螢幕</button><button class="b" data-a="log">更新資訊${logNew()?' <span style="color:#9fdc7a">● 新</span>':''}</button></div>
+  <div class="row"><button class="b" data-a="inv">背包</button>${nearHome()?'<button class="b" data-a="home">家</button>':''}<button class="b" data-a="goal">目標與任務</button><button class="b" data-a="gmap">地圖</button><button class="b" data-a="grec">紀錄與成就</button><button class="b" data-a="edit">調整按鍵位置</button><button class="b" data-a="fs">全螢幕＋橫向</button><button class="b" data-a="log">更新資訊${logNew()?' <span style="color:#9fdc7a">● 新</span>':''}</button></div>
   <h3>操作</h3>${sl('sens','視角靈敏度',.2,3,.05)}${sl('adsSens','瞄準靈敏度',.2,1.5,.05)}${sl('alpha','按鍵透明度',.15,1,.05)}${sel('aim','輔助瞄準',[[0,'無'],[1,'弱'],[2,'強']])}${sel('vib','手機震動',[['true','開'],['false','關']])}${sel('adsRunCancel','瞄準時跑步取消瞄準',[['true','開'],['false','關']])}
-  <h3>畫面與聲音</h3>${sel('scale','畫質',[[0,'自動'],[.5,'低'],[.7,'中'],[1,'高']])}${sel('shadow','陰影',[['true','開'],['false','關']])}${sl('bright','亮度',.6,3.2,.05)}${sel('outdoor','戶外模式（強光下用）',[['true','開'],['false','關']])}${sl('view','可視距離',1,3,1)}${sl('vol','音量',0,1,.05)}
+  <h3>畫面與聲音</h3>${sel('scale','畫質',[[0,'自動'],[.5,'低'],[.7,'中'],[1,'高']])}${sel('shadow','陰影',[['true','開'],['false','關']])}${sl('bright','亮度',.6,3.2,.05)}${sel('outdoor','戶外模式（強光下用）',[['true','開'],['false','關']])}${sl('view','可視距離',1,3,1)}${sl('vol','音量',0,1,.05)}${sel('eco','省電模式',[['true','開'],['false','關']])}<p class="sub" style="margin:0 0 6px">省電模式：一次關掉陰影、降低畫質、可視距離調近、畫面每秒約 30 張，玩久比較不會燙。上面原本的設定會保留，關掉省電模式就恢復。</p>
   <details><summary class="sub" style="margin:10px 0;cursor:pointer">進階設定</summary>${sl('fov','視野角度',60,100,1)}${sel('touch','觸控按鍵',[['auto','自動'],['on','開'],['off','關']])}${sel('forceLand','直拿轉橫向',[['true','開'],['false','關']])}${sel('showFps','顯示 FPS',[['false','關'],['true','開']])}</details>
   <h3>存檔</h3><p class="sub">會自動存檔，下次打開按「繼續遊戲」即可。</p>
-  <div class="row"><button class="b" data-a="exp">匯出存檔碼</button><button class="b" data-a="imp">匯入存檔碼</button><button class="b red" data-a="newg">${PS.confirmNew?'確定？進度會消失':'開新遊戲'}</button><button class="b" data-a="title">回標題</button></div><div id="iobox"></div>
+  <div class="row"><button class="b" data-a="exp">匯出存檔碼</button><button class="b" data-a="imp">匯入存檔碼</button>${PS.confirmNew?'<span class="sub">選難度：</span><button class="b red" data-a="newn">普通開新局</button><button class="b red" data-a="newh">困難開新局</button><button class="b" data-a="newc">取消</button>':'<button class="b red" data-a="newg">開新遊戲</button>'}<button class="b" data-a="title">回標題</button></div>${PS.confirmNew?'<p class="sub">現在的進度會先備份成「上一份存檔」，回標題可以讀回來。困難模式：遺物 1 天後消失、倒下家牆受損、殭屍比較多、屍潮每 2 天一次。</p>':''}<div id="iobox"></div>
   <p class="sub">第 ${G.day} 天 · 擊倒 ${G.kills} 隻${SHM?'':' · 此裝置不支援陰影'}</p></div></div>`}
 // 自製滑桿（旋轉畫面也能用）
 let SLD=null;
@@ -1705,7 +1807,7 @@ function onSld(k,v){if(k==='edsize'){if(editSel){SET.layout[editSel].s=v;applyLa
   SET[k]=v;const o=$('sv-'+k);if(o)o.textContent=FMT[k]?FMT[k](v):v;if(k==='vol'&&MG)MG.gain.value=v;applyLayout()}
 // 旋轉畫面時的拖曳捲動
 let SCR=null,scrEnd=0;
-panel.addEventListener('pointerdown',e=>{if(!ROT||e.target.closest('.sld'))return;const el=scroller(e.target);if(!el)return;
+panel.addEventListener('pointerdown',e=>{if(!ROT||e.target.closest('.sld')||e.target.closest('.nomv'))return;const el=scroller(e.target);if(!el)return;
   SCR={el,id:e.pointerId,last:PT(e),mv:0}},true);
 panel.addEventListener('pointermove',e=>{if(!SCR||SCR.id!==e.pointerId)return;const q=PT(e);const dy=q.y-SCR.last.y;SCR.mv+=Math.abs(dy)+Math.abs(q.x-SCR.last.x);SCR.last=q;if(SCR.mv>6)SCR.el.scrollTop-=dy},true);
 panel.addEventListener('pointerup',e=>{if(SCR&&SCR.id===e.pointerId){if(SCR.mv>10)scrEnd=performance.now();SCR=null}},true);
@@ -1745,24 +1847,24 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'mv1':case 'mvall':{const cs=PS.cs;if(!cs)break;const one=b.dataset.a==='mv1';if(cs.s==='b')moveItem(P.inv,chestArr(cbI()),cs.i,chestCap(cbI()),false,one);else moveItem(chestArr(cbI()),P.inv,cs.i,0,true,one);break}
   case 'cb':PS.cb=+b.dataset.n;PS.cs=null;break;
   case 'rep1':{if(!insideHome()){msg('要在家裡面才能修理','#ff8a70');break}const it=repList()[i];if(!it)break;const C=repCost(it.e);
-    if(!Object.entries(C).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)){msg('材料不夠','#ff8a70');break}for(const [k,v] of Object.entries(C)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}
+    if(!payAll(C)){msg('材料不夠','#ff8a70');break}
     it.e.d.dur=Math.min(maxDur(it.e),it.e.d.dur+IT[it.e.id].dur*.6);sfx('ui');msg('修好了：'+it.e.id,'#9fdc7a');break}
   case 'cnew':{const H=G.home;if(!insideHome()){msg('要在家裡面才能建造','#ff8a70');break}if(chestN()>=chestMax()){msg('家還不夠大','#ff8a70');break}
-    if(!Object.entries(CTNEW).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)){msg('材料不夠','#ff8a70');break}for(const [k,v] of Object.entries(CTNEW)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}
+    if(!payAll(CTNEW)){msg('材料不夠','#ff8a70');break}
     ctFix();H.chests=H.chests||[];H.chests.push([]);H.ct.push(0);buildHome();sfx('chop');msg('新增了箱子'+chestN(),'#9fdc7a');break}
   case 'cup':{const H=G.home,k0=+b.dataset.n;if(!insideHome()){msg('要在家裡面才能升級','#ff8a70');break}const t=chestTier(k0);if(t>=2)break;const C=CTUP[t+1];
-    if(!Object.entries(C).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)){msg('材料不夠','#ff8a70');break}for(const [k,v] of Object.entries(C)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}
+    if(!payAll(C)){msg('材料不夠','#ff8a70');break}
     ctFix();H.ct[k0]=t+1;buildHome();sfx('chop');msg('箱子'+(k0+1)+' 升級成'+CTN[t+1],'#9fdc7a');break}
   case 'cdel':{const H=G.home,k0=+b.dataset.n;if(!insideHome()){msg('要在家裡面才能拆','#ff8a70');break}if(chestN()<=1){msg('至少要留一個箱子','#ff8a70');break}
     if(chestArr(k0).length){msg('先把箱子'+(k0+1)+'清空','#ff8a70');break}const ref=chestRefund(k0);ctFix();const arrs=chestArrs();arrs.splice(k0,1);H.ct.splice(k0,1);H.chest=arrs[0];H.chests=arrs.slice(1);
-    for(const [a2,v] of Object.entries(ref))if(v)addTo(H.chest,a2,v);if(PS.cb>=chestN())PS.cb=0;buildHome();sfx('crash');msg('拆掉了箱子'+(k0+1)+'，退回一半材料','#e8a33d');break}
+    for(const [a2,v] of Object.entries(ref))if(v)putHome(a2,v);if(PS.cb>=chestN())PS.cb=0;buildHome();sfx('crash');msg('拆掉了箱子'+(k0+1)+'，退回一半材料','#e8a33d');break}
   case 'wear':{const e=P.inv[PS.sel];if(e){const sl=IT[e.id].slot;P.gear=P.gear||{};if(P.gear[sl]===e.u)delete P.gear[sl];else P.gear[sl]=e.u;sfx('ui')}break}
   case 'w3':{const e=P.inv[PS.sel];if(e){P.w3=e.u;sfx('ui')}break}
   case 'w1':case 'w2':{const e=P.inv[PS.sel];if(e){if(a==='w1'){if(isPistol(e.id))break;P.w1=e.u}else{if(!isPistol(e.id))break;P.w2=e.u}sfx('ui')}break}
   case 'opt':{const k=b.dataset.k,v=b.dataset.v;SET[k]=(v==='true'||v==='false')?v==='true':(k==='touch'?v:+v);saveSet();applyLayout();break}
-  case 'mode':{const H=G.home;if(!outsideHome()){msg('要在家外面才能切換動／靜','#ff8a70');break}if(H.mode==='s'){H.mode='m';H.yaw=H.q*Math.PI/2;updHomeBoxes();msg('家進入「動」模式：走開就會拖著家走','#e8a33d')}
+  case 'mode':{const H=G.home;if(!outsideHome()){msg('要在家外面才能切換動／靜','#ff8a70');break}if(H.mode==='m'){const q=((Math.round(H.yaw/(Math.PI/2))%4)+4)%4,c=canPark(H.x,H.z,q);if(!c.ok){msg('這裡不能停：'+c.why+'。地上的框變綠色才能停','#ff8a70');break}}if(H.mode==='s'){H.mode='m';H.yaw=H.q*Math.PI/2;updHomeBoxes();msg('家進入「動」模式：走開就會拖著家走','#e8a33d')}
     else{H.mode='s';H.q=((Math.round(H.yaw/(Math.PI/2))%4)+4)%4;updHomeBoxes();msg('家停下了（靜）')}break}
-  case 'rot':{const H=G.home;if(Math.hypot(P.x-H.x,P.z-H.z)<3.8){msg('先走到家外面再轉向');break}H.q=(H.q+1)%4;updHomeBoxes();break}
+  case 'rot':{const H=G.home;if(Math.hypot(P.x-H.x,P.z-H.z)<3.8){msg('先走到家外面再轉向');break}const nq=(H.q+1)%4,c=canPark(H.x,H.z,nq);if(!c.ok){msg('轉不過去：'+c.why,'#ff8a70');break}H.q=nq;updHomeBoxes();break}
   case 'sleep':sleep(+b.dataset.h);return;
   case 'drive':{const H=G.home;H.drive=H.drive===false;msg(H.drive?((H.fuel||0)>0?'改成開車':'改成開車（但沒有汽油，還是只能用拖的）'):'改成用拖的');break}
   case 'fuel':{const H=G.home;let n=0;while((H.fuel||0)<=30&&(countIn(P.inv,'汽油')+cntH('汽油'))>0){if(!takeFrom(P.inv,'汽油',1))takeH('汽油',1);H.fuel=(H.fuel||0)+10;n++}if(n){sfx('splash');msg('加了 '+n+' 桶汽油','#9fdc7a')}break}
@@ -1779,18 +1881,18 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'build2':{const H=G.home;if(H.f2||H.pend)break;H.pend='b2';sfx('ui');msg('走到室外、離家外牆至少 3 公尺就會蓋好二樓（完成時才扣材料）','#e8a33d');break}
   case 'remove2':{const H=G.home;if(!H.f2||H.pend)break;if(chestN()>chestMax(H.lv||0,-1)){msg('箱子太多，先拆掉多的箱子（沒有二樓只能放 '+chestMax(H.lv||0,-1)+' 個）','#ff8a70');break}H.pend='r2';sfx('ui');msg('走到室外、離家外牆至少 3 公尺就會移除二樓（退回一半材料）','#e8a33d');break}
   case 'door':{const H=G.home,sl=b.dataset.s,t=b.dataset.t,dc={s:{'木材':4},b:{'木材':8,'廢鐵':4},o:{'木材':2}};
-    if(t){if(!Object.entries(dc[t]).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)){msg('材料不夠','#ff8a70');break}for(const [k,v] of Object.entries(dc[t])){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}}
+    if(t){if(!payAll(dc[t])){msg('材料不夠','#ff8a70');break}}
     if(sl==='1'){H.door=t;H.dOpen=false}else{H.door2=t;H.d2Open=false}
     if(insideHome()&&t==='b'){}buildHome();sfx('chop');msg(t?'門裝好了':'門拆掉了','#9fdc7a');break}
-  case 'build':{if(!insideHome()){msg('要在家裡面才能建造','#ff8a70');break}const n=b.dataset.n,m=MODS[n];if(!Object.entries(m.cost).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v))break;for(const [k,v] of Object.entries(m.cost)){const fromInv=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fromInv);takeH(k,v-fromInv)}
-    G.home.mods.push(n);buildHome();sfx('chop');msg('建造完成：'+n,'#9fdc7a');break}
+  case 'build':{if(!insideHome()){msg('要在家裡面才能建造','#ff8a70');break}const n=b.dataset.n,m=MODS[n];if(hasMod(n)||(m.need&&!hasMod(m.need)))break;if(!payAll(m.cost)){msg('材料不夠','#ff8a70');break}
+    G.home.mods.push(n);if(G.home.whp>whpMax())G.home.whp=whpMax();if(n==='鐵窗'||n==='補強牆板')G.home.whp=Math.min(whpMax(),G.home.whp+(n==='鐵窗'?150:250));buildHome();sfx('chop');msg('建造完成：'+n,'#9fdc7a');if(n==='自動砲塔')ach('turret');break}
   case 'demolish':{const H=G.home,n=b.dataset.n;if(!insideHome()){msg('要在家裡面才能拆','#ff8a70');break}
     let rm=[n];if(MODS[n].up)rm.push(MODS[n].need);for(const k in MODS)if(MODS[k].need===n&&hasMod(k)&&!rm.includes(k))rm.push(k);
     
     const ref={};for(const k of rm){H.mods.splice(H.mods.indexOf(k),1);for(const [a2,v] of Object.entries(MODS[k].cost))ref[a2]=(ref[a2]||0)+Math.floor(v/2)}
-    for(const [a2,v] of Object.entries(ref))if(v)addTo(H.chest,a2,v);buildHome();sfx('crash');msg('拆掉了 '+rm.join('、')+'，退回一半材料到箱子','#e8a33d');break}
+    for(const [a2,v] of Object.entries(ref))if(v)putHome(a2,v);buildHome();sfx('crash');msg('拆掉了 '+rm.join('、')+'，退回一半材料到箱子','#e8a33d');break}
   case 'gm':{const e=P.inv[PS.sel],n=b.dataset.n,M=GMOD[n];if(!e||!e.d)break;e.d.gm=e.d.gm||[];if(e.d.gm.includes(n)||e.d.gm.length>=GMODMAX)break;if(!(hasMod('工作台')&&insideHome())){msg('要在家裡、有工作台才能改裝','#ff8a70');break}
-    if(!Object.entries(M.cost).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v)){msg('材料不夠','#ff8a70');break}for(const [k,v] of Object.entries(M.cost)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}
+    if(!payAll(M.cost)){msg('材料不夠','#ff8a70');break}
     e.d.gm.push(n);if(n==='防鏽處理')e.d.dur=Math.min(maxDur(e),e.d.dur+IT[e.id].dur*.5);PS.sel=P.inv.indexOf(e);sfx('clang');msg(e.id+' 改裝完成：'+n,'#9fdc7a');break}
   case 'ungm':{const e=P.inv[PS.sel],n=b.dataset.n;if(!e||!e.d||!e.d.gm)break;e.d.gm=e.d.gm.filter(x=>x!==n);e.d.dur=Math.min(e.d.dur,maxDur(e));if(e.d.mag>magCap(e))e.d.mag=magCap(e);PS.sel=P.inv.indexOf(e);sfx('click');msg('拆掉了 '+n);break}
   case 'plant':{const H=G.home,i=+b.dataset.i,c=b.dataset.c,C=CROPS[c];H.farm=H.farm||[];if(H.farm[i])break;
@@ -1801,47 +1903,311 @@ panel.addEventListener('click',ev=>{if(performance.now()-panelOpenT<450)return;c
   case 'harvest':{const H=G.home,i=+b.dataset.i,p=H.farm&&H.farm[i];if(!p)break;const C=CROPS[p.c];if(absH()-p.st<C.h)break;
     give(p.c,C.out);let sd=Math.random()<.5?1:0;if(Math.random()<.3)sd++;if(sd)give(C.seed,sd);H.farm[i]=null;buildHome();sfx('ui');msg('收成：'+p.c+' ×'+C.out+(sd?'、種子 ×'+sd:''),'#9fdc7a');break}
   case 'cfilt':PS.cf=b.dataset.g;break;
-  case 'craft':{const rep=+(b.dataset.x||1);for(let q=0;q<rep;q++){if(!insideHome()){msg('要在家裡面才能製作','#ff8a70');break}const r=RECIPES[i];if(!hasMod(r.need))break;if(!Object.entries(r.in).every(([k,v])=>countIn(P.inv,k)+cntH(k)>=v))break;
-    for(const [k,v] of Object.entries(r.in)){const fi=Math.min(v,countIn(P.inv,k));takeFrom(P.inv,k,fi);takeH(k,v-fi)}
+  case 'craft':{const rep=+(b.dataset.x||1);for(let q=0;q<rep;q++){if(!insideHome()){msg('要在家裡面才能製作','#ff8a70');break}const r=RECIPES[i];if(!hasMod(r.need))break;if(!payAll(r.in))break;
     if(r.fn==='rgun'||r.fn==='rtool'){for(const g of P.inv.concat(...chestArrs())){const t=IT[g.id].t;if(((r.fn==='rgun'&&t==='gun')||(r.fn==='rtool'&&t==='tool'))&&IT[g.id].dur&&g.d)g.d.dur=Math.min(maxDur(g),(g.d.dur||0)+IT[g.id].dur*.6)}}
     if(r.fn==='repair'){for(const s of ['head','body','feet']){const g=gearItem(s);if(g)g.d.dur=Math.min(IT[g.id].dur,g.d.dur+IT[g.id].dur*.6)}}
-    for(const [id,n] of r.out){if(invW()+IT[id].w*n<=maxW())addTo(P.inv,id,n);else addTo(G.home.chest,id,n)}sfx('ui');msg('做好了：'+r.n+(rep>1?' ×'+(q+1):''),'#9fdc7a')}break}
+    for(const [id,n] of r.out){if(invW()+IT[id].w*n<=maxW())addTo(P.inv,id,n);else putHome(id,n)}sfx('ui');msg('做好了：'+r.n+(rep>1?' ×'+(q+1):''),'#9fdc7a')}break}
   case 'respawn':respawn();return;
   case 'fs':goFS();break;
   case 'edit':enterEdit();return;
   case 'inv':openPanel('inv');return;
   case 'home':openPanel('home','家');return;
-  case 'exp':{save();const code=btoa(unescape(encodeURIComponent(LS.get('mx_save')||JSON.stringify(G))));$('iobox').innerHTML=`<textarea id="iot" readonly></textarea><div class="row"><button class="b acc" data-a="copy">複製</button></div>`;$('iot').value=code;return}
+  case 'exp':{save();LS.set('mx_exp_t',String(Date.now()));const code=btoa(unescape(encodeURIComponent(LS.get('mx_save')||JSON.stringify(G))));$('iobox').innerHTML=`<textarea id="iot" readonly></textarea><div class="row"><button class="b acc" data-a="copy">複製</button></div>`;$('iot').value=code;return}
   case 'copy':{const t=$('iot');t.select();try{navigator.clipboard.writeText(t.value).then(()=>msg('已複製存檔碼'),()=>msg('請長按文字框手動複製'))}catch(e){msg('請長按文字框手動複製')}return}
   case 'imp':$('iobox').innerHTML=`<textarea id="iot" placeholder="把存檔碼貼在這裡"></textarea><div class="row"><button class="b acc" data-a="load">載入</button></div>`;return;
-  case 'load':{try{const s=decodeURIComponent(escape(atob($('iot').value.trim())));loadSave(s);LS.set('mx_save',s);closePanel();preload();msg('存檔已載入','#9fdc7a')}catch(e){msg('存檔碼無效','#ff8a70')}return}
-  case 'newg':if(!PS.confirmNew){PS.confirmNew=true;break}newGame();preload();closePanel();msg('新的世界開始了');tipsStart();return;
+  case 'load':{try{const s=decodeURIComponent(escape(atob($('iot').value.trim())));JSON.parse(s);save();backupSave();loadSave(s);LS.set('mx_save',s);closePanel();preload();msg('存檔已載入','#9fdc7a')}catch(e){msg('存檔碼無效','#ff8a70')}return}
+  case 'newg':PS.confirmNew=true;break;
+  case 'newc':PS.confirmNew=false;break;
+  case 'newn':case 'newh':{save();backupSave();newGame(a==='newh');preload();closePanel();msg(a==='newh'?'新的世界開始了（困難模式）':'新的世界開始了');tipsStart();save();return}
+  case 'goal':openPanel('goal','目標');return;
+  case 'gmap':openPanel('goal','地圖');return;
+  case 'grec':openPanel('goal','紀錄',{fromStart:!running});return;
+  case 'gtab':PS.tab=b.dataset.n;break;
+  case 'nextleg':{if(!G.main||G.main.st<2)break;planMain(G.main.stage+1);msg('📻 收到新的求救訊號：第 '+G.main.stage+' 段路線開始了，先去找無線電塔（指南針 📻）','#6ad3e8');if(PS.type==='win'){closePanel();return}break}
+  case 'qgive':{const q=G.q.list.find(x=>String(x.id)===b.dataset.n);if(!q||q.k!=='bring')break;if(!nearHome()){msg('要在家旁邊交付','#ff8a70');break}if(!payAll({[q.it]:q.n})){msg('東西還不夠','#ff8a70');break}questDone(q);break}
+  case 'mzin':PS.mz=Math.min(MAPZ.length-1,(PS.mz==null?2:PS.mz)+1);break;
+  case 'mzout':PS.mz=Math.max(0,(PS.mz==null?2:PS.mz)-1);break;
+  case 'mme':PS.mx=P.x;PS.my=P.z;break;
+  case 'mflag':addFlag(P.x,P.z);return;
+  case 'fdel':G.flags.splice(i,1);break;
+  case 'wrep':case 'wfull':{const H=G.home,mx=whpMax();if(!nearHome()){msg('要在家旁邊才能修牆','#ff8a70');break}const k=a==='wrep'?1:Math.ceil((mx-H.whp)/80);if(k<=0)break;if(!payAll({'木材':2*k,'廢鐵':k})){msg('材料不夠','#ff8a70');break}H.whp=Math.min(mx,H.whp+80*k);sfx('chop');msg('家牆修好了：'+Math.round(H.whp)+' / '+mx,'#9fdc7a');break}
   case 'title':save();closePanel();running=false;showStart();return;
   }
   renderPanel()});
-function openLoot(c){if(!G.cont[c.id])G.cont[c.id]=rollLoot(c.tb,rng(strHash(G.seed+':'+c.id)));openPanel('loot',null,{src:G.cont[c.id],title:c.name})}
+function openLoot(c){if(!G.cont[c.id]){const r=rng(strHash(G.seed+':'+c.id));G.cont[c.id]=rollLoot(c.tb,r);if(c.sp){siteBonus(G.cont[c.id],c.sp,r);G.st.crates++;ach('crate')}}openPanel('loot',null,{src:G.cont[c.id],title:c.name})}
 function openBagUI(b){openPanel('loot',null,{src:b.items,title:b.name,bag:b})}
 function openBag(){if(insideHome())openPanel('home','背包');else openPanel('inv')}
 function openHome(){openPanel('home','家')}
-const _close=closePanel;
-closePanel=function(){if(PS.bag&&!PS.bag.items.length)G.bags=G.bags.filter(x=>x!==PS.bag);_close()};
+
+/* ================= 版本 68：主線撤離、屍潮、任務、精英、紀錄、地圖 ================= */
+const DIR8=['北','東北','東','東南','南','西南','西','西北'];
+function dirTo(x,z,fx,fz){const a=Math.atan2(x-fx,-(z-fz));return DIR8[((Math.round(a/(Math.PI/4))%8)+8)%8]}
+const fmtD=d=>d>=1000?(d/1000).toFixed(1)+' 公里':Math.round(d)+' 公尺';
+const RAREGUN=[['SCAR-H',2],['Kriss Vector',1.5],['AUG A3',1.5],['M249',1.4],['PKM',1],['SVD',1.5],['MK14 EBR',1.2],['L96',.8],['M200',.35]];
+Object.assign(TABLE,{精英:{gun:1.2,att:3,gear:1.5,ammo:2,med:1.5,min:2},空投:{ammo:3,med:2,food:2,drink:1.5,mat:2.5,att:.6,gear:.5,min:4},
+  S醫院:{med:10,drink:1,min:5},S警局:{gun:2,ammo:5,att:2,gear:2.5,min:4},S購物:{food:5,drink:4,gear:1.2,tool:1,mat:2,min:6},S加油:{fuel:3,food:2,drink:2,mat:2,tool:.6,min:4},S軍事:{gun:3,ammo:5,att:3,gear:3,med:1,min:5}});
+// 特殊地點：保底物資箱＋守衛
+const SITE={醫院:{i:'🏥',tb:'S醫院',nm:'醫院物資箱'},警局:{i:'🚓',tb:'S警局',nm:'警局軍火箱'},購物中心:{i:'🏬',tb:'S購物',nm:'大賣場倉庫箱'},加油站:{i:'⛽',tb:'S加油',nm:'加油站補給箱'},軍事基地:{i:'🪖',tb:'S軍事',nm:'軍方補給箱'}};
+function siteBonus(items,kind,r){const B={醫院:[['急救包',2],['抗生素',1]],警局:[['防彈背心',1],['9mm',30]],購物中心:[['罐頭',3],['瓶裝水',3]],加油站:[['汽油',2],['電子零件',1]],軍事基地:[['7.62',30],['急救包',1]]}[kind]||[];
+  for(const [id,n] of B){if(uniq(id))addTo(items,id,n,IT[id].t==='gear'?{dur:Math.round(IT[id].dur*(.7+r()*.3))}:undefined);else addTo(items,id,n)}
+  if(kind==='軍事基地'||(kind==='警局'&&r()<.5)){const g=pickW(RAREGUN,r);addTo(items,g,1,{mag:0,att:{},dur:Math.round(IT[g].dur*(.6+r()*.4))})}
+  if(kind==='購物中心'&&r()<.35)addTo(items,'戰術背包',1,{dur:IT['戰術背包'].dur})}
+// 區塊生成完後加上的東西（自己的亂數、自己的編號，不會影響原本世界的編號）
+function decorChunk(ch,g){const R=rng(hash(ch.cx,ch.cz,G.seed+4242)*4294967296);let n=0;ch.sites=[];
+  const add=(x0,y0,z0,x1,y1,z1,c,ex,solid)=>{g.box(x0,y0,z0,x1,y1,z1,c);if(solid===false)return null;const b={x0,y0,z0,x1,y1,z1,q:0,m:c[3]||0,dc:1};if(ex)Object.assign(b,ex);ch.boxes.push(b);return b};
+  const free=(x0,z0,x1,z1,y)=>{if(x0<ch.X0+.3||z0<ch.Z0+.3||x1>ch.X0+CH-.3||z1>ch.Z0+CH-.3)return false;for(const b of ch.boxes)if(b.x1>x0&&b.x0<x1&&b.z1>z0&&b.z0<z1&&b.y1>y+.15&&b.y0<y+1.6)return false;return true};
+  const crate=(x,z,y,kind)=>{const S=SITE[kind];const ct={id:ch.cx+','+ch.cz+',x'+(n++),name:S.nm,tb:S.tb,sp:kind};if(G.scr&&G.scr[ct.id])return;
+    const b=add(x-.6,y,z-.4,x+.6,y+.8,z+.4,[.88,.55,.14,10],{c:ct});ct.b=b;ch.conts.push(ct);add(x-.62,y+.8,z-.42,x+.62,y+.86,z+.42,[.25,.25,.25,10],null,false)};
+  for(const f of ch.foot){const S=SITE[f.name];if(!S)continue;const cx=(f.x0+f.x1)/2,cz=(f.z0+f.z1)/2;let spot=null;
+    const dx=f.door==='w'?f.x0:f.door==='e'?f.x1:cx,dz=f.door==='s'?f.z0:f.door==='n'?f.z1:cz;
+    for(let rr=0;rr<7&&!spot;rr+=.8)for(let k=0;k<8&&!spot;k++){const a=k*TAU/8+R()*.3,x=cx+Math.sin(a)*rr,z=cz+Math.cos(a)*rr;
+      if(x-.7<f.x0+WT+.2||x+.7>f.x1-WT-.2||z-.5<f.z0+WT+.2||z+.5>f.z1-WT-.2)continue;if(f.door&&Math.hypot(x-dx,z-dz)<3)continue;if(free(x-.7,z-.5,x+.7,z+.5,.1))spot=[x,z]}
+    if(spot)crate(spot[0],spot[1],.1,f.name);
+    const id=ch.cx+','+ch.cz+','+f.name+','+Math.round(cx)+','+Math.round(cz);ch.sites.push({id,x:cx,z:cz,n:f.name,i:S.i});
+    if(f.name!=='醫院'&&f.name!=='加油站'){ch.sp=ch.sp||[];ch.sp.push({x:cx,z:cz,n:f.name,i:S.i})}}
+  if(ch.mil){const m=ch.mil;let spot=null;for(let z=ch.Z0+22;z<ch.Z0+41&&!spot;z+=1.5)for(let x=ch.X0+10;x<ch.X0+38&&!spot;x+=1.5)if(free(x-.7,z-.5,x+.7,z+.5,0))spot=[x,z];
+    if(spot)crate(spot[0],spot[1],0,'軍事基地');ch.sites.push({id:ch.cx+','+ch.cz+',mil',x:m.x,z:m.z,n:'軍事基地',i:'🪖',mil:1})}
+  // 主線：無線電塔、撤離點
+  const M=G.main;if(M){const inC=(x,z)=>Math.floor(x/CH)===ch.cx&&Math.floor(z/CH)===ch.cz;
+    if(inC(M.tx,M.tz)){const x=M.tx,z=M.tz,mc=[.55,.55,.58,10],dk=[.3,.3,.32,10];add(x-.7,0,z-.7,x+.7,.5,z+.7,[.42,.42,.44,10]);add(x-.14,.5,z-.14,x+.14,13,z+.14,mc);
+      for(const y of [4,8,11.5])add(x-.9,y,z-.05,x+.9,y+.12,z+.05,dk,null,false);add(x-.6,10,z-.6,x+.6,10.2,z+.6,dk,null,false);add(x-.1,13,z-.1,x+.1,13.4,z+.1,[1,.15,.1,0],null,false);
+      add(x+.75,0,z-.45,x+1.3,1.35,z+.45,[.28,.38,.3,10]);ch.tower={x,z};ch.sp=ch.sp||[];ch.sp.push({x,z,n:'無線電塔',i:'📻'})}
+    if(M.st===1&&inC(M.ex,M.ez)){let px=M.ex,pz=M.ez;
+      for(let rr=0;rr<14;rr+=2){let ok=false;for(let k=0;k<8;k++){const a=k*TAU/8,x=M.ex+Math.sin(a)*rr,z=M.ez+Math.cos(a)*rr;if(isWater(cellAt2(ch,x,z)))continue;if(free(x-4,z-4,x+4,z+4,0)){px=x;pz=z;ok=true;break}}if(ok)break}
+      add(px-4,0,pz-4,px+4,.04,pz+4,[.5,.5,.5,5],null,false);const hc=[.95,.85,.2,0];add(px-1.6,.05,pz-1.8,px-1,.07,pz+1.8,hc,null,false);add(px+1,.05,pz-1.8,px+1.6,.07,pz+1.8,hc,null,false);add(px-1,.05,pz-.3,px+1,.07,pz+.3,hc,null,false);
+      add(px+4.3,0,pz+4.3,px+4.6,5,pz+4.6,[.7,.7,.72,10]);add(px+4.2,5,pz+4.2,px+4.7,5.5,pz+4.7,[1,.2,.1,0],null,false);ch.evac={x:px,z:pz};ch.sp=ch.sp||[];ch.sp.push({x:px,z:pz,n:'撤離點',i:'🚁'})}}}
+function seeChunk(ch){if(!G)return;const k=ckey(ch.cx,ch.cz);let w=0;for(const t of ch.cells)if(isWater(t))w++;
+  G.seen[k]=w>100?'w':ch.mil?'m':ch.biome==='capital'?'C':ch.biome==='city'?'c':ch.biome==='village'?'v':vn(ch.cx/3.3,ch.cz/3.3,G.seed+6)>.38?'f':'g';
+  for(const s of ch.sp||[]){if(s.n==='撤離點'||s.n==='無線電塔')continue;G.spots[k+':'+s.n]={x:Math.round(s.x),z:Math.round(s.z),n:s.n,i:s.i}}}
+
+// ---------- 主線：求救無線電 → 無線電塔 → 撤離點 ----------
+function findCity(fx,fz,c0,c1,R){const bx=Math.floor(fx/CH),bz=Math.floor(fz/CH);
+  for(let t=0;t<500;t++){const a=R()*TAU,d=c0+R()*(c1-c0),cx=bx+Math.round(Math.sin(a)*d),cz=bz+Math.round(Math.cos(a)*d);const b=chunkBiome(cx,cz);if(b!=='city'&&b!=='capital')continue;
+    let ok=true;for(const [i,j] of [[0,0],[1,0],[0,1],[1,1]]){const tt=terr(cx*CH+i*CELL+2,cz*CH+j*CELL+2);if(tt!==C_LAND&&tt!==C_SHORE)ok=false}if(ok)return {x:cx*CH+4,z:cz*CH+4}}return null}
+function regenAt(x,z){const cx=Math.floor(x/CH),cz=Math.floor(z/CH);if(GEN&&GEN.k===ckey(cx,cz))dropGen();if(chunks.has(ckey(cx,cz)))queueRegen(cx,cz)}
+function planMain(stage){const R=rng(((G.seed>>>0)^Math.imul(stage,7919))>>>0),H=G.home;
+  const t=findCity(H.x,H.z,10+stage*2,20+stage*3,R)||findCity(H.x,H.z,4,40,R)||{x:Math.floor((H.x+900)/CH)*CH+4,z:Math.floor(H.z/CH)*CH+4};
+  const old=G.main;G.main={stage,st:0,tx:t.x,tz:t.z,ex:0,ez:0,sx:H.x,sz:H.z,leg:Math.hypot(t.x-H.x,t.z-H.z),ms:0};if(old)regenAt(old.tx,old.tz);regenAt(t.x,t.z)}
+function planEvac(){const m=G.main,R=rng(((G.seed>>>0)^Math.imul(m.stage,104729)^17)>>>0);let best=null;const bx=Math.floor(m.tx/CH),bz=Math.floor(m.tz/CH);
+  for(let t=0;t<800&&!best;t++){const a=R()*TAU,d=26+R()*12+m.stage*2,cx=bx+Math.round(Math.sin(a)*d),cz=bz+Math.round(Math.cos(a)*d);if(chunkBiome(cx,cz)!=='wild'||hash(cx,cz,G.seed+333)<.045)continue;
+    let ok=true;for(let j=-1;j<=1&&ok;j++)for(let i=-1;i<=1&&ok;i++){const tt=terr(cx*CH+24+i*8,cz*CH+24+j*8);if(tt!==C_LAND&&tt!==C_SHORE)ok=false}if(ok)best={x:cx*CH+24,z:cz*CH+24}}
+  if(!best)best={x:m.tx+1500,z:m.tz};m.st=1;m.ex=best.x;m.ez=best.z;m.sx=G.home.x;m.sz=G.home.z;m.leg=Math.hypot(m.ex-m.sx,m.ez-m.sz);m.ms=0;regenAt(m.ex,m.ez)}
+function mainT(){const m=G&&G.main;if(!m||m.st>=2)return null;return m.st===0?{x:m.tx,z:m.tz,n:'無線電塔',i:'📻'}:{x:m.ex,z:m.ez,n:'撤離點',i:'🚁'}}
+function supplyBag(x,z,name,tb,k){const r=rng(Math.random()*4e9);const b={id:'b'+(++G.uid),x,y:0,z,items:rollLoot(tb,r,k),name,t:absH()};G.bags.push(b);return b}
+function towerFixed(){const m=G.main;ach('tower');supplyBag(m.tx+1.5,m.tz+1.5,'無線電塔旁的補給','空投',3);planEvac();
+  msg('📻 無線電修好了！撤離點在'+dirTo(m.ex,m.ez,P.x,P.z)+'方，大約 '+fmtD(Math.hypot(m.ex-P.x,m.ez-P.z))+'。把家拖過去、停在撤離點旁邊就能撤離','#6ad3e8');sfx('ui')}
+let evacHint=0;
+function mainTick(){const m=G.main;if(!m||m.st>=2)return;const T=mainT(),H=G.home;
+  if(m.leg>200){const d=Math.hypot(H.x-T.x,H.z-T.z),want=Math.min(3,Math.floor((1-d/m.leg)*4));
+    if(want>m.ms){const k=want-m.ms;m.ms=want;G.danger=Math.min(8,(G.danger||0)+k);const nh=Math.hypot(P.x-H.x,P.z-H.z)<30;supplyBag(nh?H.x+3:P.x+1.5,nh?H.z+3:P.z+1.5,'補給空投','空投',4*k);
+      msg('📦 路線進度 '+want*25+'%：附近丟下了一箱補給空投。這一帶的殭屍也變多了（危險等級 '+G.danger+'）','#f0d070')}}
+  if(m.st===1){const d=Math.hypot(H.x-m.ex,H.z-m.ez);if(d<45){if(H.mode==='s')winEvac();else if(performance.now()-evacHint>20000){evacHint=performance.now();msg('🚁 到撤離點了！把家停下來（切成「靜」）就完成撤離','#6ad3e8')}}}}
+function winEvac(){const m=G.main,H=G.home;m.st=2;supplyBag(H.x+3,H.z+3,'直升機丟下的補給','空投',6);G.st.evac++;REC.evac++;ach('evac');saveRec();openPanel('win')}
+
+// ---------- 屍潮：每隔幾天的晚上圍攻停好的家 ----------
+let SGT=0,sgMsg=0;
+const sgSize=()=>Math.min(30,8+(G.sg.cnt||0)*3+(G.danger||0)*2+(G.hard?4:0));
+const sgGap=()=>G.hard?2:3;
+function siegeAlive(){let n=0;for(const z of G.zombies)if(z.sg&&!z.dead)n++;return n}
+function startSiege(){const S=G.sg,H=G.home;const late=G.day>S.next&&G.time>=6&&G.time<22;
+  if(late){simulateSiege('昨晚');return}if(Math.hypot(P.x-H.x,P.z-H.z)>150){simulateSiege('你不在家時，');return}
+  S.on=1;S.n=sgSize();S.tot=S.n;S.boss=(S.cnt||0)>=1?1:0;S.sd=G.day;S.w50=S.w20=0;SGT=1;msg('🧟 屍潮來了！守住你的家（大約 '+S.n+' 隻）','#ff6a50');sfx('scream')}
+function endSiege(ok,why){const S=G.sg;S.on=0;S.n=0;for(const z of G.zombies)if(z.sg){z.sg=0;if(why==='dawn'){z.st='wander'}}
+  S.cnt=(S.cnt||0)+1;S.next=Math.max(S.next+sgGap(),G.day+1);
+  if(ok){G.st.sieges++;REC.sieges++;ach('siege1');if(G.st.sieges>=5)ach('siege5');const H=G.home;supplyBag(H.x+3,H.z-3,'撐過屍潮的獎勵','空投',4);
+    msg((why==='dawn'?'天亮了，屍潮退去了。':'屍潮被擋下來了！')+'家旁邊有一箱獎勵。下一次大約在第 '+S.next+' 天晚上','#9fdc7a')}
+  else msg('屍潮過去了。下一次大約在第 '+S.next+' 天晚上','#e8a33d');saveRec()}
+function simulateSiege(pre){const S=G.sg,H=G.home,n=sgSize();let str=n*10+((S.cnt||0)>=1?60:0),frac=0;
+  if(hasMod('自動砲塔')){const need=n*6,use=Math.min(cntH('砲塔彈'),need);if(use>0)takeH('砲塔彈',use);frac+=.5*(use/need)*(hasMod('雙聯砲管')?1.3:1)*(hasMod('砲塔瞄準鏡')?1.1:1)*(hasMod('發電機')?1.2:1)}
+  if(hasMod('尖刺圍欄'))frac+=.15;if(hasMod('捕獸夾陷阱'))frac+=.1;frac=Math.min(.9,frac);
+  const dmg=Math.round(str*(1-frac)*(hasMod('補強牆板')?.75:1));H.whp=Math.max(0,(H.whp||0)-dmg);const lost=H.whp<=0?breach(3,true):0;
+  msg('🧟 '+pre+'屍潮攻擊了家：家牆 -'+dmg+(lost?'，牆被打穿、弄壞了 '+lost+' 樣東西':'')+'。打開「家」可以修牆','#ff8a70');endSiege(H.whp>0,'sim')}
+function hitWall(z){const H=G.home;const d=(ZT[z.type].dmg+6)*(z.type==='b'?4:1)*(z.el?1.5:1)*(hasMod('補強牆板')?.75:1);H.whp=Math.max(0,(H.whp||0)-d);
+  sfxAt(z.type==='b'?'crash':'chop',z.x,z.z,45);dust(z.x+Math.sin(z.yaw)*.6,1,z.z+Math.cos(z.yaw)*.6,[.55,.45,.35],3);
+  if(hasMod('尖刺圍欄')&&!z.dead){z.hp-=20;blood(z.x,z.y+1,z.z,3);z.fl=.12;if(z.hp<=0)killZombie(z)}
+  const mx=whpMax(),S=G.sg;if(!S.w50&&H.whp<mx*.5){S.w50=1;msg('⚠ 家牆剩一半了！','#ff8a70')}if(!S.w20&&H.whp<mx*.2){S.w20=1;msg('⚠ 家牆快被打穿了！','#ff5a4a')}
+  if(H.whp<=0&&performance.now()-sgMsg>5000){sgMsg=performance.now();breach(1)}}
+function breach(k,quiet){let lost=0;const names=[];for(let i=0;i<k;i++){const arrs=chestArrs().filter(a=>a.length);if(!arrs.length)break;const a=arrs[Math.floor(Math.random()*arrs.length)],e=a[Math.floor(Math.random()*a.length)];
+  if(uniq(e.id)){if(e.d&&e.d.dur!=null){e.d.dur=Math.max(0,e.d.dur-maxDur(e)*.3);names.push(e.id+'（耐久下降）')}else continue}else{takeFrom(a,e.id,1);names.push(e.id)}lost++}
+  if(!quiet&&names.length)msg('殭屍打穿家牆，弄壞了 '+names.join('、'),'#ff6a50');return lost}
+function siegeSpawn(type){const H=G.home;for(const [r0,r1] of [[55,75],[35,55]])for(let at=0;at<14;at++){const a=Math.random()*TAU,d=r0+Math.random()*(r1-r0),x=H.x+Math.sin(a)*d,z=H.z+Math.cos(a)*d;
+  const ch=chunks.get(ckey(Math.floor(x/CH),Math.floor(z/CH)));if(!ch)continue;if(isWater(cellAt(x,z)))continue;let inB=false;for(const f of ch.foot)if(x>f.x0-1&&x<f.x1+1&&z>f.z0-1&&z<f.z1+1)inB=true;if(inB||blockedAt(x,z,.45,0,1.8))continue;
+  const zb=mkZombie(x,z,type);zb.sg=1;zb.st='inv';zb.tx=H.x;zb.tz=H.z;if(type!=='b'&&Math.random()<.08+.02*(G.danger||0))mkElite(zb);G.zombies.push(zb);return zb}return null}
+function siegeTick(dt){const S=G.sg,H=G.home;
+  if(!S.on&&G.day===S.next&&G.time>=17&&S.warn!==G.day){S.warn=G.day;msg('📻 無線電：今晚 22 點左右會有屍潮，回家準備（修牆、補砲塔彈）','#ffb070')}
+  if(!S.on&&(G.day>S.next||(G.day===S.next&&G.time>=22))){startSiege();return}
+  if(!S.on)return;
+  if(Math.hypot(P.x-H.x,P.z-H.z)>170){for(const z of G.zombies)if(z.sg)z.dead=true,z.dt=99;S.n=Math.max(S.n,4);simulateSiege('你離開了家，');return}
+  SGT-=dt;if(S.n>0&&SGT<=0){SGT=10;const k=Math.min(S.n,3+(G.hard?1:0));for(let i=0;i<k;i++)siegeSpawn(pickW(ZMIX,Math.random));S.n-=k;if(S.boss&&S.n<=S.tot/2){S.boss=0;if(siegeSpawn('b'))msg('⚠ 巨屍來了！牠撞牆很痛','#ff6a50')}}
+  if(S.n<=0&&siegeAlive()===0){endSiege(H.whp>0,'kill');return}
+  if(G.day>S.sd&&G.time>=6&&G.time<12)endSiege(H.whp>0,'dawn')}
+
+// ---------- 小任務 ----------
+const QBRING=[['急救包',2],['罐頭',4],['電子零件',3],['汽油',2],['布料',6],['玻璃',3],['抗生素',2],['火藥',3]];
+const QRW=[['5.56',60],['9mm',40],['12號',14],['7.62',30],['火藥',3],['廢鐵',4],['電子零件',2],['急救包',1],['抗生素',1],['布料',4],['木材',5]];
+function nearSite(r){const L=Object.values(G.spots).filter(s=>['加油站','醫院','警局','購物中心','軍事基地'].includes(s.n)&&Math.hypot(s.x-P.x,s.z-P.z)<r&&Math.hypot(s.x-P.x,s.z-P.z)>40);return L.length?L[Math.floor(Math.random()*L.length)]:null}
+function newQuest(){const L=G.q.list,R=Math.random;let q=null;const kinds=['bring','kill','clear','elite','bring'];
+  for(let t=0;t<12&&!q;t++){const k=kinds[Math.floor(R()*kinds.length)];if(L.some(x=>x.k===k))continue;
+    if(k==='bring'){const [it,n]=QBRING[Math.floor(R()*QBRING.length)];q={k,it,n,t:it==='電子零件'?'修好收音機：帶 '+n+' 個電子零件回家':'帶 '+n+' 個'+it+'回家'}}
+    else if(k==='kill'){const n=10+Math.floor(R()*3)*5;q={k,n,base:G.kills,t:'擊倒 '+n+' 隻殭屍'}}
+    else if(k==='elite'){q={k,n:1,base:G.st.elites,t:'擊倒 1 隻精英殭屍（晚上、特殊地點比較常見）'}}
+    else if(k==='clear'){const s=nearSite(450);if(!s)continue;q={k,x:s.x,z:s.z,nm:s.n,sp:0,kc:0,sn:0,t:'清空'+s.n+'附近的殭屍'}}}
+  if(!q)return;q.id=++G.uid;const pool=QRW.slice(),rw=[];for(let i=0;i<(q.k==='bring'||q.k==='kill'?2:3);i++)rw.push(pool.splice(Math.floor(R()*pool.length),1)[0]);q.rw=rw;L.push(q);msg('📋 新任務：'+q.t+'（打開「地圖」→「目標」看）','#9fd3ff')}
+function questDone(q){const L=G.q.list,i=L.indexOf(q);if(i<0)return;L.splice(i,1);for(const [id,n] of q.rw)give(id,n);G.q.done++;G.st.quests++;REC.quests++;ach('q1');if(G.st.quests>=10)ach('q10');
+  msg('✅ 任務完成：'+q.t+'　獎勵：'+q.rw.map(([k,v])=>k+' ×'+v).join('、'),'#9fdc7a');sfx('ui');saveRec()}
+function questTick(){const Q=G.q;if(Q.list.length<2&&G.day>=Q.next){Q.next=G.day+1;newQuest()}
+  for(const q of Q.list.slice()){if(q.k==='kill'&&G.kills-q.base>=q.n)questDone(q);else if(q.k==='elite'&&G.st.elites-q.base>=1)questDone(q);
+    else if(q.k==='clear'){if(!q.sp){if(Math.hypot(P.x-q.x,P.z-q.z)<60){let c=0;for(let i=0;i<4;i++){const zb=spawnAround(q.x,q.z,6,16,pickW(ZMIX,Math.random),{qid:q.id,gd:{x:q.x,z:q.z}});if(zb)c++}if(c){q.sp=1;q.sn=c;q.kc=0;msg('📋 '+q.nm+'附近的殭屍出現了','#9fd3ff')}}}
+      else{let al=0;for(const z of G.zombies)if(z.qid===q.id&&!z.dead)al++;if(al===0){if(q.kc>=q.sn)questDone(q);else{q.sp=0;q.kc=0}}}}}}
+function questProg(q){if(q.k==='bring'){const h=countIn(P.inv,q.it)+cntH(q.it);return '有 '+Math.min(h,q.n)+' / '+q.n}if(q.k==='kill')return '已擊倒 '+Math.min(q.n,G.kills-q.base)+' / '+q.n;if(q.k==='elite')return '還沒';
+  if(q.k==='clear'){if(!q.sp)return '前往：'+dirTo(q.x,q.z,P.x,P.z)+' '+fmtD(Math.hypot(q.x-P.x,q.z-P.z));let al=0;for(const z of G.zombies)if(z.qid===q.id&&!z.dead)al++;return '還剩 '+al+' 隻'}return ''}
+
+// ---------- 守衛、精英、生成工具 ----------
+function spawnAround(x,z,r0,r1,type,opt){for(let at=0;at<16;at++){const a=Math.random()*TAU,d=r0+Math.random()*(r1-r0),px=x+Math.sin(a)*d,pz=z+Math.cos(a)*d;if(isWater(cellAt(px,pz)))continue;if(blockedAt(px,pz,.45,.12,1.8))continue;
+  const zb=mkZombie(px,pz,type);Object.assign(zb,opt||{});if(zb.el)zb.hp=Math.round(zb.hp*2.2);G.zombies.push(zb);return zb}return null}
+function guardTick(){for(const ch of chunks.values())if(ch.sites)for(const s of ch.sites){const d=Math.hypot(P.x-s.x,P.z-s.z);if(d>55||d<16)continue;const last=G.sites[s.id];if(last!=null&&G.day-last<3)continue;G.sites[s.id]=G.day;
+  const gd={x:s.x,z:s.z};if(s.mil){spawnAround(s.x,s.z,4,10,'b',{gd});spawnAround(s.x,s.z,3,10,'s',{gd,el:1});spawnAround(s.x,s.z,3,10,'n',{gd})}
+  else{spawnAround(s.x,s.z,2,7,pickW([['n',3],['f',2],['sp',2]],Math.random),{gd,el:1});spawnAround(s.x,s.z,2,8,'n',{gd});if(Math.random()<.6)spawnAround(s.x,s.z,2,8,'r',{gd})}
+  msg(s.i+' '+s.n+'有守衛殭屍（精英）看守著保底物資箱','#ffb070')}}
+
+// ---------- 紀錄與成就（跨存檔保留） ----------
+const REC=(()=>{let r={};try{r=JSON.parse(LS.get('mx_rec')||'{}')||{}}catch(e){r={}}r.ach=r.ach||{};for(const k of ['best','bestHard','kills','sieges','evac','quests','elites','runs'])r[k]=+r[k]||0;return r})();
+const saveRec=()=>LS.set('mx_rec',JSON.stringify(REC));
+const ACH=[['day7','撐過一週','活到第 8 天'],['day30','老練的倖存者','活到第 31 天'],['k100','百隻斬','一局擊倒 100 隻殭屍'],['k500','殭屍剋星','一局擊倒 500 隻殭屍'],['f2','兩層樓的家','第一次蓋好二樓'],['turret','自動防衛','蓋好自動砲塔'],['def','銅牆鐵壁','蓋好全部 4 種防禦設施'],
+ ['siege1','守住了','撐過第一次屍潮'],['siege5','屍潮專家','一局撐過 5 次屍潮'],['elite','精英獵人','擊倒精英殭屍'],['boss','巨人殺手','擊倒巨屍'],['crate','保底物資','打開特殊地點的物資箱'],['q1','跑腿','完成第一個小任務'],['q10','萬事通','一局完成 10 個小任務'],['tower','重新連線','修好無線電塔'],['evac','撤離成功','把家拖到撤離點'],['hard7','硬派生存','困難模式活到第 8 天']];
+function ach(k){if(REC.ach[k])return;REC.ach[k]=new Date().toLocaleDateString('zh-TW');saveRec();const a=ACH.find(x=>x[0]===k);if(a){msg('🏆 成就達成：'+a[1],'#f0d070');sfx('ui')}}
+function achTick(){if(G.hard)REC.bestHard=Math.max(REC.bestHard,G.day);else REC.best=Math.max(REC.best,G.day);if(G.day>=8){ach('day7');if(G.hard)ach('hard7')}if(G.day>=31)ach('day30');if(G.kills>=100)ach('k100');if(G.kills>=500)ach('k500');if(DEFMODS.every(m=>hasMod(m)))ach('def')}
+
+// ---------- 其他每秒檢查 ----------
+let sessT=0,expDone=false;
+function bagTick(){const now=absH();const H=G.home;if(!(H.whp<=whpMax()))H.whp=Math.min(whpMax(),isFinite(H.whp)?H.whp:whpMax());
+  // 殭屍掉的袋子放超過 2 遊戲天自動清掉（自己的遺物、家旁的袋子保留）
+  G.bags=G.bags.filter(b=>{if((b.tmp||b.name==='屍體上的東西')&&now-(b.t||now)>48)return false;
+    if(G.hard&&b.name==='你的遺物'&&now-(b.t||now)>24){msg('困難模式：你的遺物不見了','#ff8a70');return false}return true});
+  if(hasMod('自動收集裝置')&&hasMod('發電機')&&H.mode==='s'){H.ac=(H.ac||0)+1;if(H.ac>=180){H.ac=0;const pn=placeName(H.x,H.z);const it=pn==='森林'||pn==='鄉野'?'木材':pn==='海邊'?'沙子':pn==='小湖'?(Math.random()<.5?'生魚':'沙子'):pn==='鄉村'?(Math.random()<.5?'布料':'木材'):(Math.random()<.2?'電子零件':'廢鐵');putHome(it,1,undefined,true)}}
+  sessT++;if(!expDone&&sessT>90){expDone=true;const t=+LS.get('mx_exp_t')||0;if(Date.now()-t>3*864e5){LS.set('mx_exp_t',String(Date.now()));msg('💾 提醒：好幾天沒備份了。到「選單」→「匯出存檔碼」複製一份存起來，清除瀏覽器資料或換手機才不會不見','#9fdc7a')}}}
+let gtT=0;
+function gameTick(dt){siegeTick(dt);gtT-=dt;if(gtT>0)return;gtT=1;mainTick();questTick();guardTick();bagTick();achTick()}
+
+// ---------- 停家檢查（不能壓到建築、車子、樹、水） ----------
+function homeRectW(x,z,q,lv){lv=lv==null?(G.home.lv||0):lv;const z0=-3-lv*2.4-(hasMod('車頭')?2.5:0)-.1,z1=3.7;let X=[],Z=[];
+  for(const [a,b] of [[-2.35,z0],[2.35,z0],[-2.35,z1],[2.35,z1]]){let rx=a,rz=b;for(let k=0;k<q;k++){const t=rx;rx=rz;rz=-t}X.push(rx);Z.push(rz)}
+  return [x+Math.min(...X),z+Math.min(...Z),x+Math.max(...X),z+Math.max(...Z)]}
+const QP=[];
+function canPark(x,z,q,lv){const [x0,z0,x1,z1]=homeRectW(x,z,q,lv);query(x0,z0,x1,z1,QP);
+  for(const b of QP){if(b.home||b.dead||b.gl)continue;if(b.y1>.2&&b.y0<2.6)return {ok:false,why:'壓到建築、車子或樹了'}}
+  for(let cz=Math.floor(z0/CH);cz<=Math.floor(z1/CH);cz++)for(let cx=Math.floor(x0/CH);cx<=Math.floor(x1/CH);cx++){const ch=chunks.get(ckey(cx,cz));if(ch)for(const f of ch.foot)if(x1>f.x0-.3&&x0<f.x1+.3&&z1>f.z0-.3&&z0<f.z1+.3)return {ok:false,why:'壓到建築了'}}
+  for(let xx=x0;xx<=x1+.01;xx+=1.2)for(let zz=z0;zz<=z1+.01;zz+=1.2)if(isWater(cellAt(Math.min(xx,x1),Math.min(zz,z1))))return {ok:false,why:'壓到水了'};
+  return {ok:true}}
+const homeQ=()=>{const H=G.home;return H.mode==='s'?H.q:((Math.round(H.yaw/(Math.PI/2))%4)+4)%4};
+let parkC={t:0,ok:true};
+function drawParkOutline(){const H=G.home;if(H.mode!=='m'||Math.hypot(P.x-H.x,P.z-H.z)>30)return;const n=performance.now();if(n-parkC.t>300){parkC.t=n;parkC.ok=canPark(H.x,H.z,homeQ()).ok}
+  const [x0,z0,x1,z1]=homeRectW(H.x,H.z,homeQ()),em=parkC.ok?tint(.2,.9,.25):tint(1,.18,.12),k=tint(0,0,0),y=.06;
+  for(const [cx,cz,sx,sz] of [[(x0+x1)/2,z0,x1-x0,.12],[(x0+x1)/2,z1,x1-x0,.12],[x0,(z0+z1)/2,.12,z1-z0],[x1,(z0+z1)/2,.12,z1-z0]]){TM.set(I4);T(TM,cx,y,cz);SC(TM,sx,.08,sz);draw(CUBE0,TM,k,em)}}
+
+// ---------- 存檔欄位補齊、清空上一局的暫存 ----------
+function normG(o){const d=(k,v)=>{if(o[k]===undefined||o[k]===null)o[k]=v};
+  for(const [k,v] of [['v',3],['uid',0],['chop',{}],['picked',{}],['holes',{}],['broken',{}],['cont',{}],['bags',[]],['zombies',[]],['kills',0],['tip',0],['grace',0],['scr',{}]])d(k,v);
+  if(!isFinite(o.time))o.time=8;if(!isFinite(o.day)||o.day<1)o.day=1;
+  const okIt=arr=>Array.isArray(arr)?arr.filter(e=>e&&IT[e.id]&&e.n>0):[];
+  const p=o.p;for(const [k,v] of [['hp',100],['en',100],['food',80],['water',75],['health',100],['yaw',0],['pitch',0],['x',0],['y',0],['z',0],['vy',0]])if(typeof p[k]!=='number'||!isFinite(p[k]))p[k]=v;p.inv=okIt(p.inv);p.gear=p.gear||{};
+  const H=o.home;H.mods=Array.isArray(H.mods)?H.mods.filter(m=>MODS[m]):[];H.chest=okIt(H.chest);H.chests=(H.chests||[]).map(okIt);H.ct=H.ct||[];if(H.mode!=='m')H.mode='s';if(!isFinite(H.x)||!isFinite(H.z)){H.x=p.x+4;H.z=p.z}H.q=H.q||0;H.yaw=H.yaw||0;H.wc=H.wc||0;
+  o.bags=o.bags.filter(b=>b&&isFinite(b.x)&&isFinite(b.z));for(const b of o.bags){b.items=okIt(b.items);if(b.t===undefined)b.t=o.day*24+o.time}
+  for(const k in o.cont)o.cont[k]=okIt(o.cont[k]);
+  // 版本 68 的新欄位
+  d('danger',0);o.hard=!!o.hard;d('sg',{next:o.day+2,cnt:0,on:0,n:0});o.sg.on=0;o.sg.n=0;d('q',{list:[],done:0,next:o.day});d('seen',{});d('spots',{});d('flags',[]);d('sites',{});d('st',{});
+  for(const k of ['sieges','quests','elites','evac','boss','crates'])o.st[k]=o.st[k]||0;o.wgv=o.wgv||1;return o}
+function resetRun(){PUD.length=0;PROJ.length=0;PART.length=0;TRAC.length=0;IMP.length=0;RING.length=0;for(const k in CHP)delete CHP[k];REGENQ.clear();dropGen();
+  ACT=null;VAULT=null;PICKO=null;reloadT=0;ADS=false;adsT=0;LIGHT=false;dead=false;recoilP=0;bloom=0;fireCd=0;optKey='';noiseLvl=0;homeCreak=0;tiredMsg=0;engT=0;SGT=0;gtT=0;parkC.t=0;shReady=false;
+  try{$$on('light',false);$$on('ads',false)}catch(_){}}
+function backupSave(){const s=LS.get('mx_save');if(s)LS.set('mx_save_bak',s)}
+
+// ---------- 目標／地圖／紀錄 面板 ----------
+function goalHTML(){const tab=PS.tab||'目標',fs=PS.fromStart||!G;const tabs=(fs?['紀錄']:['目標','地圖','紀錄']).map(n=>`<button class="b${n===tab?' on':''}" data-a="gtab" data-n="${n}">${n}</button>`).join('');
+  const c=fs||tab==='紀錄'?recHTML():tab==='地圖'?mapTabHTML():goalTabHTML();
+  return `<div class="pb"><div class="ph"><h2>${fs?'紀錄與成就':'目標與地圖'}</h2><div class="tabs">${tabs}</div><button class="b" data-a="close">關閉</button></div><div class="pc">${c}</div></div>`}
+function goalTabHTML(){const m=G.main,H=G.home,T=mainT();let h='<h3 class="sh">主線：撤離</h3><div class="card">';
+  if(!m)h+='—';
+  else if(m.st===0)h+=`<b>第 ${m.stage} 段・找到無線電塔</b><p>收到斷斷續續的求救無線電。訊號來自${dirTo(m.tx,m.tz,P.x,P.z)}方的城市。到那裡的<b>無線電塔</b>（指南針和地圖上的 📻），用背包裡 2 個電子零件修好它，就能聽清楚撤離點在哪裡。</p>`;
+  else if(m.st===1)h+=`<b>第 ${m.stage} 段・把家拖到撤離點</b><p>撤離點（🚁）在${dirTo(m.ex,m.ez,P.x,P.z)}方。把家拖過去，在撤離點旁邊停好（切成「靜」）就撤離成功。</p>`;
+  else h+=`<b>第 ${m.stage} 段完成 ✓</b><p>你已經撤離成功了。想繼續冒險可以接收下一段訊號：路更遠、殭屍更多。</p><div class="row"><button class="b acc" data-a="nextleg">接收下一段訊號</button></div>`;
+  if(T){const dP=Math.hypot(T.x-P.x,T.z-P.z),dH=Math.hypot(T.x-H.x,T.z-H.z);
+    h+=`<div class="kv"><span>離你</span><b>${dirTo(T.x,T.z,P.x,P.z)} ${fmtD(dP)}</b><span>離家</span><b>${fmtD(dH)}</b><span>路線進度</span><b>${m.ms*25}%（家每前進 25% 會有補給空投）</b><span>危險等級</span><b>${G.danger||0}（越高殭屍越多、精英越常見）</b></div><div class="gbar" style="margin-top:6px"><i style="width:${clamp((1-dH/Math.max(1,m.leg))*100,0,100)}%"></i></div>`}
+  h+='</div>';
+  const S=G.sg,mx=whpMax();
+  h+=`<h3 class="sh">屍潮</h3><div class="card">${S.on?'<b style="color:#ff8a70">屍潮進行中！</b>':'下一次屍潮：<b>第 '+S.next+' 天晚上 22 點左右</b>'}<div class="kv" style="margin-top:4px"><span>家牆耐久</span><b>${Math.round(H.whp)} / ${mx}</b><span>砲塔彈</span><b>${hasMod('自動砲塔')?cntH('砲塔彈')+' 發':'還沒蓋自動砲塔'}</b><span>防禦設施</span><b>${DEFMODS.filter(x=>hasMod(x)).join('、')||'還沒有'}</b></div>
+    <p class="sub">屍潮會圍攻停好的家、打家牆。牆被打穿，殭屍會弄壞箱子裡的東西。「家」→「家」分頁可以修牆，「建造」分頁有防禦設施。人不在家時，家會自己擋（看砲塔彈和防禦設施）。撐過屍潮有獎勵。</p></div>`;
+  h+='<h3 class="sh">小任務　<span class="sub">每天最多來一個新的，同時最多 2 個</span></h3>';if(!G.q.list.length)h+='<div class="sub">目前沒有任務，明天會有新的</div>';
+  h+='<div class="gd">';for(const q of G.q.list){const nh=nearHome(),can=q.k==='bring'&&nh&&countIn(P.inv,q.it)+cntH(q.it)>=q.n;
+    h+=`<div class="ck"><div class="ct"><span class="ic">📋</span><b>${esc(q.t)}</b></div><div class="cd">${esc(questProg(q))}</div><div class="cps">${q.rw.map(([k,v])=>`<span class="chip">${icoT(k)}${k} ×${v}</span>`).join('')}</div>${q.k==='bring'?`<div class="row"><button class="b acc sm" data-a="qgive" data-n="${q.id}"${can?'':' disabled'}>${can?'交付':nh?'東西還不夠':'要在家旁邊交付'}</button></div>`:''}</div>`}
+  h+='</div>';
+  if(G.hard)h+='<p class="sub" style="color:#ff8a70">困難模式：遺物 1 天後消失、倒下時家牆受損、殭屍比較多、屍潮每 2 天一次。</p>';
+  return h}
+const MAPZ=[3,5,8,12,18,26],MCOL={w:'#24485a',C:'#7a7680',c:'#5f5e66',v:'#7d6b46',f:'#2d4a2a',g:'#4d5d34',m:'#5a5238'};
+function mapTabHTML(){if(PS.mz==null)PS.mz=2;if(PS.mx==null){PS.mx=P.x;PS.my=P.z}
+  let h=`<div class="row" style="margin:0 0 6px;align-items:center"><button class="b sm" data-a="mzin">放大</button><button class="b sm" data-a="mzout">縮小</button><button class="b sm" data-a="mme">回到自己</button><button class="b sm" data-a="mflag">在我這裡插旗</button><span class="sub">拖曳移動地圖・點一下地圖插旗</span></div>
+    <canvas id="mapc" class="nomv" style="width:100%;height:${Math.round(VH()*.56)}px;display:block;border-radius:8px;background:#0e120c;touch-action:none"></canvas>
+    <div class="sub" style="margin-top:4px">只會畫出走過、看過的地方。<span style="color:#9fdc7a">🏠 家</span>・<span style="color:#ffe08a">▲ 你</span>・📻 無線電塔・🚁 撤離點・🏥⛽🚓🏬🪖 特殊地點・<span style="color:#ff6a6a">⚑ 旗子</span></div>`;
+  h+=`<h3 class="sh">旗子　<span class="sub">${G.flags.length} / 30，指南針會顯示 600 公尺內的旗子</span></h3>`;
+  if(!G.flags.length)h+='<div class="sub">還沒有插旗</div>';
+  G.flags.forEach((f,i)=>{h+=`<div class="itr"><div class="it" style="cursor:default"><span class="nm">⚑ ${esc(f.n)}</span><small>${dirTo(f.x,f.z,P.x,P.z)} ${fmtD(Math.hypot(f.x-P.x,f.z-P.z))}</small></div><button class="b mv" data-a="fdel" data-i="${i}">拔掉</button></div>`});
+  return h}
+let MD=null;
+function localXY(el,e){const r=el.getBoundingClientRect();if(ROT){const q=PT(e);return [q.x-r.top,q.y-(innerWidth-r.right)]}return [e.clientX-r.left,e.clientY-r.top]}
+function addFlag(x,z){if(G.flags.length>=30){msg('旗子最多 30 支，先拔掉一些','#ff8a70');return}G.fn=(G.fn||0)+1;G.flags.push({x:Math.round(x),z:Math.round(z),n:'旗子 '+G.fn});sfx('ui');renderPanel()}
+function drawMap(){const cv2=$('mapc');if(!cv2||!G)return;const W=cv2.clientWidth||600,Hh=cv2.clientHeight||300,dpr=Math.min(2,window.devicePixelRatio||1);
+  if(cv2.width!==Math.round(W*dpr)||cv2.height!==Math.round(Hh*dpr)){cv2.width=Math.round(W*dpr);cv2.height=Math.round(Hh*dpr)}
+  const x=cv2.getContext('2d');x.setTransform(dpr,0,0,dpr,0,0);x.fillStyle='#0e120c';x.fillRect(0,0,W,Hh);
+  const s=MAPZ[PS.mz]/CH,ox=PS.mx,oz=PS.my,S=(wx,wz)=>[W/2+(wx-ox)*s,Hh/2+(wz-oz)*s],cw=CH*s;
+  const c0x=Math.floor((ox-W/2/s)/CH)-1,c1x=Math.floor((ox+W/2/s)/CH)+1,c0z=Math.floor((oz-Hh/2/s)/CH)-1,c1z=Math.floor((oz+Hh/2/s)/CH)+1;
+  for(let cz=c0z;cz<=c1z;cz++)for(let cx=c0x;cx<=c1x;cx++){const v=G.seen[cx+','+cz];if(!v)continue;const [sx,sz]=S(cx*CH,cz*CH);x.fillStyle=MCOL[v]||'#444';x.fillRect(sx,sz,cw+.6,cw+.6)}
+  x.textAlign='center';x.textBaseline='middle';const on=(a,b)=>a>-20&&a<W+20&&b>-20&&b<Hh+20;
+  const ic=(wx,wz,t,sz,col,lab)=>{const [a,b]=S(wx,wz);if(!on(a,b))return;x.font=sz+'px system-ui';x.fillStyle=col||'#fff';x.fillText(t,a,b);if(lab&&MAPZ[PS.mz]>=12){x.font='11px system-ui';x.fillStyle='#ece6d4';x.fillText(lab,a,b+sz*.85)}};
+  for(const sp of Object.values(G.spots))ic(sp.x,sp.z,sp.i,14,null,sp.n);
+  for(const f of G.flags)ic(f.x,f.z,'⚑',18,'#ff6a6a',f.n);
+  const m=G.main;if(m&&m.st<2){ic(m.tx,m.tz,'📻',18,null,'無線電塔');if(m.st===1)ic(m.ex,m.ez,'🚁',20,null,'撤離點')}
+  ic(G.home.x,G.home.z,'🏠',18,null,'家');
+  {const [a,b]=S(P.x,P.z),fx=-Math.sin(P.yaw),fz=-Math.cos(P.yaw),rx=-fz,rz=fx;x.fillStyle='#ffe08a';x.strokeStyle='#000';x.lineWidth=1.5;x.beginPath();x.moveTo(a+fx*10,b+fz*10);x.lineTo(a-fx*6+rx*6,b-fz*6+rz*6);x.lineTo(a-fx*6-rx*6,b-fz*6-rz*6);x.closePath();x.fill();x.stroke()}
+  {const T=mainT();if(T){const [a,b]=S(T.x,T.z);if(!on(a,b)){const dx=a-W/2,dy=b-Hh/2,k=Math.min((W/2-16)/Math.abs(dx||1),(Hh/2-16)/Math.abs(dy||1));x.font='16px system-ui';x.fillStyle='#6ad3e8';x.fillText('➤',W/2+dx*k,Hh/2+dy*k)}}}
+  {const L=[50,100,200,500,1000,2000].find(v=>v*s>60)||2000;x.fillStyle='rgba(0,0,0,.5)';x.fillRect(8,Hh-24,L*s+12,18);x.fillStyle='#ece6d4';x.fillRect(14,Hh-12,L*s,3);x.font='11px system-ui';x.textAlign='left';x.fillText(fmtD(L),14,Hh-18);x.textAlign='center';x.fillText('北 ↑',W-24,14)}
+  if(!cv2._h){cv2._h=1;
+    cv2.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();try{cv2.setPointerCapture(e.pointerId)}catch(_){}const [lx,ly]=localXY(cv2,e);MD={id:e.pointerId,lx,ly,mx:PS.mx,my:PS.my,mv:0}});
+    cv2.addEventListener('pointermove',e=>{if(!MD||MD.id!==e.pointerId)return;e.stopPropagation();const [lx,ly]=localXY(cv2,e),dx=lx-MD.lx,dy=ly-MD.ly;MD.mv=Math.max(MD.mv,Math.hypot(dx,dy));if(MD.mv>8){const sc=MAPZ[PS.mz]/CH;PS.mx=MD.mx-dx/sc;PS.my=MD.my-dy/sc;drawMap()}});
+    cv2.addEventListener('pointerup',e=>{if(!MD||MD.id!==e.pointerId)return;e.stopPropagation();const q=MD;MD=null;if(q.mv<=8){const sc=MAPZ[PS.mz]/CH;addFlag(PS.mx+(q.lx-cv2.clientWidth/2)/sc,PS.my+(q.ly-cv2.clientHeight/2)/sc)}});
+    cv2.addEventListener('pointercancel',()=>{MD=null})}}
+function recHTML(){let h='';if(G&&!PS.fromStart){h+=`<h3 class="sh">這一局</h3><div class="kv"><span>活到</span><b>第 ${G.day} 天${G.hard?'（困難）':''}</b><span>擊倒殭屍</span><b>${G.kills} 隻（精英 ${G.st.elites}、巨屍 ${G.st.boss||0}）</b><span>撐過屍潮</span><b>${G.st.sieges} 次</b><span>完成小任務</span><b>${G.st.quests} 個</b><span>撤離成功</span><b>${G.st.evac} 次</b></div>`}
+  h+=`<h3 class="sh">歷史紀錄　<span class="sub">開新遊戲也會保留</span></h3><div class="kv"><span>最長活到</span><b>第 ${REC.best} 天</b><span>困難模式最長</span><b>第 ${REC.bestHard} 天</b><span>總共擊倒</span><b>${REC.kills} 隻（精英 ${REC.elites}）</b><span>總共撐過屍潮</span><b>${REC.sieges} 次</b><span>總共撤離成功</span><b>${REC.evac} 次</b><span>總共完成任務</span><b>${REC.quests} 個</b><span>玩過</span><b>${REC.runs} 局</b></div>`;
+  const n=ACH.filter(a=>REC.ach[a[0]]).length;h+=`<h3 class="sh">成就　<span class="sub">${n} / ${ACH.length}</span></h3><div class="gd">`;
+  for(const [k,t,d] of ACH){const got=REC.ach[k];h+=`<div class="ck${got?'':' lock'}"><div class="ct"><span class="ic">${got?'🏆':'🔒'}</span><b>${t}</b>${got?`<span class="w">${esc(got)}</span>`:''}</div><div class="cd">${d}</div></div>`}
+  return h+'</div>'}
+function winHTML(){const m=G.main;return `<div class="pb" style="height:auto;margin-top:8vh;max-width:560px"><div class="ph"><h2>🚁 撤離成功！</h2></div><div class="pc"><p>你把家拖到了第 ${m.stage} 段路線的撤離點。撐到第 ${G.day} 天，擊倒 ${G.kills} 隻殭屍。</p><p class="sub">直升機丟下了補給（在家旁邊）。無線電又傳來新的訊號……</p><div class="row"><button class="b acc" data-a="nextleg">接收下一段訊號</button><button class="b" data-a="close">先在這裡自由玩</button></div></div></div>`}
+function wallHTML(){const H=G.home,mx=whpMax(),w=Math.round(H.whp),need=mx-w,k=Math.ceil(need/80),C1={'木材':2,'廢鐵':1},CA={'木材':2*k,'廢鐵':k};
+  return `<div class="card" style="margin-top:8px"><b>家牆</b>　${w} / ${mx}<div class="gbar" style="margin:4px 0"><i style="width:${w/mx*100}%;background:${w<mx*.3?'#d9534a':'#7cc25a'}"></i></div>${need>0?`<div class="row"><button class="b sm" data-a="wrep"${haveAll(C1)?'':' disabled'}>修牆 +80（木材 2、廢鐵 1）</button>${k>1?`<button class="b sm" data-a="wfull"${haveAll(CA)?'':' disabled'}>修到全滿（木材 ${2*k}、廢鐵 ${k}）</button>`:''}</div>`:'<span class="sub">完好</span>'}<p class="sub">屍潮會打家牆（下一次：第 ${G.sg.next} 天晚上 22 點左右）。「建造」分頁有鐵窗、補強牆板、尖刺圍欄、捕獸夾陷阱。</p></div>`}
 
 /* ================= 存檔 ================= */
-function save(){if(!G||!P)return;const zs=G.zombies.filter(z=>!z.dead).map(z=>({x:z.x,y:z.y,z:z.z,yaw:z.yaw,hp:z.hp,type:z.type,st:z.st==='combat'?'inv':z.st,tx:z.lx,tz:z.lz,ci:z.ci}));
-  LS.set('mx_save',JSON.stringify(Object.assign({},G,{zombies:zs})))}
+let saveFailT=-1e9;
+function save(){if(!G||!P)return;const zs=G.zombies.filter(z=>!z.dead).map(z=>({x:z.x,y:z.y,z:z.z,yaw:z.yaw,hp:z.hp,type:z.type,st:z.st==='combat'?'inv':z.st,tx:z.lx,tz:z.lz,ci:z.ci,el:z.el||0,sg:z.sg||0,gd:z.gd||null,qid:z.qid||0}));
+  let s;try{s=JSON.stringify(Object.assign({},G,{zombies:zs}))}catch(e){return false}
+  let ok=LS.set('mx_save',s);if(!ok){LS.del('mx_save_bak');ok=LS.set('mx_save',s)}// 空間不夠時先犧牲備份，保住現在的進度
+  if(!ok){const n=performance.now();if(n-saveFailT>20000){saveFailT=n;msg('⚠ 存檔失敗：手機瀏覽器的儲存空間滿了！到「選單」→「匯出存檔碼」先備份','#ff5a4a')}}
+  saveRec();return ok}
 function loadSave(str){const o=JSON.parse(str);if(!o||!o.p||!o.home||!o.seed)throw new Error('bad');
   {const hm=o.home;hm.ct=hm.ct||[];hm.chests=hm.chests||[];if(hm.pendExp){hm.pend=hm.pendExp>0?'e1':'s1';hm.pendExp=0}hm.lv2=hm.lv2||0;if(hm.mods){if(hm.mods.includes('大箱')||hm.mods.includes('額外箱子'))hm.ct[0]=2;else if(hm.mods.includes('小箱'))hm.ct[0]=1;hm.mods=hm.mods.filter(m=>m!=='小箱'&&m!=='大箱'&&m!=='額外箱子')}}
   const mig=arr=>{for(const e of arr||[])if(OLDGUN[e.id])e.id=OLDGUN[e.id]};mig(o.p.inv);mig(o.home&&o.home.chest);for(const c of (o.home&&o.home.chests)||[])mig(c);for(const b of o.bags||[])mig(b.items);for(const k in o.cont||{})mig(o.cont[k]);
-  G=o;P=G.p;G.chop=G.chop||{};G.cont=G.cont||{};G.bags=G.bags||[];P.vx=P.vx||0;P.vz=P.vz||0;P.vy=0;
-  G.zombies=(o.zombies||[]).map(s=>Object.assign(mkZombie(s.x,s.z,s.type),s));
-  G.picked=G.picked||{};for(const ch of chunks.values())freeChunk(ch);chunks.clear();buildHome();dead=false;ACT=null;PROJ.length=0;reloadT=0;ADS=false;LIGHT=false}
-window.addEventListener('pagehide',()=>{if(running)save()});document.addEventListener('visibilitychange',()=>{if(document.hidden&&running)save()});
+  normG(o);G=o;P=G.p;P.vx=P.vx||0;P.vz=P.vz||0;P.vy=0;
+  G.zombies=(o.zombies||[]).filter(s=>s&&ZT[s.type]&&isFinite(s.x)&&isFinite(s.z)).map(s=>Object.assign(mkZombie(s.x,s.z,s.type),s));
+  resetRun();for(const ch of chunks.values())freeChunk(ch);chunks.clear();buildHome();
+  if(typeof G.home.whp!=='number'||!isFinite(G.home.whp))G.home.whp=whpMax();if(!G.main)planMain(1)}
+window.addEventListener('pagehide',()=>{if(running)save()});
+// 切到背景：存檔、放開搖桿和所有按鍵，自動打開暫停選單
+function releaseInput(){In.fire=false;In.jump=false;In.keys={};In.mx=In.mz=0;In.joyMag=0;try{resetJoy();ptrs.clear();for(const el of tl.querySelectorAll('.tb.dn'))el.classList.remove('dn')}catch(_){}if(PRB){clearTimeout(PRB.tm);PRB=null}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){save();releaseInput();if(!paused&&!dead&&!editMode)openPanel('set')}});
 
 /* ================= 輸入 ================= */
 const tl=$('tl');let editMode=false,editSel=null,editDrag=null;const ptrs=new Map();let joyOn=false,runOn=false;
 const HUDED={stats:$('stats'),ammo:$('ammo'),prompt:$('prompt'),noise:$('noise')};
 function runPos(){const J=SET.layout.joy,R=SET.layout.run;return {x:J.x/100*VW(),y:J.y/100*VH()-R.off,r:R.s/2}}
-function applyLayout(){orient();$('app').classList.toggle('out',!!SET.outdoor);
+function applyLayout(){orient();needDraw=true;$('app').classList.toggle('out',!!SET.outdoor);
   for(const el of tl.querySelectorAll('.tb')){const k=el.dataset.k,L=SET.layout[k];if(!L)continue;el.style.width=el.style.height=L.s+'px';el.style.fontSize=Math.max(11,L.s*.24)+'px';el.style.opacity=SET.alpha;
     if(k==='run'){const rp=runPos();el.style.left=rp.x+'px';el.style.top=rp.y+'px';el.style.display=(joyOn||editMode)?'flex':'none'}else{el.style.left=L.x+'%';el.style.top=L.y+'%'}}
   for(const k in HUDED){const el=HUDED[k],L=SET.layout[k];el.style.left=L.x+'%';el.style.top=L.y+'%';if(k!=='prompt')el.style.transform=`translate(-50%,-50%) scale(${L.s/100})`}
@@ -1856,6 +2222,7 @@ function toggleLight(){if(countIn(P.inv,'手電筒')<=0){LIGHT=false;return msg(
 function $$on(k,v){const el=tl.querySelector(`[data-k="${k}"]`);if(el)el.classList.toggle('on',!!v)}
 function btnDown(k,el){el.classList.add('dn');
   switch(k){case 'fire':case 'fire2':In.fire=true;break;case 'ads':{const e=eqItem();if(e&&IT[e.id].t==='gun'){ADS=!ADS;$$on('ads',ADS)}break}
+  case 'map':openPanel('goal','地圖');break;
   case 'jump':In.jump=true;break;case 'crouch':setCrouch(!P.crouch);$$on('crouch',P.crouch);break;
   case 'use':doUse();break;case 'reload':startReload();break;case 'swap':swapW();break;case 'inv':openBag();break;case 'light':toggleLight();break;case 'menu':openPanel('set');break}}
 function updJoy(p,e){const q=PT(e);const rp=runPos();const on=Math.hypot(q.x-rp.x,q.y-rp.y)<rp.r+10;if(on!==runOn){runOn=on;$$on('run',on)}
@@ -1896,12 +2263,12 @@ $('edreset').addEventListener('click',()=>{SET.layout=JSON.parse(JSON.stringify(
 $('eddone').addEventListener('click',()=>{editMode=false;editSel=null;tl.classList.remove('edit');for(const x of tl.querySelectorAll('.tb'))x.classList.remove('sel');for(const h in HUDED)HUDED[h].classList.remove('sel');$('edbar').style.display='none';saveSet();applyLayout();openPanel('set')});
 // 鍵盤滑鼠
 addEventListener('keydown',e=>{if(!running)return;if(e.code==='Tab'||e.code==='Space')e.preventDefault();
-  if(panel.style.display==='block'){if(e.code==='Escape'||e.code==='Tab'||(e.code==='KeyI'&&(PS.type==='inv'||(PS.type==='home'&&PS.tab==='背包')))){if(PS.type!=='death')closePanel()}return}
+  if(panel.style.display==='block'){if(e.code==='Escape'||e.code==='Tab'||(e.code==='KeyM'&&PS.type==='goal')||(e.code==='KeyI'&&(PS.type==='inv'||(PS.type==='home'&&PS.tab==='背包')))){if(PS.type!=='death'&&PS.type!=='win')closePanel()}return}
   if(e.repeat)return;In.keys[e.code]=true;
   switch(e.code){case 'Space':In.jump=true;break;case 'KeyC':case 'ControlLeft':setCrouch(!P.crouch);break;case 'KeyE':doUse();break;case 'KeyR':startReload();break;case 'KeyQ':swapW();break;
-  case 'Tab':case 'KeyI':openBag();break;case 'KeyX':quickSwap();break;case 'Digit1':selSlot(1);break;case 'Digit2':selSlot(2);break;case 'Digit3':selSlot(3);break;case 'KeyF':toggleLight();break;case 'Escape':openPanel('set');break}});
+  case 'Tab':case 'KeyI':openBag();break;case 'KeyX':quickSwap();break;case 'Digit1':selSlot(1);break;case 'Digit2':selSlot(2);break;case 'Digit3':selSlot(3);break;case 'KeyF':toggleLight();break;case 'KeyM':openPanel('goal','地圖');break;case 'KeyJ':openPanel('goal','目標');break;case 'Escape':openPanel('set');break}});
 addEventListener('keyup',e=>{In.keys[e.code]=false});
-addEventListener('blur',()=>{In.keys={};In.fire=false});
+addEventListener('blur',()=>{if(running)releaseInput()});
 let mouseDrag=false;
 cv.addEventListener('mousedown',e=>{if(!running||paused||touchOn())return;initAudio();if(!document.pointerLockElement){try{const r=cv.requestPointerLock();r&&r.catch&&r.catch(()=>{})}catch(_){}}
   if(e.button===0)In.fire=true;if(e.button===2){const it=eqItem();if(it&&IT[it.id].t==='gun')ADS=true}mouseDrag=true});
@@ -1911,48 +2278,64 @@ cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('wheel',e=>{if(running&&!paused)swapW()},{passive:true});
 document.addEventListener('pointerlockchange',()=>{if(!document.pointerLockElement&&running&&!paused&&!touchOn()&&!dead)openPanel('set')});
 let wantFS=false,fsT=0;
-document.addEventListener('pointerdown',()=>{if(!running||!wantFS||!touchOn()||document.fullscreenElement||document.webkitFullscreenElement)return;const n=performance.now();if(n-fsT<800)return;fsT=n;goFS()},true);
+// 全螢幕只在開始遊戲或按全螢幕按鈕時要求（自己退出不會被拉回去）；切回來第一次點擊順便把聲音叫醒
+document.addEventListener('pointerdown',()=>{if(AC&&AC.state==='suspended'){try{AC.resume()}catch(_){}}},true);
 function goFS(){wantFS=true;const el=document.documentElement;try{const f=el.requestFullscreen||el.webkitRequestFullscreen;if(f){const p=f.call(el,{navigationUI:'hide'});const lk=()=>{try{screen.orientation&&screen.orientation.lock&&screen.orientation.lock('landscape').catch(()=>{})}catch(_){}};if(p&&p.then)p.then(lk).catch(()=>{});else lk()}}catch(_){}}
-addEventListener('resize',applyLayout);
+addEventListener('resize',applyLayout);$('rotfs').onclick=e=>{e.stopPropagation();goFS()};
 
 /* ================= 主迴圈 ================= */
-let running=false,last=performance.now(),saveT=0;
-function tipsStart(){const t=['提示：走近你的家（綠色標記），點畫面中間出現的「家」可以開箱子、建造、睡覺','提示：殭屍會從遠處吐酸液，看到綠色的東西飛來就閃開','提示：你發出的聲音（跑步、開槍）會引來殭屍，蹲下走最安靜；畫面上的箭頭是你聽到的聲音方向和距離','提示：家可以切成「動」模式拖著走，越重越耗能量'];
+let running=false,last=performance.now(),saveT=0,slotT=0,drewIdle=false,needDraw=true;
+function tipsStart(){const t=['提示：走近你的家（綠色標記），點畫面中間出現的「家」可以開箱子、建造、睡覺','提示：殭屍會從遠處吐酸液，看到綠色的東西飛來就閃開','提示：你發出的聲音（跑步、開槍）會引來殭屍，蹲下走最安靜；畫面上的箭頭是你聽到的聲音方向和距離','提示：家可以切成「動」模式拖著走，越重越耗能量；拖行時殭屍比較少但還是會出現','📻 收到斷斷續續的求救無線電……指南針上的 📻 是訊號來源（無線電塔）。點右上「地圖」→「目標」看主線和小任務','提示：每隔幾天的晚上會有屍潮圍攻停好的家，記得修牆、補砲塔彈、蓋防禦設施'];
   t.forEach((s,i)=>setTimeout(()=>{if(running)msg(s,'#cfe6b8')},1500+i*7000))}
 function update(dt){
-  G.time+=dt/90;ambient(dt);updWeather(dt);autoEq();slotFix();if(G.time>=24){G.time-=24;G.day++;msg('第 '+G.day+' 天','#e8a33d')}
+  G.time+=dt/90;ambient(dt);updWeather(dt);autoEq();slotT-=dt;if(slotT<=0){slotT=.3;slotFix()}if(G.time>=24){G.time-=24;G.day++;msg('第 '+G.day+' 天','#e8a33d')}
   if(G.grace>0)G.grace-=dt;
   streamChunks();
   const ra=recoilP*Math.min(1,dt*22);P.pitch=clamp(P.pitch+ra,-1.5,1.5);recoilP-=ra;bloom=Math.max(0,bloom-dt*5);
   adsT=clamp(adsT+(ADS?dt*7:-dt*7),0,1);
   updPlayer(dt);if(dead)return;tryFire(dt);updReload(dt);updAction(dt);
   spawnZombies(dt);updZombies(dt);updProj(dt);updTurret(dt);
-  homePend();
-  const H=G.home;if(hasMod('集水器')&&H.mode==='s'){H.wc+=dt;if(H.wc>150){H.wc=0;if(cntH('瓶裝水')<6)addTo(H.chest,'瓶裝水',1)}}
+  homePend();gameTick(dt);
+  const H=G.home;if(hasMod('集水器')&&H.mode==='s'){H.wc=(H.wc||0)+dt*(1+2*WX.r);if(H.wc>150){H.wc=0;if(cntH('瓶裝水')<10)putHome('瓶裝水',1,undefined,true)}}
   if(LIGHT&&countIn(P.inv,'手電筒')<=0){LIGHT=false;$$on('light',false)}
   scanT-=dt;if(scanT<=0){scanT=.15;scanInteract()}
   noiseLvl=Math.max(0,noiseLvl-dt*25);
   saveT+=dt;if(saveT>15){saveT=0;save()}}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;if(!running||!gl)return;
+function frame(now){requestAnimationFrame(frame);if(!running||!gl){last=now;return}
+  // 最高每秒約 60 張（120Hz 手機不會跑到 120 張）；省電模式約 30 張
+  if(now-last<(SET.eco?31:14))return;
+  const dt=Math.min(.05,Math.max(0,(now-last)/1000));last=now;
   fpsAcc+=dt;fpsCnt++;if(fpsAcc>=1){fpsReal=fpsCnt/fpsAcc;fpsAcc=0;fpsCnt=0}
-  if(!paused&&!dead)update(dt);
+  // 打開選單、背包、家、死亡畫面時遊戲暫停：畫一次就停住，不再一直重畫
+  if(paused||dead){if(drewIdle&&!needDraw)return;drewIdle=true;needDraw=false;render(0);return}
+  drewIdle=false;update(dt);flushRegen();
   render(dt);hud(dt)}
 function startGame(){initAudio();if(AC&&AC.state==='suspended')AC.resume();if(touchOn())goFS();$('start').style.display='none';$('hud').style.display='block';running=true;paused=false;dead=false;preload();last=performance.now();applyLayout();
   for(const k of ['ads','run','crouch','light'])$$on(k,false);In.run=false;ADS=false;optKey='';if(P.hp<=0||P.health<=0){dead=true;openPanel('death')}else hintLogIfNew()}
-function showStart(){orient();$('start').style.display='flex';$('hud').style.display='none';applyLayout();const has=!!LS.get('mx_save');let info='';
-  if(has){try{const o=JSON.parse(LS.get('mx_save'));info=`存檔：第 ${o.day} 天 · ${String(Math.floor(o.time)).padStart(2,'0')}:${String(Math.floor((o.time%1)*60)).padStart(2,'0')} · 擊倒 ${o.kills} 隻`}catch(e){}}
-  $('sbtns').innerHTML=(has?'<button class="b acc" id="bc">繼續遊戲</button>':'')+`<button class="b${has?'':' acc'}" id="bn">新遊戲</button><button class="b" id="blog">更新資訊${logNew()?' <span style="color:#9fdc7a">● 新</span>':''}</button>`;$('blog').onclick=()=>{panel.style.zIndex=30;openPanel('log')};$('sinfo').textContent=info;
-  if(has)$('bc').onclick=()=>{try{loadSave(LS.get('mx_save'));startGame()}catch(e){$('sinfo').textContent='存檔讀取失敗，請開新遊戲'}};
-  let conf=false;$('bn').onclick=()=>{if(has&&!conf){conf=true;$('bn').textContent='確定？舊存檔會被覆蓋';return}newGame();startGame();tipsStart();save()}}
+function saveInfo(s){try{const o=JSON.parse(s);return `第 ${o.day} 天 · ${String(Math.floor(o.time)).padStart(2,'0')}:${String(Math.floor((o.time%1)*60)).padStart(2,'0')} · 擊倒 ${o.kills} 隻${o.hard?' · 困難':''}`}catch(e){return '（讀不到內容）'}}
+function showStart(){orient();$('start').style.display='flex';$('hud').style.display='none';applyLayout();const cur=LS.get('mx_save'),has=!!cur,bak=LS.get('mx_save_bak');
+  $('sbtns').innerHTML=(has?'<button class="b acc" id="bc">繼續遊戲</button>':'')+`<button class="b${has?'':' acc'}" id="bn">新遊戲</button><button class="b" id="brec">紀錄與成就</button><button class="b" id="blog">更新資訊${logNew()?' <span style="color:#9fdc7a">● 新</span>':''}</button>`
+    +(touchOn()?'<button class="b" id="bfs">全螢幕＋橫向</button>':'')+(bak?'<button class="b" id="bbak">讀取上一份存檔</button>':'');
+  let sm=$('smode');if(!sm){sm=document.createElement('div');sm.id='smode';$('sbtns').after(sm)}sm.innerHTML='';
+  $('sinfo').textContent=(has?'存檔：'+saveInfo(cur):'')+(bak?'　上一份存檔：'+saveInfo(bak):'');
+  $('blog').onclick=()=>{panel.style.zIndex=30;openPanel('log')};$('brec').onclick=()=>{panel.style.zIndex=30;openPanel('goal','紀錄',{fromStart:true})};
+  if($('bfs'))$('bfs').onclick=()=>goFS();
+  if(has)$('bc').onclick=()=>{try{loadSave(LS.get('mx_save'));startGame()}catch(e){$('sinfo').textContent='存檔讀取失敗。可以試試「讀取上一份存檔」，或開新遊戲'}};
+  if(bak){let c2=false;$('bbak').onclick=()=>{if(!c2){c2=true;$('bbak').textContent=has?'確定？會和現在的存檔交換':'確定讀取？';return}
+    try{loadSave(bak);if(cur)LS.set('mx_save_bak',cur);LS.set('mx_save',bak);startGame();msg('讀取了上一份存檔（原本的存檔變成上一份）','#9fdc7a')}catch(e){$('sinfo').textContent='上一份存檔讀取失敗'}}}
+  // 新遊戲：先選難度（舊存檔會先自動備份）
+  $('bn').onclick=()=>{sm.innerHTML=`<div class="row" style="justify-content:center"><button class="b acc" id="bnn">普通</button><button class="b red" id="bnh">困難</button><button class="b" id="bnc">取消</button></div><div class="sub">普通：倒下在家醒來，遺物一直留著。困難：遺物 1 天後消失、倒下家牆受損、殭屍比較多、屍潮每 2 天一次。${has?'<br>現在的存檔會先備份成「上一份存檔」。':''}</div>`;
+    const go=hard=>{if(has)backupSave();newGame(hard);startGame();tipsStart();save()};$('bnn').onclick=()=>go(false);$('bnh').onclick=()=>go(true);$('bnc').onclick=()=>{sm.innerHTML=''}}}
 $('hud').style.zIndex=6;tl.style.zIndex=5;
 showStart();requestAnimationFrame(frame);
-window.__dbg={chestArr,cntH,takeH,chestN,get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,sleep,SET,In,groundAt,findVault,startVault,raycast,regenChunk,mkZombie,updZombies,WX,WXT,buildHome,hash,get ACT(){return ACT},IT,isPistol,updHomeBoxes,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome};
+// 除錯入口只在自己電腦（localhost）上開，正式網址沒有
+if(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)||location.protocol==='file:')window.__dbg={chestArr,cntH,takeH,chestN,get G(){return G},get P(){return P},chunks,startGame,newGame,save,In,mkZombie,openPanel,closePanel,get PS(){return PS},renderPanel,scanInteract,get OPTS(){return OPTS},get ACT(){return ACT},doUse,PROJ,sleep,SET,In,groundAt,findVault,startVault,raycast,regenChunk,mkZombie,updZombies,WX,WXT,buildHome,hash,get ACT(){return ACT},IT,isPistol,updHomeBoxes,setADS:v=>{ADS=v},cellAt,loadSave,swapW,enterEdit,chunkBiome,breakGlass,chopWall,fellTree,get REC(){return REC},planMain,planEvac,startSiege,simulateSiege,siegeAlive,newQuest,questTick,canPark,homeRectW,killZombie,mkElite,spawnAround,decorChunk,update,render,whpMax,resetRun,normG,addFlag,drawMap,mainT,winEvac,towerFixed,flushRegen,get GEN(){return GEN},genChunkG,streamChunks,putHome,payAll,haveAll,ach,gameTick,frame};
 })();
 </script>
 <script>
-(()=>{const V='67';const si=document.getElementById('sinfo');
+(()=>{const V=window.MX_VER||'?';const si=document.getElementById('sinfo');
   const tag=document.createElement('div');tag.className='sub';tag.style.marginTop='8px';tag.textContent='版本 '+V;document.querySelector('#start .in').appendChild(tag);
-  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js').then(r=>{r.update&&r.update()}).catch(()=>{});
+  if('serviceWorker' in navigator&&location.protocol==='https:'){navigator.serviceWorker.register('sw.js?v='+encodeURIComponent(V)).then(r=>{r.update&&r.update()}).catch(()=>{});
     let reloaded=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(reloaded)return;reloaded=true;if(document.getElementById('start').style.display!=='none')location.reload()})}
   let dp=null;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dp=e;const b=document.createElement('button');b.className='b';b.textContent='安裝到主畫面';b.onclick=async()=>{dp.prompt();try{await dp.userChoice}catch(_){}b.remove()};const row=document.getElementById('sbtns');if(row)row.appendChild(b);else document.querySelector('#start .in').appendChild(b)});
 })();
